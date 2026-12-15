@@ -112,8 +112,10 @@
         }
 
         // Csak addig rakunk teljes cellasort, amíg a maradék legalább egy
-        // cella marad; a végét az utolsó, nagyobb sor tölti ki.
-        var fullRows = Math.max(0, Math.ceil(height / cell) - 2);
+        // cella marad; a végét az utolsó, nagyobb sor tölti ki. Pontos
+        // többszörösnél (H = n·cella) így is marad utolsó sor: az utolsó sor
+        // mindig [cella, 2·cella) közé esik, soha nem nagyobb 2 cellánál.
+        var fullRows = Math.max(0, Math.floor(height / cell) - 1);
         while (fullRows > 0 && height - fullRows * cell < cell - 0.01) fullRows--;
         var rows = fullRows + 1;
 
