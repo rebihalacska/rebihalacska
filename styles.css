@@ -20,7 +20,7 @@
     --cream: #efe8d8;       /* krém (Vass Lilla, boxwood föld) */
     --ink: #221d15;         /* sötét szöveg (Vass Lilla, boxwood tinta) */
     --ink-2: #62594a;       /* halk tinta */
-    --rule: #a8977a;        /* hajszálvonal a krémen (2.3:1) */
+    --rule: #c6b9a1;        /* halk hajszálvonal a krémen */
     --accent: #b00d14;      /* félretéve: 0391.jpg ruhavöröse */
 
     --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
@@ -53,18 +53,17 @@ a { color: inherit; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 
 /* ── Fejléc ───────────────────────────────────────────────────────────────
-   Keskeny krém sáv a lap tetején, hét egyenlő oszloppal: első a ház,
-   középen az öt menüpont (Koncertek … Elérhetőség), utolsó a vízszintesen
-   kettéosztott nyelvváltó. Alsó vonal nincs: a stáblap ötödik vonala csak
-   kijelöléskor jelenik meg a gomb alján. Minden felirat vízszintesen
-   középre igazítva, a stáblap fölött nem sokkal. */
+   Keskeny krém sáv a lap teljes szélességében (oldalt nincs üres sáv), hét
+   egyenlő cellával: első a ház, középen az öt menüpont (Koncertek …
+   Elérhetőség), utolsó a vízszintesen kettéosztott nyelvváltó. Alsó vonal
+   nincs: a stáblap ötödik vonala csak kijelöléskor jelenik meg a gomb alján.
+   Minden felirat vízszintesen középre igazítva, a stáblap fölött nem sokkal. */
 
 .site-header {
     position: relative;
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
-    height: clamp(120px, 15vh, 230px);
-    padding: 0 var(--gutter);
+    height: clamp(96px, 12vh, 170px);
     background: var(--cream);
 }
 
@@ -223,7 +222,7 @@ a { color: inherit; }
 .lang-btn[aria-pressed="true"] { color: var(--bg); }
 
 .page {
-    min-height: calc(100vh - clamp(120px, 15vh, 230px));
+    min-height: calc(100vh - clamp(96px, 12vh, 170px));
     background: var(--bg);
 }
 
