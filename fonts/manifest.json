@@ -1,94 +1,13 @@
 [
   {
-    "key": "cormorant",
-    "family": "Cormorant Garamond",
-    "weight": 500,
-    "file": "cormorant-500.woff2",
-    "source": "ofl/cormorantgaramond/CormorantGaramond[wght].ttf",
-    "bytes": 22844,
-    "sha256": "dcd6d6ad3fb95e76"
-  },
-  {
-    "key": "cormorant",
-    "family": "Cormorant Garamond",
-    "weight": 600,
-    "file": "cormorant-600.woff2",
-    "source": "ofl/cormorantgaramond/CormorantGaramond[wght].ttf",
-    "bytes": 23004,
-    "sha256": "f2e81827acd7287d"
-  },
-  {
-    "key": "libre",
-    "family": "Libre Baskerville",
-    "weight": 400,
-    "file": "libre-400.woff2",
-    "source": "ofl/librebaskerville/LibreBaskerville[wght].ttf",
-    "bytes": 21968,
-    "sha256": "a369e6a8ea1a8e56"
-  },
-  {
-    "key": "libre",
-    "family": "Libre Baskerville",
-    "weight": 600,
-    "file": "libre-600.woff2",
-    "source": "ofl/librebaskerville/LibreBaskerville[wght].ttf",
-    "bytes": 23332,
-    "sha256": "425c506b854ba132"
-  },
-  {
-    "key": "libre-italic",
-    "family": "Libre Baskerville",
-    "weight": 400,
-    "file": "libre-italic-400.woff2",
-    "source": "ofl/librebaskerville/LibreBaskerville-Italic[wght].ttf",
-    "bytes": 24276,
-    "sha256": "536be6ee64e208f4"
-  },
-  {
-    "key": "lora",
-    "family": "Lora",
-    "weight": 400,
-    "file": "lora-400.woff2",
-    "source": "ofl/lora/Lora[wght].ttf",
-    "bytes": 23084,
-    "sha256": "e4982f8ab6d53113"
-  },
-  {
-    "key": "lora",
-    "family": "Lora",
-    "weight": 500,
-    "file": "lora-500.woff2",
-    "source": "ofl/lora/Lora[wght].ttf",
-    "bytes": 24132,
-    "sha256": "7d4eca76d92fd6fe"
-  },
-  {
-    "key": "lora",
-    "family": "Lora",
-    "weight": 600,
-    "file": "lora-600.woff2",
-    "source": "ofl/lora/Lora[wght].ttf",
-    "bytes": 24276,
-    "sha256": "adaa7a8a8f83f236"
-  },
-  {
-    "key": "lora-italic",
-    "family": "Lora",
-    "weight": 400,
-    "file": "lora-italic-400.woff2",
-    "source": "ofl/lora/Lora-Italic[wght].ttf",
-    "bytes": 25104,
-    "sha256": "791fe235eb4bf685"
-  },
-  {
     "key": "fraunces",
     "family": "Fraunces",
     "weight": "variable",
     "style": "normal",
     "file": "fraunces-var.woff2",
     "source": "ofl/fraunces/Fraunces[SOFT,WONK,opsz,wght].ttf",
-    "bytes": 139792,
-    "sha256": "1ffb67d9045def6f"
+    "bytes": 139732,
+    "sha256": "5fbf29d7caea05a0"
   },
   {
     "key": "fraunces-italic",
@@ -98,6 +17,6 @@
     "file": "fraunces-italic-var.woff2",
     "source": "ofl/fraunces/Fraunces-Italic[SOFT,WONK,opsz,wght].ttf",
     "bytes": 167608,
-    "sha256": "9090ec274d73fd4c"
+    "sha256": "566f847d81a66951"
   }
 ]

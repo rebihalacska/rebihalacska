@@ -349,6 +349,7 @@ a { color: inherit; }
 .hero-name span {
     font-family: var(--font-text);
     font-weight: 600;
+    font-variation-settings: "WONK" 1, "SOFT" 0;
     font-size: 14.2cqw;
     line-height: 1;
     letter-spacing: -0.01em;

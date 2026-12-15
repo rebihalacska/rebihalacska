@@ -53,11 +53,12 @@ python3 serve.py 8752        # http://0.0.0.0:8752 — a Tailscale IP-n is elér
   180 ms átmenet), amikor az egér a cellában van**. A lap magassága 10 × cella
   (`main.js` állítja), a fejléc és a rács szélessége azonos
   (`scrollbar-gutter: stable`). Átméretezéskor újraépül.
-- **Betűkészlet:** jelenleg **Fraunces** — egy változó fájl (wght + opsz tengely;
-  a nagy név automatikusan a display-méretet, a kisterű feliratok a szöveg-méretet
-  kapják), valódi változó kurzívval; magyar ő/ű mindben. A korábbi Cormorant /
-  Baskerville / Lora fájlok a `fonts/`-ban maradtak, de semmi sem hivatkozik
-  rájuk.
+- **Betűkészlet:** **Fraunces** — egy változó fájl (wght + opsz tengely; a nagy
+  név automatikusan a display-méretet, a kisterű feliratok a szöveg-méretet
+  kapják), a nagy néven `WONK 1 / SOFT 0`-val; valódi változó kurzív is van
+  (`fonts/fraunces-italic-var.woff2`), magyar ő/ű mindben. Csak ez a két
+  woff2 van a `fonts/`-ban; a korábbi Cormorant / Baskerville / Lora fájlok
+  törölve.
 - A törzs még üres — a fejléc alatti rész következik.
 - Fotók: `data/photos/` (helyi munkapéldány, az eredeti fájlnevekkel; a
   `data/` nincs verziózva és a dev szerver sem szolgálja ki).
