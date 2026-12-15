@@ -272,7 +272,7 @@ a { color: inherit; }
     display: flex;
     align-items: center;
     justify-content: center;
-    border-right: 1px solid var(--grid-line);
+    border-left: 1px solid var(--grid-line);
     border-bottom: 1px solid var(--grid-line);
     color: rgba(34, 29, 21, 0.08);
     text-align: center;
@@ -280,7 +280,9 @@ a { color: inherit; }
     pointer-events: auto;
 }
 
-.tg-cell:nth-child(7n) { border-right: 0; }
+/* A függőleges vonalak a bal oldali cellahatárra kerülnek (mint a
+   fejlécben a border-left), így pontosan egybeesnek a fejléc választóival. */
+.tg-cell:nth-child(7n+1) { border-left: 0; }
 .tg-cell.tg-last-row { border-bottom: 0; }
 
 .tg-label {
