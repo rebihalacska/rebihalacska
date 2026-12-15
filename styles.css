@@ -1,0 +1,206 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   Pethő Rebeka — a lap
+   Alap: a Folk „vanília” földje (#f4eddf) · krém: a Vass Lilla lap
+   boxwood földje (#efe8d8) · sötét szöveg: a Vass Lilla boxwood tinta
+   (#221d15) · vörös: a 0391.jpg ruhájából (#b00d14).
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* ── Betűk: egy súlyonként, egy karakterkészlet, magyar ő/ű mindben ───── */
+@font-face { font-family: "Cormorant Garamond"; src: url("fonts/cormorant-500.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "Cormorant Garamond"; src: url("fonts/cormorant-600.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "Libre Baskerville"; src: url("fonts/libre-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Libre Baskerville"; src: url("fonts/libre-italic-400.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Lora"; src: url("fonts/lora-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Lora"; src: url("fonts/lora-500.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+
+:root {
+    --bg: #f4eddf;          /* vanília (Folk, piros–zöld föld) */
+    --cream: #efe8d8;       /* krém (Vass Lilla, boxwood föld) */
+    --ink: #221d15;         /* sötét szöveg (Vass Lilla, boxwood tinta) */
+    --ink-2: #62594a;       /* halk tinta */
+    --rule: #cbbfa6;        /* hajszálvonal a krémen */
+    --accent: #b00d14;      /* 0391.jpg ruhavöröse */
+
+    --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+    --font-text: "Libre Baskerville", Georgia, "Times New Roman", serif;
+    --font-meta: "Lora", Georgia, "Times New Roman", serif;
+
+    --gutter: clamp(20px, 2.5vw, 40px);
+    --cell-x: clamp(18px, 1.8vw, 28px);
+
+    color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-text);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* ── Fejléc ───────────────────────────────────────────────────────────────
+   Magas sáv (a képernyő 18%-a), öt egyenlő oszlop. A név a felső
+   hajszálvonalat metszi, minden gomb egy-egy „ütem”: szám fent, nagy
+   Cormorant felirat lent. Fedezetlenül minden oszlop tiszta; kijelöléskor
+   öt vörös vonal fut végig balról jobbra, vízesésként egymás után. */
+
+.site-header {
+    display: flex;
+    flex-direction: column;
+    height: clamp(148px, 19vh, 260px);
+    padding: 0 var(--gutter);
+    border-bottom: 1px solid var(--ink);
+    background: var(--cream);
+}
+
+.masthead {
+    position: relative;
+    flex: 0 0 auto;
+    height: clamp(34px, 4.4vh, 44px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.masthead::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 1px;
+    background: var(--rule);
+}
+
+.wordmark {
+    position: relative;
+    padding: 0 1.35em;
+    background: var(--cream);
+    font-family: var(--font-text);
+    font-size: clamp(0.62rem, 0.78vw, 0.72rem);
+    font-weight: 400;
+    letter-spacing: 0.34em;
+    text-transform: uppercase;
+    color: var(--ink);
+    white-space: nowrap;
+}
+
+.wordmark::before,
+.wordmark::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    width: 5px;
+    height: 5px;
+    margin-top: -2.5px;
+    border-radius: 50%;
+    background: var(--accent);
+}
+.wordmark::before { left: 0.55em; }
+.wordmark::after { right: 0.55em; }
+
+.nav {
+    flex: 1 1 auto;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    min-height: 0;
+}
+
+.nav-cell {
+    display: block;
+    min-width: 0;
+    border-left: 1px solid var(--rule);
+    text-decoration: none;
+    container-type: inline-size;
+}
+
+.nav-cell:first-child { border-left: 0; }
+
+.cell-in {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 0.7rem var(--cell-x) clamp(0.75rem, 1.6vh, 1.05rem);
+}
+
+.nav-cell:first-child .cell-in { padding-left: 0; }
+.nav-cell:last-child .cell-in { padding-right: 0; }
+
+.nav-index {
+    flex: 0 0 auto;
+    font-family: var(--font-meta);
+    font-weight: 500;
+    font-size: clamp(0.58rem, 0.72vw, 0.7rem);
+    letter-spacing: 0.24em;
+    line-height: 1;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+}
+
+.nav-label {
+    flex: 0 0 auto;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(1.5rem, 16.4cqw, 5.5rem);
+    line-height: 0.92;
+    letter-spacing: -0.012em;
+    color: var(--ink);
+    white-space: nowrap;
+}
+
+/* Az öt vonal a felirat fölötti üres sávban: alapból összehúzva a bal
+   szélen, kijelöléskor balról jobbra nyílnak, fentről lefelé 68 ms-onként
+   egymás után. */
+.nav-staff {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    margin: 0.55rem 0 0.5rem;
+    min-height: 26px;
+    pointer-events: none;
+}
+
+.nav-staff i {
+    display: block;
+    height: 1px;
+    background: var(--accent);
+    opacity: 0.9;
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 420ms cubic-bezier(0.25, 0.7, 0.3, 1);
+}
+
+.nav-cell:hover .nav-staff i,
+.nav-cell:focus-visible .nav-staff i {
+    transform: scaleX(1);
+    transition: transform 760ms cubic-bezier(0.16, 0.66, 0.24, 1);
+    transition-delay: calc(var(--i, 0) * 68ms);
+}
+
+.nav-staff i:nth-child(1) { --i: 0; }
+.nav-staff i:nth-child(2) { --i: 1; }
+.nav-staff i:nth-child(3) { --i: 2; }
+.nav-staff i:nth-child(4) { --i: 3; }
+.nav-staff i:nth-child(5) { --i: 4; }
+
+.page {
+    min-height: calc(100vh - clamp(148px, 19vh, 260px));
+    background: var(--bg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .nav-staff i { transition: none; }
+    .nav-cell:hover .nav-staff i,
+    .nav-cell:focus-visible .nav-staff i { transition: none; transition-delay: 0ms; }
+}
