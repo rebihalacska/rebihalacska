@@ -32,7 +32,7 @@
     --header-h: clamp(96px, 12vh, 170px);
     --staff-h: clamp(20px, 2.9vh, 28px);
     --stave-gap: clamp(10px, 1.5vh, 16px);
-    --grid-line: #e3d9c5;
+    --grid-line: #c6b9a1;
 
     color-scheme: light;
 }

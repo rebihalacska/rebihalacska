@@ -56,6 +56,14 @@
             );
         });
 
+        // Kevert nyelvű oldalnál a még le nem fordított magyar blokkokat
+        // data-hu-only jelöléssel látjuk el; EN mellett lang="hu"-t kapnak,
+        // hogy a képernyőolvasó és az elválasztás magyarul kezelje őket.
+        document.querySelectorAll("[data-hu-only]").forEach(function (el) {
+            if (lang === "en") el.setAttribute("lang", "hu");
+            else el.removeAttribute("lang");
+        });
+
         if (persist) {
             try { window.localStorage.setItem(STORAGE_KEY, lang); } catch (err) { /* ignore */ }
             var url = new URL(window.location.href);
