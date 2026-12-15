@@ -86,11 +86,11 @@ a { color: inherit; }
 
 .home-icon {
     display: block;
-    width: clamp(20px, 1.8vw, 24px);
+    width: clamp(24px, 2vw, 28px);
     height: auto;
     fill: none;
     stroke: currentColor;
-    stroke-width: 1.25;
+    stroke-width: 1.5;
     stroke-linecap: round;
     stroke-linejoin: round;
 }
@@ -116,7 +116,7 @@ a { color: inherit; }
     justify-content: center;
     align-items: flex-start;
     height: 100%;
-    padding: 0 var(--cell-x);
+    padding: 1.1rem var(--cell-x) 0;
 }
 
 .nav-label {
@@ -202,8 +202,8 @@ a { color: inherit; }
     background: none;
     font-family: var(--font-text);
     font-weight: 400;
-    font-size: clamp(0.58rem, 0.7vw, 0.68rem);
-    letter-spacing: 0.18em;
+    font-size: clamp(0.75rem, 0.9vw, 0.82rem);
+    letter-spacing: 0.16em;
     line-height: 1;
     color: var(--ink);
     cursor: pointer;
