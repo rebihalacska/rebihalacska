@@ -28,8 +28,9 @@
     --font-meta: "Lora", Georgia, "Times New Roman", serif;
 
     --gutter: clamp(20px, 2.5vw, 40px);
-    --rail: clamp(46px, 4.1vw, 66px);
     --cell-x: clamp(14px, 1.5vw, 24px);
+    --staff-h: clamp(20px, 2.9vh, 28px);
+    --stave-gap: clamp(10px, 1.5vh, 16px);
 
     color-scheme: light;
 }
@@ -52,50 +53,41 @@ a { color: inherit; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 
 /* ── Fejléc ───────────────────────────────────────────────────────────────
-   Keskeny krém sáv a lap tetején. A középső területet öt egyenlő oszlop
-   adja (Koncertek … Elérhetőség); a két szélső sáv — a ház és a nyelvváltó
-   — a saját fix szélességükkel a gombok területén kívül, oldalt foglalnak
-   helyet. Cím és számok nincsenek. Minden felirat alatt öt fekete vonal
-   húzódik: alapból összehúzva, kijelöléskor balról jobbra, vízesésként. */
+   Keskeny krém sáv a lap tetején, hét egyenlő oszloppal: első a ház,
+   középen az öt menüpont (Koncertek … Elérhetőség), utolsó a vízszintesen
+   kettéosztott nyelvváltó. Alsó vonal nincs: a stáblap ötödik vonala csak
+   kijelöléskor jelenik meg a gomb alján. Minden felirat vízszintesen
+   középre igazítva, a stáblap fölött nem sokkal. */
 
 .site-header {
     position: relative;
     display: grid;
-    grid-template-columns: var(--rail) minmax(0, 1fr) var(--rail);
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     height: clamp(120px, 15vh, 230px);
     padding: 0 var(--gutter);
     background: var(--cream);
 }
 
-/* A fejléc alsó vonala: a stáblap utolsó vonala pontosan erre fut rá. */
-.site-header::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 1px;
-    background: var(--ink);
-    pointer-events: none;
-}
-
-.rail {
-    display: flex;
-    min-width: 0;
-}
-
-.rail-right { border-left: 1px solid var(--rule); }
-
-/* A ház: vektor ikon, a bal sáv teljes területe a kattintófelület. */
+/* A ház: a saját rácscella teljes területe a kattintófelület. Hoverre
+   a cella elsötétül, az ikon világos lesz. */
 .home-btn {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 100%;
-    height: 100%;
+    min-width: 0;
     text-decoration: none;
+    background: var(--cream);
     color: var(--ink);
+    transition: background-color 280ms ease, color 280ms ease;
 }
+
+.home-btn:hover,
+.home-btn:focus-visible {
+    background: var(--ink);
+    color: var(--bg);
+}
+
+.home-btn:focus-visible { outline-color: var(--bg); outline-offset: -5px; }
 
 .home-icon {
     display: block;
@@ -109,8 +101,9 @@ a { color: inherit; }
 }
 
 .nav {
+    grid-column: span 5;
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: subgrid;
     min-width: 0;
     min-height: 0;
 }
@@ -127,27 +120,27 @@ a { color: inherit; }
 .cell-in {
     display: flex;
     flex-direction: column;
-    justify-content: center;
-    align-items: flex-start;
+    justify-content: flex-end;
+    align-items: center;
     height: 100%;
-    padding: 0 var(--cell-x);
+    padding: 0 var(--cell-x) calc(var(--staff-h) + var(--stave-gap));
+    text-align: center;
 }
 
 .nav-label {
     flex: 0 0 auto;
     font-family: var(--font-text);
     font-weight: 600;
-    font-size: min(clamp(1rem, 12.1cqw, 4rem), 4.2vh);
+    font-size: min(clamp(1rem, 11.8cqw, 4rem), 4.2vh);
     line-height: 1.08;
     letter-spacing: -0.01em;
     color: var(--ink);
     white-space: nowrap;
 }
 
-/* Az öt vonal a felirat alatt, a gomb teljes szélességében (a
-   választóvonalaktól a következőig), a gomb aljára tapadva: az ötödik
-   vonal a fejléc alsó vonalára esik. Alapból a bal szélen összehúzva;
-   kijelöléskor balról jobbra nyílnak, fentről lefelé 68 ms-onként. */
+/* Az öt vonal a felirat alatt, a gomb teljes szélességében, a gomb
+   aljára tapadva. Alapból a bal szélen összehúzva; kijelöléskor balról
+   jobbra nyílnak, fentről lefelé 68 ms-onként. */
 .nav-staff {
     position: absolute;
     left: 0;
@@ -156,7 +149,7 @@ a { color: inherit; }
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    height: clamp(20px, 2.9vh, 28px);
+    height: var(--staff-h);
     pointer-events: none;
 }
 
@@ -191,6 +184,7 @@ a { color: inherit; }
     grid-template-rows: 1fr 1fr;
     width: 100%;
     height: 100%;
+    border-left: 1px solid var(--rule);
 }
 
 .lang-thumb {
@@ -218,8 +212,8 @@ a { color: inherit; }
     background: none;
     font-family: var(--font-text);
     font-weight: 400;
-    font-size: clamp(0.8125rem, 0.95vw, 0.875rem);
-    letter-spacing: 0.16em;
+    font-size: clamp(0.875rem, 1.05vw, 1rem);
+    letter-spacing: 0.18em;
     line-height: 1;
     color: var(--ink);
     cursor: pointer;
@@ -236,7 +230,8 @@ a { color: inherit; }
 @media (prefers-reduced-motion: reduce) {
     .nav-staff i,
     .lang-thumb,
-    .lang-btn { transition: none; }
+    .lang-btn,
+    .home-btn { transition: none; }
     .nav-cell:hover .nav-staff i,
     .nav-cell:focus-visible .nav-staff i { transition: none; transition-delay: 0ms; }
 }
