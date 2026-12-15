@@ -34,6 +34,8 @@ FAMILIES = {
                      "Libre Baskerville", [(400, {"wght": 400})]),
     "lora": ("ofl/lora/Lora[wght].ttf", "Lora",
              [(400, {"wght": 400}), (500, {"wght": 500}), (600, {"wght": 600})]),
+    "lora-italic": ("ofl/lora/Lora-Italic[wght].ttf", "Lora",
+                    [(400, {"wght": 400})]),
 }
 
 RANGES = [
