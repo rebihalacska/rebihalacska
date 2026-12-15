@@ -20,8 +20,8 @@ python3 serve.py 8752        # http://0.0.0.0:8752 — a Tailscale IP-n is elér
   lesz, 280 ms), 2–6. a menüpontok — Koncertek, Projektek, Felvételek, Életrajz,
   Elérhetőség —, 7. a vízszintesen kettéosztott **nyelvváltó** (HU fent, EN lent;
   a sötét tömb EN választásakor lecsúszik, a kijelölt felirat vanília a sötéten).
-- A menüpontok feliratai (Libre Baskerville SemiBold 600) vízszintesen
-  vízszintesen középre igazítva, a stáblap fölött nem sokkal (a felirat és a
+- A menüpontok feliratai (Fraunces 600) vízszintesen középre igazítva, a
+  stáblap fölött nem sokkal (a felirat és a
   stáblap teteje között ~13px). Alapból **nincs** fejléc-alatti vonal;
   kijelöléskor (hover / fókusz) és az **aktuális aloldal** menüpontján
   (`aria-current="page"`, a stáblap kirajzolva marad, amíg azon az oldalon
