@@ -29,8 +29,10 @@
 
     --gutter: clamp(20px, 2.5vw, 40px);
     --cell-x: clamp(14px, 1.5vw, 24px);
+    --header-h: clamp(96px, 12vh, 170px);
     --staff-h: clamp(20px, 2.9vh, 28px);
     --stave-gap: clamp(10px, 1.5vh, 16px);
+    --grid-line: #e3d9c5;
 
     color-scheme: light;
 }
@@ -63,7 +65,7 @@ a { color: inherit; }
     position: relative;
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
-    height: clamp(96px, 12vh, 170px);
+    height: var(--header-h);
     background: var(--cream);
 }
 
@@ -222,8 +224,81 @@ a { color: inherit; }
 .lang-btn[aria-pressed="true"] { color: var(--bg); }
 
 .page {
-    min-height: calc(100vh - clamp(96px, 12vh, 170px));
+    position: relative;
+    min-height: calc(100vh - var(--header-h));
     background: var(--bg);
+}
+
+/* ── Aloldalak: tartalom a rács fölött, a rács alul ─────────────────────── */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}
+
+.subpage-title {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 2;
+    margin: 0;
+    padding: clamp(16px, 1.9vw, 28px) clamp(16px, 1.5vw, 24px);
+    font-family: var(--font-text);
+    font-weight: 600;
+    font-size: clamp(1.1rem, 1.8vw, 1.6rem);
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+}
+
+/* Ideiglenes tervezőrács — külön réteg, később törölhető.
+   Oszlopok: A–G (a fejléc hét cellája), sorok: 1…n. Minden cella 1:1,
+   az utolsó sor a maradék helyet kapja (mindig nagyobb, mint egy cella). */
+.temp-grid {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    pointer-events: none;
+    user-select: none;
+    overflow: hidden;
+}
+
+.tg-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--tg-cell, 200px) * 0.02);
+    border-right: 1px solid var(--grid-line);
+    border-bottom: 1px solid var(--grid-line);
+    color: rgba(34, 29, 21, 0.11);
+    text-align: center;
+    line-height: 1;
+}
+
+.tg-cell:nth-child(7n) { border-right: 0; }
+.tg-cell.tg-last-row { border-bottom: 0; }
+
+.tg-letter {
+    font-family: var(--font-text);
+    font-weight: 600;
+    font-size: calc(var(--tg-cell, 200px) * 0.4);
+    letter-spacing: -0.01em;
+}
+
+.tg-num {
+    font-family: var(--font-text);
+    font-weight: 400;
+    font-size: calc(var(--tg-cell, 200px) * 0.22);
 }
 
 @media (prefers-reduced-motion: reduce) {

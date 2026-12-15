@@ -26,8 +26,24 @@ python3 serve.py 8752        # http://0.0.0.0:8752 — a Tailscale IP-n is elér
   fókusz) öt fekete vonal fut a gomb bal választóvonalától a jobb széléig, a
   gomb aljára tapadva — az ötödik vonal a stáblap alsó vonala. A vonalak
   balról jobbra, fentről lefelé 68 ms-onként vízesésként nyílnak ki.
-- A lap szövege még csak magyar, a nyelvváltó egyelőre a kijelölést állítja
-  (`data-lang`, `aria-pressed`).
+- A lap szövege magyar alapnyelvű. A **nyelvváltó újratöltés nélkül cseréli a
+  szöveget**: minden lefordított elem `data-en` attribútumot visel, a `main.js`
+  a tartalmát a helyén írja át (`HU` ↔ `EN`), a választást a `localStorage`
+  (`site-language`) és a `?lang=` URL-paraméter őrzi (a másik lapokon is), a
+  fejléc `data-lang` attribútuma mozgatja a sötét tömböt. Egyelőre a menüpontok,
+  az oldalcímek és a ház `aria-label`-je van angolul; a többi szöveg fordítása
+  később jön (ha nincs `data-en`, marad a magyar).
+- **Aloldalak** (a fejléc öt menüpontja): `/koncertek/`, `/projektek/`,
+  `/felvetelek/`, `/eletrajz/`, `/elerhetoseg/` — mindegyik saját `index.html`,
+  fölül a közös fejléc, alatta egyelőre egy minimális oldalcím és az ideiglenes
+  tervezőrács. A főoldal `/` egyelőre üres.
+- **Ideiglenes tervezőrács** (`.temp-grid`, `data-temp-grid`, `aria-hidden`,
+  külön réteg, később törölhető): hét oszlop A–G (a fejléc hét cellájával
+  egyező szélesség), sorok 1…n; minden cella 1:1 arányú, a cellák közepén
+  halvány, nagy betű + szám (a koordináta). A rács a fejléc alól a lap aljáig
+  ér; az utolsó sor a maradék helyet kapja és mindig legalább egy cella magas
+  (ha kisebb maradna, eggyel kevesebb teljes sor kerül fölé). Méretezés
+  `ResizeObserver`-rel, átméretezéskor újraépül.
 - A törzs még üres — a fejléc alatti rész következik.
 - Fotók: `data/photos/` (helyi munkapéldány, az eredeti fájlnevekkel; a
   `data/` nincs verziózva és a dev szerver sem szolgálja ki).
