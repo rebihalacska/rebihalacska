@@ -331,6 +331,14 @@ a { color: inherit; }
     object-position: 50% 5%;
 }
 
+/* Szögletes (1:1 körüli) keretnél a teljes képből a fuvola fejrésze
+   csonkként lógna be a bal alsó sarokba; ilyenkor szorosabbra vágjuk a
+   felsőtestre, hogy a hangszer ne csonkolva jelenjen meg. */
+.hero-frame.is-tight img {
+    transform: scale(1.3);
+    transform-origin: 50% 0%;
+}
+
 .hero-name {
     grid-column: 4 / -1;
     grid-row: 1 / 2;

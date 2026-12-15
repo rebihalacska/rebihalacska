@@ -61,6 +61,16 @@
             );
         });
 
+        document.querySelectorAll("[data-en-alt]").forEach(function (el) {
+            if (el.dataset.huAlt === undefined) {
+                el.dataset.huAlt = el.getAttribute("alt") || "";
+            }
+            el.setAttribute(
+                "alt",
+                lang === "en" ? (el.dataset.enAlt || el.dataset.huAlt) : el.dataset.huAlt
+            );
+        });
+
         // Kevert nyelvű oldalnál a még le nem fordított magyar blokkokat
         // data-hu-only jelöléssel látjuk el; EN mellett lang="hu"-t kapnak,
         // hogy a képernyőolvasó és az elválasztás magyarul kezelje őket.
@@ -121,6 +131,15 @@
         // A rács fölötti tartalom ugyanazt a sorrácsot használja (A1, D1, …).
         var overlay = host.querySelector(".home-content");
         if (overlay) overlay.style.gridTemplateRows = rowsCss;
+
+        // Az A–C × (sorok−1) keret szögletes (1:1 körüli) esetben szorosabb
+        // vágást kap, hogy a fuvola ne lógjon be csonkként.
+        var frame = host.querySelector(".hero-frame");
+        if (frame) {
+            var fr = frame.getBoundingClientRect();
+            var ratio = fr.height > 0 ? fr.width / fr.height : 0;
+            frame.classList.toggle("is-tight", ratio > 0.85 && ratio < 1.25);
+        }
 
         var frag = document.createDocumentFragment();
         for (var r = 0; r < rows; r++) {
