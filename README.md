@@ -33,25 +33,26 @@ python3 serve.py 8752        # http://0.0.0.0:8752 — a Tailscale IP-n is elér
   fejléc `data-lang` attribútuma mozgatja a sötét tömböt. Egyelőre a menüpontok,
   az oldalcímek és a ház `aria-label`-je van angolul; a többi szöveg fordítása
   később jön (ha nincs `data-en`, marad a magyar).
-- **Főoldal** (`/`): a fejléc alatt szintén ott az ideiglenes rács, fölötte két
-  elem: balra a `0328.jpg` (red dress, fuvola) álló képe egy keretben, amely
-  A1-től C-ig tart az **utolsó előtti sorig** (3 oszlop × sorok-1), `cover`
-  vágással, `object-position: 50% 5%`-tel úgy, hogy a kép teljesen kitöltse a
-  keretet; jobbra, a maradék 1. sorban (D–G, mivel hét oszlop van) nagy,
-  középre igazított **Pethő Rebeka** felirat (Libre Baskerville 600,
-  `12cqw`, a cella/sáv szélességéhez igazítva). A kép a `assets/photos/0328.jpg`
-  úton van (átmásolva a `data/photos/` munkapéldányból).
+- **Főoldal** (`/`): tíz soros, görgethető ideiglenes rács fölött két elem:
+  balra a `0328.jpg` (red dress, fuvola) **fix 3 oszlop × 4 sor** keretben
+  (A1–C4, `cover`, fókusz az arcán: `object-position: 50% 20%`), a jobb széle a
+  **C oszlop felétől az oszlop végéig** belefolyik a lapba (`.hero-frame::after`
+  szélessége a keret 1/6-a, lineáris gradiens a `--bg` színig); jobbra, a
+  maradék 1. sorban (D–G, mivel hét oszlop van) nagy, középre igazított
+  **Pethő Rebeka** felirat (Lora 600, `13.2cqw`). A kép a
+  `assets/photos/0328.jpg` úton van (átmásolva a `data/photos/` munkapéldányból).
 - **Aloldalak** (a fejléc öt menüpontja): `/koncertek/`, `/projektek/`,
   `/felvetelek/`, `/eletrajz/`, `/elerhetoseg/` — mindegyik saját `index.html`,
   fölül a közös fejléc, alatta egyelőre egy minimális oldalcím és az ideiglenes
-  tervezőrács. A főoldal `/` egyelőre üres.
+  tervezőrács.
 - **Ideiglenes tervezőrács** (`.temp-grid`, `data-temp-grid`, `aria-hidden`,
-  külön réteg, később törölhető): hét oszlop A–G (a fejléc hét cellájával
-  egyező szélesség), sorok 1…n; minden cella 1:1 arányú, a cellák közepén
-  halvány, nagy betű + szám (a koordináta). A rács a fejléc alól a lap aljáig
-  ér; az utolsó sor a maradék helyet kapja és mindig legalább egy cella magas
-  (ha kisebb maradna, eggyel kevesebb teljes sor kerül fölé). Méretezés
-  `ResizeObserver`-rel, átméretezéskor újraépül.
+  külön réteg, később törölhető): **10 sor** (A1…G10), görgethető oldal, hét
+  oszlop A–G (a fejléc hét cellájával egyező szélesség), minden cella 1:1
+  arányú; a cellák közepén halvány, egységes méretű sakkjelölés (`A1`, `B1`, …
+  `G10`). A lap magassága 10 × cella (`main.js` állítja), a fejléc és a rács
+  szélessége azonos (`scrollbar-gutter: stable`). Átméretezéskor újraépül.
+- **Betűkészlet:** jelenleg minden szöveg **Lora** (400 és 600; a régi Libre
+  Baskerville / Cormorant fájlok megvannak, de semmi sem használja őket).
 - A törzs még üres — a fejléc alatti rész következik.
 - Fotók: `data/photos/` (helyi munkapéldány, az eredeti fájlnevekkel; a
   `data/` nincs verziózva és a dev szerver sem szolgálja ki).

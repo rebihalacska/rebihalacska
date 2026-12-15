@@ -5,8 +5,8 @@
     "weight": 500,
     "file": "cormorant-500.woff2",
     "source": "ofl/cormorantgaramond/CormorantGaramond[wght].ttf",
-    "bytes": 22808,
-    "sha256": "f2a2c06bce55335a"
+    "bytes": 22848,
+    "sha256": "5dc078172fafdeb0"
   },
   {
     "key": "cormorant",
@@ -14,8 +14,8 @@
     "weight": 600,
     "file": "cormorant-600.woff2",
     "source": "ofl/cormorantgaramond/CormorantGaramond[wght].ttf",
-    "bytes": 22964,
-    "sha256": "380410aa91c3eb6b"
+    "bytes": 23000,
+    "sha256": "5a2bd992aab7094e"
   },
   {
     "key": "libre",
@@ -23,8 +23,8 @@
     "weight": 400,
     "file": "libre-400.woff2",
     "source": "ofl/librebaskerville/LibreBaskerville[wght].ttf",
-    "bytes": 21972,
-    "sha256": "6188392e8ac1ccd2"
+    "bytes": 21956,
+    "sha256": "bf13601aab8f9466"
   },
   {
     "key": "libre",
@@ -32,8 +32,8 @@
     "weight": 600,
     "file": "libre-600.woff2",
     "source": "ofl/librebaskerville/LibreBaskerville[wght].ttf",
-    "bytes": 23292,
-    "sha256": "e6760b1434c204b2"
+    "bytes": 23388,
+    "sha256": "962a7431f953d184"
   },
   {
     "key": "libre-italic",
@@ -41,8 +41,8 @@
     "weight": 400,
     "file": "libre-italic-400.woff2",
     "source": "ofl/librebaskerville/LibreBaskerville-Italic[wght].ttf",
-    "bytes": 24312,
-    "sha256": "76d933220a20b98c"
+    "bytes": 24388,
+    "sha256": "431c924fd2f43dc0"
   },
   {
     "key": "lora",
@@ -50,8 +50,8 @@
     "weight": 400,
     "file": "lora-400.woff2",
     "source": "ofl/lora/Lora[wght].ttf",
-    "bytes": 23096,
-    "sha256": "e32d17aabee32949"
+    "bytes": 23060,
+    "sha256": "999cabae01e6f93e"
   },
   {
     "key": "lora",
@@ -59,7 +59,16 @@
     "weight": 500,
     "file": "lora-500.woff2",
     "source": "ofl/lora/Lora[wght].ttf",
-    "bytes": 24188,
-    "sha256": "2f729b9725e5df84"
+    "bytes": 24108,
+    "sha256": "b827fa61eab81fb9"
+  },
+  {
+    "key": "lora",
+    "family": "Lora",
+    "weight": 600,
+    "file": "lora-600.woff2",
+    "source": "ofl/lora/Lora[wght].ttf",
+    "bytes": 24172,
+    "sha256": "7a43053c33c1d074"
   }
 ]

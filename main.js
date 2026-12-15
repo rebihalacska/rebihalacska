@@ -104,62 +104,36 @@
         var width = grid.clientWidth;
         if (!width) return;
 
+        // Minden aloldal (és a főoldal) rácsa 10 soros, függőlegesen
+        // görgethető: A1…G10, minden cella 1:1 (a cella = az oszlop szélessége).
+        var ROWS = 10;
         var cell = width / 7;
-        var height = host.clientHeight;
-        if (height < cell) {
-            host.style.minHeight = cell + "px";
-            height = host.clientHeight;
-        }
-
-        // Csak addig rakunk teljes cellasort, amíg a maradék legalább egy
-        // cella marad; a végét az utolsó, nagyobb sor tölti ki. Pontos
-        // többszörösnél (H = n·cella) így is marad utolsó sor: az utolsó sor
-        // mindig [cella, 2·cella) közé esik, soha nem nagyobb 2 cellánál.
-        var fullRows = Math.max(0, Math.floor(height / cell) - 1);
-        while (fullRows > 0 && height - fullRows * cell < cell - 0.01) fullRows--;
-        var rows = fullRows + 1;
-
-        var key = width + "x" + height + ":" + rows;
+        var key = width.toFixed(2) + ":" + ROWS;
         if (grid.dataset.built === key) return;
         grid.dataset.built = key;
 
         grid.style.setProperty("--tg-cell", cell + "px");
-        var rowsCss = fullRows > 0
-            ? "repeat(" + fullRows + ", " + cell + "px) minmax(" + cell + "px, 1fr)"
-            : "minmax(" + cell + "px, 1fr)";
+        var rowsCss = "repeat(" + ROWS + ", " + cell + "px)";
         grid.style.gridTemplateRows = rowsCss;
-        host.dataset.gridRows = String(rows);
+        host.style.minHeight = (ROWS * cell) + "px";
+        host.dataset.gridRows = String(ROWS);
 
         // A rács fölötti tartalom ugyanazt a sorrácsot használja (A1, D1, …).
         var overlay = host.querySelector(".home-content");
         if (overlay) overlay.style.gridTemplateRows = rowsCss;
 
-        // Az A–C × (sorok−1) keret szögletes (1:1 körüli) esetben szorosabb
-        // vágást kap, hogy a fuvola ne lógjon be csonkként.
-        var frame = host.querySelector(".hero-frame");
-        if (frame) {
-            var fr = frame.getBoundingClientRect();
-            var ratio = fr.height > 0 ? fr.width / fr.height : 0;
-            frame.classList.toggle("is-tight", ratio > 0.85 && ratio < 1.25);
-        }
-
         var frag = document.createDocumentFragment();
-        for (var r = 0; r < rows; r++) {
+        for (var r = 0; r < ROWS; r++) {
             for (var c = 0; c < 7; c++) {
                 var item = document.createElement("div");
                 item.className = "tg-cell";
-                if (r === rows - 1) item.className += " tg-last-row";
+                if (r === ROWS - 1) item.className += " tg-last-row";
 
-                var letter = document.createElement("span");
-                letter.className = "tg-letter";
-                letter.textContent = String.fromCharCode(65 + c);
+                var label = document.createElement("span");
+                label.className = "tg-label";
+                label.textContent = String.fromCharCode(65 + c) + String(r + 1);
 
-                var num = document.createElement("span");
-                num.className = "tg-num";
-                num.textContent = String(r + 1);
-
-                item.appendChild(letter);
-                item.appendChild(num);
+                item.appendChild(label);
                 frag.appendChild(item);
             }
         }

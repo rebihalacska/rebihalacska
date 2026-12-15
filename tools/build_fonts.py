@@ -33,7 +33,7 @@ FAMILIES = {
     "libre-italic": ("ofl/librebaskerville/LibreBaskerville-Italic[wght].ttf",
                      "Libre Baskerville", [(400, {"wght": 400})]),
     "lora": ("ofl/lora/Lora[wght].ttf", "Lora",
-             [(400, {"wght": 400}), (500, {"wght": 500})]),
+             [(400, {"wght": 400}), (500, {"wght": 500}), (600, {"wght": 600})]),
 }
 
 RANGES = [

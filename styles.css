@@ -14,6 +14,7 @@
 @font-face { font-family: "Libre Baskerville"; src: url("fonts/libre-italic-400.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
 @font-face { font-family: "Lora"; src: url("fonts/lora-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
 @font-face { font-family: "Lora"; src: url("fonts/lora-500.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "Lora"; src: url("fonts/lora-600.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
 
 :root {
     --bg: #f4eddf;          /* vanília (Folk, piros–zöld föld) */
@@ -23,8 +24,8 @@
     --rule: #c6b9a1;        /* halk hajszálvonal a krémen */
     --accent: #b00d14;      /* félretéve: 0391.jpg ruhavöröse */
 
-    --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
-    --font-text: "Libre Baskerville", Georgia, "Times New Roman", serif;
+    --font-display: "Lora", Georgia, "Times New Roman", serif;
+    --font-text: "Lora", Georgia, "Times New Roman", serif;
     --font-meta: "Lora", Georgia, "Times New Roman", serif;
 
     --gutter: clamp(20px, 2.5vw, 40px);
@@ -39,7 +40,7 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; }
 
 body {
     margin: 0;
@@ -132,7 +133,7 @@ a { color: inherit; }
     flex: 0 0 auto;
     font-family: var(--font-text);
     font-weight: 600;
-    font-size: min(clamp(1rem, 11.8cqw, 4rem), 4.2vh);
+    font-size: min(clamp(1rem, 12.8cqw, 4rem), 4.2vh);
     line-height: 1.08;
     letter-spacing: -0.01em;
     color: var(--ink);
@@ -274,10 +275,8 @@ a { color: inherit; }
 
 .tg-cell {
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: calc(var(--tg-cell, 200px) * 0.02);
     border-right: 1px solid var(--grid-line);
     border-bottom: 1px solid var(--grid-line);
     color: rgba(34, 29, 21, 0.11);
@@ -288,20 +287,14 @@ a { color: inherit; }
 .tg-cell:nth-child(7n) { border-right: 0; }
 .tg-cell.tg-last-row { border-bottom: 0; }
 
-.tg-letter {
+.tg-label {
     font-family: var(--font-text);
     font-weight: 600;
-    font-size: calc(var(--tg-cell, 200px) * 0.4);
-    letter-spacing: -0.01em;
+    font-size: calc(var(--tg-cell, 200px) * 0.32);
+    letter-spacing: 0.01em;
 }
 
-.tg-num {
-    font-family: var(--font-text);
-    font-weight: 400;
-    font-size: calc(var(--tg-cell, 200px) * 0.22);
-}
-
-/* ── Főoldal: a kép A1-től C-ig, az utolsó előtti sorig; a név D–G, 1. sor ── */
+/* ── Főoldal: a kép A1–C4 (3 oszlop × 4 sor); a név D–G, 1. sor ────────── */
 .home-content {
     position: absolute;
     inset: 0;
@@ -313,7 +306,7 @@ a { color: inherit; }
 
 .hero-frame {
     grid-column: 1 / 4;
-    grid-row: 1 / -2;
+    grid-row: 1 / 5;
     position: relative;
     margin: 0;
     overflow: hidden;
@@ -321,22 +314,24 @@ a { color: inherit; }
     pointer-events: auto;
 }
 
-.page[data-grid-rows="1"] .hero-frame { grid-row: 1 / -1; }
-
 .hero-frame img {
     display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: 50% 5%;
+    object-position: 50% 20%;
 }
 
-/* Szögletes (1:1 körüli) keretnél a teljes képből a fuvola fejrésze
-   csonkként lógna be a bal alsó sarokba; ilyenkor szorosabbra vágjuk a
-   felsőtestre, hogy a hangszer ne csonkolva jelenjen meg. */
-.hero-frame.is-tight img {
-    transform: scale(1.3);
-    transform-origin: 50% 0%;
+/* A kép jobb széle a C oszlop felétől az oszlop végéig beleolvad a lapba. */
+.hero-frame::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: calc(100% / 6);
+    background: linear-gradient(to right, rgba(244, 237, 223, 0), #f4eddf);
+    pointer-events: none;
 }
 
 .hero-name {
@@ -354,7 +349,7 @@ a { color: inherit; }
 .hero-name span {
     font-family: var(--font-text);
     font-weight: 600;
-    font-size: 12cqw;
+    font-size: 13.2cqw;
     line-height: 1;
     letter-spacing: -0.01em;
     color: var(--ink);
