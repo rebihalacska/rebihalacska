@@ -1,0 +1,9 @@
+# working material — stays local, never published
+data/
+scripts/
+cache/
+
+# local noise
+.DS_Store
+.venv/
+__pycache__/
