@@ -99,7 +99,7 @@ a { color: inherit; }
 
 .home-icon {
     display: block;
-    width: clamp(24px, 2vw, 28px);
+    width: clamp(26px, 2.1vw, 30px);
     height: auto;
     fill: none;
     stroke: currentColor;
@@ -116,6 +116,7 @@ a { color: inherit; }
 }
 
 .nav-cell {
+    position: relative;
     display: block;
     min-width: 0;
     border-left: 1px solid var(--rule);
@@ -126,7 +127,7 @@ a { color: inherit; }
 .cell-in {
     display: flex;
     flex-direction: column;
-    justify-content: flex-start;
+    justify-content: center;
     align-items: flex-start;
     height: 100%;
     padding: 0 var(--cell-x);
@@ -134,10 +135,9 @@ a { color: inherit; }
 
 .nav-label {
     flex: 0 0 auto;
-    margin-block: auto;
     font-family: var(--font-text);
     font-weight: 600;
-    font-size: clamp(1rem, 12.1cqw, 4rem);
+    font-size: min(clamp(1rem, 12.1cqw, 4rem), 4.2vh);
     line-height: 1.08;
     letter-spacing: -0.01em;
     color: var(--ink);
@@ -149,12 +149,13 @@ a { color: inherit; }
    vonal a fejléc alsó vonalára esik. Alapból a bal szélen összehúzva;
    kijelöléskor balról jobbra nyílnak, fentről lefelé 68 ms-onként. */
 .nav-staff {
-    flex: 0 0 auto;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    width: calc(100% + 2 * var(--cell-x));
-    margin-left: calc(-1 * var(--cell-x));
     height: clamp(20px, 2.9vh, 28px);
     pointer-events: none;
 }
@@ -217,7 +218,7 @@ a { color: inherit; }
     background: none;
     font-family: var(--font-text);
     font-weight: 400;
-    font-size: clamp(0.75rem, 0.9vw, 0.82rem);
+    font-size: clamp(0.8125rem, 0.95vw, 0.875rem);
     letter-spacing: 0.16em;
     line-height: 1;
     color: var(--ink);
