@@ -21,9 +21,11 @@ python3 serve.py 8752        # http://0.0.0.0:8752 — a Tailscale IP-n is elér
   Elérhetőség —, 7. a vízszintesen kettéosztott **nyelvváltó** (HU fent, EN lent;
   a sötét tömb EN választásakor lecsúszik, a kijelölt felirat vanília a sötéten).
 - A menüpontok feliratai (Libre Baskerville SemiBold 600) vízszintesen
-  középre igazítva, a stáblap fölött nem sokkal (a felirat és a stáblap teteje
-  között ~13px). Alapból **nincs** fejléc-alatti vonal; kijelöléskor (hover /
-  fókusz) öt fekete vonal fut a gomb bal választóvonalától a jobb széléig, a
+  vízszintesen középre igazítva, a stáblap fölött nem sokkal (a felirat és a
+  stáblap teteje között ~13px). Alapból **nincs** fejléc-alatti vonal;
+  kijelöléskor (hover / fókusz) és az **aktuális aloldal** menüpontján
+  (`aria-current="page"`, a stáblap kirajzolva marad, amíg azon az oldalon
+  vagyunk) öt fekete vonal fut a gomb bal választóvonalától a jobb széléig, a
   gomb aljára tapadva — az ötödik vonal a stáblap alsó vonala. A vonalak
   balról jobbra, fentről lefelé 68 ms-onként vízesésként nyílnak ki.
 - A lap szövege magyar alapnyelvű. A **nyelvváltó újratöltés nélkül cseréli a
@@ -43,8 +45,13 @@ python3 serve.py 8752        # http://0.0.0.0:8752 — a Tailscale IP-n is elér
   `assets/photos/0328.jpg` úton van (átmásolva a `data/photos/` munkapéldányból).
 - **Aloldalak** (a fejléc öt menüpontja): `/koncertek/`, `/projektek/`,
   `/felvetelek/`, `/eletrajz/`, `/elerhetoseg/` — mindegyik saját `index.html`,
-  fölül a közös fejléc, alatta egyelőre egy minimális oldalcím és az ideiglenes
-  tervezőrács.
+  fölül a közös fejléc, alatta csak az ideiglenes tervezőrács (a korábbi
+  félrevezető oldalcímek törölve). A fejléc linkjei **kliensoldali
+  tartalomcserével** váltanak (`history.pushState`, csak a `<main>` cserélődik;
+  a fejléc és az aktív stáblap helyben marad): a régi tartalom 190 ms alatt
+  felúszva elhalványul, az új alulról úszik be (~420 ms); `prefers-reduced-motion`
+  alatt azonnali csere. Vissza/előre gombra (`popstate`) is működik; ha a
+  `fetch` nem sikerül, hagyományos navigációra esik vissza.
 - **Ideiglenes tervezőrács** (`.temp-grid`, `data-temp-grid`, `aria-hidden`,
   külön réteg, később törölhető): **10 sor** (A1…G10), görgethető oldal, hét
   oszlop A–G (a fejléc hét cellájával egyező szélesség), minden cella 1:1

@@ -1,13 +1,14 @@
-// Nyelvváltó és ideiglenes tervezőrács a Pethő Rebeka laphoz.
+// Pethő Rebeka lap — nyelvváltó, ideiglenes tervezőrács és oldalváltás.
 //
-// A nyelvváltó a lap szövegét a helyén cseréli (nincs újratöltés): minden
-// lefordított elem data-en attribútumot visel, a magyar szöveg az elem
-// tartalma. A választás a localStorage-ba és a ?lang= paraméterbe kerül,
-// a fejléc data-lang attribútuma mozgatja a sötét tömböt.
-//
-// A rács külön, törölhető réteg (.temp-grid): hét oszlop (A–G), sorok 1…n,
-// minden cella 1:1, az utolsó sor a maradék helyet kapja és mindig legalább
-// egy cella magas.
+// - A nyelvváltó a lap szövegét a helyén cseréli (nincs újratöltés): minden
+//   lefordított elem data-en attribútumot visel, a magyar szöveg az elem
+//   tartalma. A választás a localStorage-ba és a ?lang= paraméterbe kerül,
+//   a fejléc data-lang attribútuma mozgatja a sötét tömböt.
+// - A rács külön, törölhető réteg (.temp-grid): 10 sor, hét oszlop (A–G),
+//   minden cella 1:1, sakkjelöléssel (A1…G10).
+// - Aloldalváltáskor csak a <main> tartalma cserélődik kifelé/beúszó
+//   animációval; a fejléc helyben marad, az aktív menüpont stáblapja
+//   (aria-current="page") kirajzolva áll.
 (function () {
     "use strict";
 
@@ -96,9 +97,7 @@
 
     applyLanguage(readLang(), false);
 
-    // ── Ideiglenes tervezőrács ───────────────────────────────────────────
-    var grids = Array.prototype.slice.call(document.querySelectorAll("[data-temp-grid]"));
-
+    // ── Ideiglenes tervezőrács (minden <main>-ben, váltás után is) ───────
     function buildGrid(grid) {
         var host = grid.parentElement;
         var width = grid.clientWidth;
@@ -140,24 +139,132 @@
         grid.replaceChildren(frag);
     }
 
-    function buildGrids() {
-        grids.forEach(buildGrid);
+    var gridObserver = window.ResizeObserver
+        ? new ResizeObserver(function () { scheduleGrids(); })
+        : null;
+    var observedHosts = new WeakSet();
+    var raf = 0;
+
+    function scheduleGrids() {
+        if (raf) return;
+        raf = window.requestAnimationFrame(function () {
+            raf = 0;
+            buildAllGrids();
+        });
     }
 
-    if (grids.length) {
-        var raf = 0;
-        function schedule() {
-            if (raf) return;
-            raf = window.requestAnimationFrame(function () {
-                raf = 0;
-                buildGrids();
-            });
-        }
-        window.addEventListener("resize", schedule);
-        if (window.ResizeObserver) {
-            var observer = new ResizeObserver(schedule);
-            grids.forEach(function (grid) { observer.observe(grid.parentElement); });
-        }
-        buildGrids();
+    function buildAllGrids() {
+        document.querySelectorAll("[data-temp-grid]").forEach(function (grid) {
+            buildGrid(grid);
+            if (gridObserver) {
+                var host = grid.parentElement;
+                if (host && !observedHosts.has(host)) {
+                    observedHosts.add(host);
+                    gridObserver.observe(host);
+                }
+            }
+        });
     }
+
+    window.addEventListener("resize", scheduleGrids);
+    buildAllGrids();
+
+    // ── Oldalváltás: csak a <main> cserélődik, a fejléc helyben marad ─────
+    var SLUGS = ["koncertek", "projektek", "felvetelek", "eletrajz", "elerhetoseg"];
+    var currentPath = window.location.pathname;
+    var swapping = false;
+
+    function slugFromPath(pathname) {
+        var match = /^\/([a-z]+)\//.exec(pathname);
+        return match && SLUGS.indexOf(match[1]) !== -1 ? match[1] : null;
+    }
+
+    // Az aktuális aloldal menüpontja kap aria-current="page"-et: ettől a
+    // stáblapja kirajzolva marad, amíg azon az oldalon vagyunk.
+    function setActive(pathname) {
+        var slug = slugFromPath(pathname);
+        document.querySelectorAll(".nav-cell").forEach(function (cell) {
+            if (slug && cell.getAttribute("data-nav") === slug) {
+                cell.setAttribute("aria-current", "page");
+            } else {
+                cell.removeAttribute("aria-current");
+            }
+        });
+    }
+
+    function swapContent(url, push) {
+        if (swapping || url === currentPath) return;
+        var current = document.querySelector("main.page");
+        if (!current) { window.location.href = url; return; }
+
+        swapping = true;
+        var reduceMotion = window.matchMedia &&
+            window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var outMs = reduceMotion ? 0 : 190;
+        if (!reduceMotion) current.classList.add("is-leaving");
+
+        var request = fetch(url, { headers: { "X-Requested-With": "fetch" } }).then(function (res) {
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            return res.text();
+        });
+
+        Promise.all([request, new Promise(function (resolve) { setTimeout(resolve, outMs); })])
+            .then(function (results) {
+                var doc = new DOMParser().parseFromString(results[0], "text/html");
+                var next = doc.querySelector("main.page");
+                if (!next) throw new Error("no main in response");
+                var imported = document.importNode(next, true);
+
+                var curTitle = document.querySelector("title");
+                var newTitle = doc.querySelector("title");
+                if (curTitle && newTitle) {
+                    curTitle.textContent = newTitle.textContent;
+                    if (newTitle.hasAttribute("data-en")) {
+                        curTitle.setAttribute("data-en", newTitle.getAttribute("data-en"));
+                    } else {
+                        curTitle.removeAttribute("data-en");
+                    }
+                    curTitle.removeAttribute("data-hu");
+                }
+
+                current.replaceWith(imported);
+                currentPath = url;
+                if (push) window.history.pushState({}, "", url);
+                setActive(url);
+                applyLanguage(document.documentElement.getAttribute("data-lang") === "en" ? "en" : "hu", false);
+                buildAllGrids();
+                window.scrollTo(0, 0);
+
+                if (!reduceMotion) {
+                    imported.classList.add("is-entering");
+                    void imported.offsetWidth;
+                    imported.classList.remove("is-entering");
+                }
+                window.setTimeout(function () { swapping = false; }, reduceMotion ? 0 : 430);
+            })
+            .catch(function () {
+                window.location.href = url;
+            });
+    }
+
+    document.addEventListener("click", function (event) {
+        if (event.defaultPrevented || event.button !== 0 ||
+            event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        var link = event.target && event.target.closest
+            ? event.target.closest(".site-header a.home-btn, .site-header a.nav-cell")
+            : null;
+        if (!link || (link.target && link.target !== "_self")) return;
+        var href = link.getAttribute("href");
+        if (!href || href.charAt(0) !== "/") return;
+        var target = new URL(href, window.location.href);
+        if (target.origin !== window.location.origin) return;
+        event.preventDefault();
+        swapContent(target.pathname, true);
+    });
+
+    window.addEventListener("popstate", function () {
+        swapContent(window.location.pathname, false);
+    });
+
+    setActive(window.location.pathname);
 })();
