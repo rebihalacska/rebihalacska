@@ -1,0 +1,9 @@
+# local working material — never published
+data/
+cache/
+scripts/
+tools/
+.git/
+serve.py
+README.md
+.vercelignore
