@@ -112,9 +112,15 @@
         grid.dataset.built = key;
 
         grid.style.setProperty("--tg-cell", cell + "px");
-        grid.style.gridTemplateRows = fullRows > 0
+        var rowsCss = fullRows > 0
             ? "repeat(" + fullRows + ", " + cell + "px) minmax(" + cell + "px, 1fr)"
             : "minmax(" + cell + "px, 1fr)";
+        grid.style.gridTemplateRows = rowsCss;
+        host.dataset.gridRows = String(rows);
+
+        // A rács fölötti tartalom ugyanazt a sorrácsot használja (A1, D1, …).
+        var overlay = host.querySelector(".home-content");
+        if (overlay) overlay.style.gridTemplateRows = rowsCss;
 
         var frag = document.createDocumentFragment();
         for (var r = 0; r < rows; r++) {
