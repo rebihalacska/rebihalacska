@@ -153,14 +153,14 @@
         ? new ResizeObserver(function () { scheduleGrids(); })
         : null;
     var observedHosts = new WeakSet();
-    var raf = 0;
+    var gridTimer = 0;
 
     function scheduleGrids() {
-        if (raf) return;
-        raf = window.requestAnimationFrame(function () {
-            raf = 0;
+        if (gridTimer) window.clearTimeout(gridTimer);
+        gridTimer = window.setTimeout(function () {
+            gridTimer = 0;
             buildAllGrids();
-        });
+        }, 40);
     }
 
     function buildAllGrids() {
@@ -177,6 +177,11 @@
     }
 
     window.addEventListener("resize", scheduleGrids);
+    if (window.matchMedia) {
+        var narrowQuery = window.matchMedia("(max-width: 960px)");
+        if (narrowQuery.addEventListener) narrowQuery.addEventListener("change", scheduleGrids);
+        else if (narrowQuery.addListener) narrowQuery.addListener(scheduleGrids);
+    }
     buildAllGrids();
 
     // ── Oldalváltás: csak a <main> cserélődik, a fejléc helyben marad ─────
