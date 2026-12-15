@@ -2,7 +2,8 @@
    Pethő Rebeka — a lap
    Alap: a Folk „vanília” földje (#f4eddf) · krém: a Vass Lilla lap
    boxwood földje (#efe8d8) · sötét szöveg: a Vass Lilla boxwood tinta
-   (#221d15) · vörös: a 0391.jpg ruhájából (#b00d14).
+   (#221d15) · vörös: a 0391.jpg ruhájából (#b00d14) — csak a két ponté
+   és a vonalaké; a számok halk tintával (#62594a) állnak.
    ═══════════════════════════════════════════════════════════════════════ */
 
 /* ── Betűk: egy súlyonként, egy karakterkészlet, magyar ő/ű mindben ───── */
@@ -18,7 +19,7 @@
     --cream: #efe8d8;       /* krém (Vass Lilla, boxwood föld) */
     --ink: #221d15;         /* sötét szöveg (Vass Lilla, boxwood tinta) */
     --ink-2: #62594a;       /* halk tinta */
-    --rule: #cbbfa6;        /* hajszálvonal a krémen */
+    --rule: #a8977a;        /* hajszálvonal a krémen (2.3:1) */
     --accent: #b00d14;      /* 0391.jpg ruhavöröse */
 
     --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
@@ -138,12 +139,12 @@ a { color: inherit; }
 
 .nav-index {
     flex: 0 0 auto;
-    font-family: var(--font-meta);
-    font-weight: 500;
+    font-family: var(--font-text);
+    font-weight: 400;
     font-size: clamp(0.58rem, 0.72vw, 0.7rem);
-    letter-spacing: 0.24em;
+    letter-spacing: 0.22em;
     line-height: 1;
-    color: var(--accent);
+    color: var(--ink-2);
     font-variant-numeric: tabular-nums;
 }
 
