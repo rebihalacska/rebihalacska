@@ -29,7 +29,7 @@ FAMILIES = {
     "cormorant": ("ofl/cormorantgaramond/CormorantGaramond[wght].ttf", "Cormorant Garamond",
                   [(500, {"wght": 500}), (600, {"wght": 600})]),
     "libre": ("ofl/librebaskerville/LibreBaskerville[wght].ttf", "Libre Baskerville",
-              [(400, {"wght": 400})]),
+              [(400, {"wght": 400}), (600, {"wght": 600})]),
     "libre-italic": ("ofl/librebaskerville/LibreBaskerville-Italic[wght].ttf",
                      "Libre Baskerville", [(400, {"wght": 400})]),
     "lora": ("ofl/lora/Lora[wght].ttf", "Lora",

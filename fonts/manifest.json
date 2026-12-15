@@ -5,8 +5,8 @@
     "weight": 500,
     "file": "cormorant-500.woff2",
     "source": "ofl/cormorantgaramond/CormorantGaramond[wght].ttf",
-    "bytes": 22828,
-    "sha256": "89900572933e806f"
+    "bytes": 22808,
+    "sha256": "f2a2c06bce55335a"
   },
   {
     "key": "cormorant",
@@ -14,8 +14,8 @@
     "weight": 600,
     "file": "cormorant-600.woff2",
     "source": "ofl/cormorantgaramond/CormorantGaramond[wght].ttf",
-    "bytes": 23004,
-    "sha256": "4d44fd04032d5531"
+    "bytes": 22964,
+    "sha256": "380410aa91c3eb6b"
   },
   {
     "key": "libre",
@@ -23,8 +23,17 @@
     "weight": 400,
     "file": "libre-400.woff2",
     "source": "ofl/librebaskerville/LibreBaskerville[wght].ttf",
-    "bytes": 22032,
-    "sha256": "450c4a72fea9a55b"
+    "bytes": 21972,
+    "sha256": "6188392e8ac1ccd2"
+  },
+  {
+    "key": "libre",
+    "family": "Libre Baskerville",
+    "weight": 600,
+    "file": "libre-600.woff2",
+    "source": "ofl/librebaskerville/LibreBaskerville[wght].ttf",
+    "bytes": 23292,
+    "sha256": "e6760b1434c204b2"
   },
   {
     "key": "libre-italic",
@@ -32,8 +41,8 @@
     "weight": 400,
     "file": "libre-italic-400.woff2",
     "source": "ofl/librebaskerville/LibreBaskerville-Italic[wght].ttf",
-    "bytes": 24308,
-    "sha256": "ac03ff4abbabb773"
+    "bytes": 24312,
+    "sha256": "76d933220a20b98c"
   },
   {
     "key": "lora",
@@ -41,8 +50,8 @@
     "weight": 400,
     "file": "lora-400.woff2",
     "source": "ofl/lora/Lora[wght].ttf",
-    "bytes": 23072,
-    "sha256": "a0abd5977cb01609"
+    "bytes": 23096,
+    "sha256": "e32d17aabee32949"
   },
   {
     "key": "lora",
@@ -50,7 +59,7 @@
     "weight": 500,
     "file": "lora-500.woff2",
     "source": "ofl/lora/Lora[wght].ttf",
-    "bytes": 24264,
-    "sha256": "024dd7840a2b1fe8"
+    "bytes": 24188,
+    "sha256": "2f729b9725e5df84"
   }
 ]

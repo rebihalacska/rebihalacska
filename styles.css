@@ -10,6 +10,7 @@
 @font-face { font-family: "Cormorant Garamond"; src: url("fonts/cormorant-500.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
 @font-face { font-family: "Cormorant Garamond"; src: url("fonts/cormorant-600.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
 @font-face { font-family: "Libre Baskerville"; src: url("fonts/libre-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Libre Baskerville"; src: url("fonts/libre-600.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
 @font-face { font-family: "Libre Baskerville"; src: url("fonts/libre-italic-400.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
 @font-face { font-family: "Lora"; src: url("fonts/lora-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
 @font-face { font-family: "Lora"; src: url("fonts/lora-500.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
@@ -58,12 +59,24 @@ a { color: inherit; }
    húzódik: alapból összehúzva, kijelöléskor balról jobbra, vízesésként. */
 
 .site-header {
+    position: relative;
     display: grid;
     grid-template-columns: var(--rail) minmax(0, 1fr) var(--rail);
     height: clamp(120px, 15vh, 230px);
     padding: 0 var(--gutter);
-    border-bottom: 1px solid var(--ink);
     background: var(--cream);
+}
+
+/* A fejléc alsó vonala: a stáblap utolsó vonala pontosan erre fut rá. */
+.site-header::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+    background: var(--ink);
+    pointer-events: none;
 }
 
 .rail {
@@ -113,34 +126,36 @@ a { color: inherit; }
 .cell-in {
     display: flex;
     flex-direction: column;
-    justify-content: center;
+    justify-content: flex-start;
     align-items: flex-start;
     height: 100%;
-    padding: 1.1rem var(--cell-x) 0;
+    padding: 0 var(--cell-x);
 }
 
 .nav-label {
     flex: 0 0 auto;
-    font-family: var(--font-display);
+    margin-block: auto;
+    font-family: var(--font-text);
     font-weight: 600;
-    font-size: clamp(1.5rem, 16.4cqw, 5.5rem);
-    line-height: 0.92;
-    letter-spacing: -0.012em;
+    font-size: clamp(1rem, 12.1cqw, 4rem);
+    line-height: 1.08;
+    letter-spacing: -0.01em;
     color: var(--ink);
     white-space: nowrap;
 }
 
-/* Az öt vonal a felirat alatt: alapból a bal szélen összehúzva,
-   kijelöléskor balról jobbra nyílnak, fentről lefelé 68 ms-onként
-   egymás után. Feketék, és alacsonyabbak, mint korábban. */
+/* Az öt vonal a felirat alatt, a gomb teljes szélességében (a
+   választóvonalaktól a következőig), a gomb aljára tapadva: az ötödik
+   vonal a fejléc alsó vonalára esik. Alapból a bal szélen összehúzva;
+   kijelöléskor balról jobbra nyílnak, fentről lefelé 68 ms-onként. */
 .nav-staff {
     flex: 0 0 auto;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    width: 100%;
+    width: calc(100% + 2 * var(--cell-x));
+    margin-left: calc(-1 * var(--cell-x));
     height: clamp(20px, 2.9vh, 28px);
-    margin-top: 0.55rem;
     pointer-events: none;
 }
 

@@ -19,7 +19,9 @@ python3 serve.py 8752        # http://0.0.0.0:8752 — a Tailscale IP-n is elér
   Életrajz, Elérhetőség —, jobb szélén ugyanolyan keskeny, vízszintesen
   kettéosztott **nyelvváltó** (HU fent, EN lent). A két szélső sáv fix
   szélessége a gombok területén kívül foglal helyet.
-- Minden felirat **alatt** öt fekete vonal húzódik (~26px magas sáv): alapból
+- Minden felirat (Libre Baskerville SemiBold 600) alatt öt fekete vonal
+  húzódik, a gomb teljes szélességében (a választóvonaltól a következőig) a
+  gomb aljára tapadva: az ötödik vonal a fejléc alsó vonalára esik. Alapból
   összehúzva; hover/fókusz esetén balról jobbra, fentről lefelé 68 ms-onként
   vízesésként nyílnak ki. Más hover-effekt nincs.
 - A nyelvváltóban a kijelölt fél sötét tintán vanília felirat; EN választásakor
