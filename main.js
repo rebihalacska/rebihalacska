@@ -20,7 +20,12 @@
     function readLang() {
         var params = new URLSearchParams(window.location.search);
         var fromUrl = params.get("lang");
-        if (fromUrl === "hu" || fromUrl === "en") return fromUrl;
+        if (fromUrl === "hu" || fromUrl === "en") {
+            // A megosztott ?lang= link nyer, és be is írja a tárolt
+            // preferenciát, hogy a következő kattintás ne váltson vissza.
+            try { window.localStorage.setItem(STORAGE_KEY, fromUrl); } catch (err) { /* ignore */ }
+            return fromUrl;
+        }
         try {
             var stored = window.localStorage.getItem(STORAGE_KEY);
             if (stored === "hu" || stored === "en") return stored;
