@@ -9,53 +9,63 @@
 </head>
 <body>
 
-<header class="site-header">
-    <div class="masthead">
-        <span class="wordmark">Pethő Rebeka</span>
+<header class="site-header" id="top" data-lang="hu">
+    <div class="rail rail-left">
+        <a class="home-btn" href="/" aria-label="Főoldal">
+            <svg class="home-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M3.5 11.2 12 4l8.5 7.2"/>
+                <path d="M5.8 9.8v9.7h12.4V9.8"/>
+                <path d="M10 19.5v-5.2h4v5.2"/>
+            </svg>
+        </a>
     </div>
 
     <nav class="nav" aria-label="Főmenü">
         <a class="nav-cell" href="#koncertek" data-nav="koncertek">
             <span class="cell-in">
-                <span class="nav-index" aria-hidden="true">01</span>
-                <span class="nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
                 <span class="nav-label">Koncertek</span>
+                <span class="nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
             </span>
         </a>
         <a class="nav-cell" href="#projektek" data-nav="projektek">
             <span class="cell-in">
-                <span class="nav-index" aria-hidden="true">02</span>
-                <span class="nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
                 <span class="nav-label">Projektek</span>
+                <span class="nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
             </span>
         </a>
         <a class="nav-cell" href="#felvetelek" data-nav="felvetelek">
             <span class="cell-in">
-                <span class="nav-index" aria-hidden="true">03</span>
-                <span class="nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
                 <span class="nav-label">Felvételek</span>
+                <span class="nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
             </span>
         </a>
         <a class="nav-cell" href="#eletrajz" data-nav="eletrajz">
             <span class="cell-in">
-                <span class="nav-index" aria-hidden="true">04</span>
-                <span class="nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
                 <span class="nav-label">Életrajz</span>
+                <span class="nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
             </span>
         </a>
         <a class="nav-cell" href="#elerhetoseg" data-nav="elerhetoseg">
             <span class="cell-in">
-                <span class="nav-index" aria-hidden="true">05</span>
-                <span class="nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
                 <span class="nav-label">Elérhetőség</span>
+                <span class="nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
             </span>
         </a>
     </nav>
+
+    <div class="rail rail-right">
+        <div class="lang" role="group" aria-label="Nyelv">
+            <span class="lang-thumb" aria-hidden="true"></span>
+            <button type="button" class="lang-btn" data-lang="hu" aria-pressed="true">HU</button>
+            <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
+        </div>
+    </div>
 </header>
 
 <main class="page">
     <!-- A lap többi része következik. -->
 </main>
 
+<script src="main.js" defer></script>
 </body>
 </html>

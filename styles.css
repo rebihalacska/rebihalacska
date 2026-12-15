@@ -2,8 +2,8 @@
    Pethő Rebeka — a lap
    Alap: a Folk „vanília” földje (#f4eddf) · krém: a Vass Lilla lap
    boxwood földje (#efe8d8) · sötét szöveg: a Vass Lilla boxwood tinta
-   (#221d15) · vörös: a 0391.jpg ruhájából (#b00d14) — csak a két ponté
-   és a vonalaké; a számok halk tintával (#62594a) állnak.
+   (#221d15) · vonalak és minden szöveg tinta; a vörös (#b00d14) egyelőre
+   félretéve, nincs kiemelt szín a lapon.
    ═══════════════════════════════════════════════════════════════════════ */
 
 /* ── Betűk: egy súlyonként, egy karakterkészlet, magyar ő/ű mindben ───── */
@@ -20,14 +20,15 @@
     --ink: #221d15;         /* sötét szöveg (Vass Lilla, boxwood tinta) */
     --ink-2: #62594a;       /* halk tinta */
     --rule: #a8977a;        /* hajszálvonal a krémen (2.3:1) */
-    --accent: #b00d14;      /* 0391.jpg ruhavöröse */
+    --accent: #b00d14;      /* félretéve: 0391.jpg ruhavöröse */
 
     --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
     --font-text: "Libre Baskerville", Georgia, "Times New Roman", serif;
     --font-meta: "Lora", Georgia, "Times New Roman", serif;
 
     --gutter: clamp(20px, 2.5vw, 40px);
-    --cell-x: clamp(18px, 1.8vw, 28px);
+    --rail: clamp(46px, 4.1vw, 66px);
+    --cell-x: clamp(14px, 1.5vw, 24px);
 
     color-scheme: light;
 }
@@ -47,73 +48,57 @@ body {
 }
 
 a { color: inherit; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 
 /* ── Fejléc ───────────────────────────────────────────────────────────────
-   Magas sáv (a képernyő 18%-a), öt egyenlő oszlop. A név a felső
-   hajszálvonalat metszi, minden gomb egy-egy „ütem”: szám fent, nagy
-   Cormorant felirat lent. Fedezetlenül minden oszlop tiszta; kijelöléskor
-   öt vörös vonal fut végig balról jobbra, vízesésként egymás után. */
+   Keskeny krém sáv a lap tetején. A középső területet öt egyenlő oszlop
+   adja (Koncertek … Elérhetőség); a két szélső sáv — a ház és a nyelvváltó
+   — a saját fix szélességükkel a gombok területén kívül, oldalt foglalnak
+   helyet. Cím és számok nincsenek. Minden felirat alatt öt fekete vonal
+   húzódik: alapból összehúzva, kijelöléskor balról jobbra, vízesésként. */
 
 .site-header {
-    display: flex;
-    flex-direction: column;
-    height: clamp(148px, 19vh, 260px);
+    display: grid;
+    grid-template-columns: var(--rail) minmax(0, 1fr) var(--rail);
+    height: clamp(120px, 15vh, 230px);
     padding: 0 var(--gutter);
     border-bottom: 1px solid var(--ink);
     background: var(--cream);
 }
 
-.masthead {
-    position: relative;
-    flex: 0 0 auto;
-    height: clamp(34px, 4.4vh, 44px);
+.rail {
+    display: flex;
+    min-width: 0;
+}
+
+.rail-right { border-left: 1px solid var(--rule); }
+
+/* A ház: vektor ikon, a bal sáv teljes területe a kattintófelület. */
+.home-btn {
     display: flex;
     align-items: center;
     justify-content: center;
-}
-
-.masthead::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 50%;
-    height: 1px;
-    background: var(--rule);
-}
-
-.wordmark {
-    position: relative;
-    padding: 0 1.35em;
-    background: var(--cream);
-    font-family: var(--font-text);
-    font-size: clamp(0.62rem, 0.78vw, 0.72rem);
-    font-weight: 400;
-    letter-spacing: 0.34em;
-    text-transform: uppercase;
+    width: 100%;
+    height: 100%;
+    text-decoration: none;
     color: var(--ink);
-    white-space: nowrap;
 }
 
-.wordmark::before,
-.wordmark::after {
-    content: "";
-    position: absolute;
-    top: 50%;
-    width: 5px;
-    height: 5px;
-    margin-top: -2.5px;
-    border-radius: 50%;
-    background: var(--accent);
+.home-icon {
+    display: block;
+    width: clamp(20px, 1.8vw, 24px);
+    height: auto;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.25;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
-.wordmark::before { left: 0.55em; }
-.wordmark::after { right: 0.55em; }
 
 .nav {
-    flex: 1 1 auto;
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
+    min-width: 0;
     min-height: 0;
 }
 
@@ -125,27 +110,13 @@ a { color: inherit; }
     container-type: inline-size;
 }
 
-.nav-cell:first-child { border-left: 0; }
-
 .cell-in {
     display: flex;
     flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
     height: 100%;
-    padding: 0.7rem var(--cell-x) clamp(0.75rem, 1.6vh, 1.05rem);
-}
-
-.nav-cell:first-child .cell-in { padding-left: 0; }
-.nav-cell:last-child .cell-in { padding-right: 0; }
-
-.nav-index {
-    flex: 0 0 auto;
-    font-family: var(--font-text);
-    font-weight: 400;
-    font-size: clamp(0.58rem, 0.72vw, 0.7rem);
-    letter-spacing: 0.22em;
-    line-height: 1;
-    color: var(--ink-2);
-    font-variant-numeric: tabular-nums;
+    padding: 0 var(--cell-x);
 }
 
 .nav-label {
@@ -159,24 +130,24 @@ a { color: inherit; }
     white-space: nowrap;
 }
 
-/* Az öt vonal a felirat fölötti üres sávban: alapból összehúzva a bal
-   szélen, kijelöléskor balról jobbra nyílnak, fentről lefelé 68 ms-onként
-   egymás után. */
+/* Az öt vonal a felirat alatt: alapból a bal szélen összehúzva,
+   kijelöléskor balról jobbra nyílnak, fentről lefelé 68 ms-onként
+   egymás után. Feketék, és alacsonyabbak, mint korábban. */
 .nav-staff {
-    flex: 1 1 auto;
+    flex: 0 0 auto;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    margin: 0.55rem 0 0.5rem;
-    min-height: 26px;
+    width: 100%;
+    height: clamp(20px, 2.9vh, 28px);
+    margin-top: 0.55rem;
     pointer-events: none;
 }
 
 .nav-staff i {
     display: block;
     height: 1px;
-    background: var(--accent);
-    opacity: 0.9;
+    background: var(--ink);
     transform: scaleX(0);
     transform-origin: left center;
     transition: transform 420ms cubic-bezier(0.25, 0.7, 0.3, 1);
@@ -195,13 +166,61 @@ a { color: inherit; }
 .nav-staff i:nth-child(4) { --i: 3; }
 .nav-staff i:nth-child(5) { --i: 4; }
 
+/* ── Nyelvváltó: vízszintesen kettéosztva (HU fent, EN lent).
+   A sötét tinta tömb a kijelölt fél mögött áll; EN választásakor
+   lecsúszik a lenti félre. A kijelölt felirat vanília a sötéten. */
+.lang {
+    position: relative;
+    display: grid;
+    grid-template-rows: 1fr 1fr;
+    width: 100%;
+    height: 100%;
+}
+
+.lang-thumb {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 50%;
+    background: var(--ink);
+    transform: translateY(0);
+    transition: transform 420ms cubic-bezier(0.65, 0, 0.25, 1);
+}
+
+.site-header[data-lang="en"] .lang-thumb { transform: translateY(100%); }
+
+.lang-btn {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-family: var(--font-text);
+    font-weight: 400;
+    font-size: clamp(0.58rem, 0.7vw, 0.68rem);
+    letter-spacing: 0.18em;
+    line-height: 1;
+    color: var(--ink);
+    cursor: pointer;
+    transition: color 420ms cubic-bezier(0.65, 0, 0.25, 1);
+}
+
+.lang-btn[aria-pressed="true"] { color: var(--bg); }
+
 .page {
-    min-height: calc(100vh - clamp(148px, 19vh, 260px));
+    min-height: calc(100vh - clamp(120px, 15vh, 230px));
     background: var(--bg);
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .nav-staff i { transition: none; }
+    .nav-staff i,
+    .lang-thumb,
+    .lang-btn { transition: none; }
     .nav-cell:hover .nav-staff i,
     .nav-cell:focus-visible .nav-staff i { transition: none; transition-delay: 0ms; }
 }
