@@ -82,10 +82,20 @@
 
         if (persist) {
             try { window.localStorage.setItem(STORAGE_KEY, lang); } catch (err) { /* ignore */ }
+            // A cím legyen önmagát leíró: EN mellett ?lang=en, magyarul tiszta út.
             var url = new URL(window.location.href);
-            url.searchParams.set("lang", lang);
+            if (lang === "en") url.searchParams.set("lang", "en");
+            else url.searchParams.delete("lang");
             window.history.replaceState({}, "", url.toString());
         }
+    }
+
+    function currentLang() {
+        return document.documentElement.getAttribute("data-lang") === "en" ? "en" : "hu";
+    }
+
+    function urlForLang(pathname) {
+        return currentLang() === "en" ? pathname + "?lang=en" : pathname;
     }
 
     langButtons.forEach(function (btn) {
@@ -229,11 +239,16 @@
 
                 current.replaceWith(imported);
                 currentPath = url;
-                if (push) window.history.pushState({}, "", url);
+                if (push) window.history.pushState({}, "", urlForLang(url));
                 setActive(url);
-                applyLanguage(document.documentElement.getAttribute("data-lang") === "en" ? "en" : "hu", false);
+                applyLanguage(currentLang(), false);
                 buildAllGrids();
                 window.scrollTo(0, 0);
+
+                // A fókuszt az új tartalomra tesszük, hogy a képernyőolvasó
+                // bejelentse az oldalváltást (és az sr-only h1-et felolvassa).
+                if (!imported.hasAttribute("tabindex")) imported.setAttribute("tabindex", "-1");
+                try { imported.focus({ preventScroll: true }); } catch (err) { imported.focus(); }
 
                 if (!reduceMotion) {
                     imported.classList.add("is-entering");
@@ -263,6 +278,7 @@
     });
 
     window.addEventListener("popstate", function () {
+        applyLanguage(readLang(), false);
         swapContent(window.location.pathname, false);
     });
 

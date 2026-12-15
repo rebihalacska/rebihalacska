@@ -20,6 +20,11 @@ python3 serve.py 8752        # http://0.0.0.0:8752 — a Tailscale IP-n is elér
   lesz, 280 ms), 2–6. a menüpontok — Koncertek, Projektek, Felvételek, Életrajz,
   Elérhetőség —, 7. a vízszintesen kettéosztott **nyelvváltó** (HU fent, EN lent;
   a sötét tömb EN választásakor lecsúszik, a kijelölt felirat vanília a sötéten).
+- A fejléc `pushState` címei nyelv szerint önmagukat írják le: EN mellett
+  `?lang=en`, magyarul tiszta út; a vissza/előre gomb a history-bejegyzés
+  `?lang=` értékét követi. Minden aloldalon van egy rejtett (`sr-only`) `<h1>`
+  (fordítva is), és oldalváltáskor a fókusz a `<main tabindex="-1">`-re kerül
+  (`preventScroll`), hogy a képernyőolvasó bejelentse a váltást.
 - A menüpontok feliratai (Fraunces 600) vízszintesen középre igazítva, a
   stáblap fölött nem sokkal (a felirat és a
   stáblap teteje között ~13px). Alapból **nincs** fejléc-alatti vonal;
