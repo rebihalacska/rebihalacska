@@ -366,6 +366,44 @@ a { color: inherit; }
     white-space: nowrap;
 }
 
+/* ── Leszálló / keskeny képernyő: egyelőre csak asztali nézet van ───────── */
+.narrow-note { display: none; }
+
+@media (max-width: 960px) {
+    html { scrollbar-gutter: auto; }
+    .site-header,
+    main.page { display: none !important; }
+
+    .narrow-note {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        min-height: 100svh;
+        padding: 2rem 1.5rem;
+        background: var(--cream);
+        color: var(--ink);
+        font-family: var(--font-text);
+        font-size: clamp(1rem, 4.2vw, 1.25rem);
+        line-height: 1.5;
+        text-align: center;
+    }
+
+    .narrow-note p { margin: 0; }
+
+    .narrow-note-name {
+        margin-bottom: 1.4rem !important;
+        font-size: clamp(1.9rem, 9vw, 2.7rem);
+        font-weight: 600;
+        font-variation-settings: "WONK" 1, "SOFT" 0;
+        line-height: 1;
+        letter-spacing: -0.01em;
+    }
+
+    .narrow-note p + p { color: var(--ink-2); }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .nav-staff i,
     .lang-thumb,

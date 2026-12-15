@@ -71,6 +71,10 @@ python3 serve.py 8752        # http://0.0.0.0:8752 — a Tailscale IP-n is elér
   (`fonts/fraunces-italic-var.woff2`), magyar ő/ű mindben. Csak ez a két
   woff2 van a `fonts/`-ban; a korábbi Cormorant / Baskerville / Lora fájlok
   törölve.
+- **Előnézeti állapot:** minden oldal `<meta name="robots" content="noindex">`-et
+  visel, amíg a lap scaffold (elhagyható a launchkor). 960px alatt a fejléc és a
+  tartalom helyett egy egyszerű krém figyelmeztetés jelenik meg („A lap egyelőre
+  asztali nézetre készült…”), mert a mobil nézet még nem készült el.
 - A törzs még üres — a fejléc alatti rész következik.
 - Fotók: `data/photos/` (helyi munkapéldány, az eredeti fájlnevekkel; a
   `data/` nincs verziózva és a dev szerver sem szolgálja ki).
