@@ -48,11 +48,16 @@ python3 serve.py 8752        # http://0.0.0.0:8752 — a Tailscale IP-n is elér
 - **Ideiglenes tervezőrács** (`.temp-grid`, `data-temp-grid`, `aria-hidden`,
   külön réteg, később törölhető): **10 sor** (A1…G10), görgethető oldal, hét
   oszlop A–G (a fejléc hét cellájával egyező szélesség), minden cella 1:1
-  arányú; a cellák közepén halvány, egységes méretű sakkjelölés (`A1`, `B1`, …
-  `G10`). A lap magassága 10 × cella (`main.js` állítja), a fejléc és a rács
-  szélessége azonos (`scrollbar-gutter: stable`). Átméretezéskor újraépül.
-- **Betűkészlet:** jelenleg minden szöveg **Lora** (400 és 600; a régi Libre
-  Baskerville / Cormorant fájlok megvannak, de semmi sem használja őket).
+  arányú; a cellák közepén a sakkjelölés (`A1`, `B1`, … `G10`) **nyugalmi
+  állapotban láthatatlan, és csak akkor jelenik meg halványan (8% tinta,
+  180 ms átmenet), amikor az egér a cellában van**. A lap magassága 10 × cella
+  (`main.js` állítja), a fejléc és a rács szélessége azonos
+  (`scrollbar-gutter: stable`). Átméretezéskor újraépül.
+- **Betűkészlet:** jelenleg **Fraunces** — egy változó fájl (wght + opsz tengely;
+  a nagy név automatikusan a display-méretet, a kisterű feliratok a szöveg-méretet
+  kapják), valódi változó kurzívval; magyar ő/ű mindben. A korábbi Cormorant /
+  Baskerville / Lora fájlok a `fonts/`-ban maradtak, de semmi sem hivatkozik
+  rájuk.
 - A törzs még üres — a fejléc alatti rész következik.
 - Fotók: `data/photos/` (helyi munkapéldány, az eredeti fájlnevekkel; a
   `data/` nincs verziózva és a dev szerver sem szolgálja ki).

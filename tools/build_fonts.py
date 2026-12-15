@@ -38,6 +38,12 @@ FAMILIES = {
                     [(400, {"wght": 400})]),
 }
 
+# Variable fonts kept as one file (all weights + optical size axis).
+VARIABLE = {
+    "fraunces": ("ofl/fraunces/Fraunces[SOFT,WONK,opsz,wght].ttf", "Fraunces", "normal"),
+    "fraunces-italic": ("ofl/fraunces/Fraunces-Italic[SOFT,WONK,opsz,wght].ttf", "Fraunces", "italic"),
+}
+
 RANGES = [
     (0x0020, 0x007E),   # ASCII
     (0x00A0, 0x00FF),   # Latin-1
@@ -102,6 +108,30 @@ def main():
                 "sha256": hashlib.sha256(dst.read_bytes()).hexdigest()[:16],
             })
             print(f"{dst.name:26} {dst.stat().st_size:7} bytes  {family} {weight}")
+
+    for key, (src, family, style) in VARIABLE.items():
+        source = fetch(src)
+        dst = OUT / f"{key}-var.woff2"
+        font = TTFont(source)
+        opts = subset.Options()
+        opts.layout_features = LAYOUT_FEATURES
+        opts.name_IDs = ["*"]
+        opts.notdef_outline = True
+        opts.recalc_bounds = True
+        opts.recalc_timestamp = False
+        opts.drop_tables += ["DSIG"]
+        sub = subset.Subsetter(options=opts)
+        sub.populate(unicodes=wanted)
+        sub.subset(font)
+        font.flavor = "woff2"
+        font.save(dst)
+        manifest.append({
+            "key": key, "family": family, "weight": "variable", "style": style,
+            "file": dst.name, "source": src, "bytes": dst.stat().st_size,
+            "sha256": hashlib.sha256(dst.read_bytes()).hexdigest()[:16],
+        })
+        print(f"{dst.name:26} {dst.stat().st_size:7} bytes  {family} {style} variable")
+
     (OUT / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
     print(f"{len(manifest)} files, {sum(m['bytes'] for m in manifest)} bytes")
 

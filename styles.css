@@ -6,15 +6,9 @@
    félretéve, nincs kiemelt szín a lapon.
    ═══════════════════════════════════════════════════════════════════════ */
 
-/* ── Betűk: egy súlyonként, egy karakterkészlet, magyar ő/ű mindben ───── */
-@font-face { font-family: "Cormorant Garamond"; src: url("fonts/cormorant-500.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
-@font-face { font-family: "Cormorant Garamond"; src: url("fonts/cormorant-600.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
-@font-face { font-family: "Libre Baskerville"; src: url("fonts/libre-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Libre Baskerville"; src: url("fonts/libre-600.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
-@font-face { font-family: "Lora"; src: url("fonts/lora-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Lora"; src: url("fonts/lora-italic-400.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
-@font-face { font-family: "Lora"; src: url("fonts/lora-500.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
-@font-face { font-family: "Lora"; src: url("fonts/lora-600.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+/* ── Betűk: Fraunces — egy változó fájl (wght + opsz tengely), magyar ő/ű ── */
+@font-face { font-family: "Fraunces"; src: url("fonts/fraunces-var.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "Fraunces"; src: url("fonts/fraunces-italic-var.woff2") format("woff2"); font-weight: 100 900; font-style: italic; font-display: swap; }
 
 :root {
     --bg: #f4eddf;          /* vanília (Folk, piros–zöld föld) */
@@ -24,9 +18,9 @@
     --rule: #c6b9a1;        /* halk hajszálvonal a krémen */
     --accent: #b00d14;      /* félretéve: 0391.jpg ruhavöröse */
 
-    --font-display: "Lora", Georgia, "Times New Roman", serif;
-    --font-text: "Lora", Georgia, "Times New Roman", serif;
-    --font-meta: "Lora", Georgia, "Times New Roman", serif;
+    --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+    --font-text: "Fraunces", Georgia, "Times New Roman", serif;
+    --font-meta: "Fraunces", Georgia, "Times New Roman", serif;
 
     --gutter: clamp(20px, 2.5vw, 40px);
     --cell-x: clamp(14px, 1.5vw, 24px);
@@ -48,6 +42,7 @@ body {
     background: var(--bg);
     color: var(--ink);
     font-family: var(--font-text);
+    font-variation-settings: "SOFT" 0, "WONK" 0;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
 }
@@ -279,9 +274,10 @@ a { color: inherit; }
     justify-content: center;
     border-right: 1px solid var(--grid-line);
     border-bottom: 1px solid var(--grid-line);
-    color: rgba(34, 29, 21, 0.11);
+    color: rgba(34, 29, 21, 0.08);
     text-align: center;
     line-height: 1;
+    pointer-events: auto;
 }
 
 .tg-cell:nth-child(7n) { border-right: 0; }
@@ -292,7 +288,11 @@ a { color: inherit; }
     font-weight: 600;
     font-size: calc(var(--tg-cell, 200px) * 0.32);
     letter-spacing: 0.01em;
+    opacity: 0;
+    transition: opacity 180ms ease;
 }
+
+.tg-cell:hover .tg-label { opacity: 1; }
 
 /* ── Főoldal: a kép A1–C4 (3 oszlop × 4 sor); a név D–G, 1. sor ────────── */
 .home-content {
@@ -349,7 +349,7 @@ a { color: inherit; }
 .hero-name span {
     font-family: var(--font-text);
     font-weight: 600;
-    font-size: 13.2cqw;
+    font-size: 14.2cqw;
     line-height: 1;
     letter-spacing: -0.01em;
     color: var(--ink);
@@ -360,7 +360,8 @@ a { color: inherit; }
     .nav-staff i,
     .lang-thumb,
     .lang-btn,
-    .home-btn { transition: none; }
+    .home-btn,
+    .tg-label { transition: none; }
     .nav-cell:hover .nav-staff i,
     .nav-cell:focus-visible .nav-staff i { transition: none; transition-delay: 0ms; }
 }
