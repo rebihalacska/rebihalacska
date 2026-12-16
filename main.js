@@ -1201,22 +1201,91 @@
         return btn;
     }
 
-    function renderCalControls() {
+    function renderCalControls(animated) {
+        var doAnim = animated !== false;
         var controls = cal.controlsEl;
         if (!controls) return;
-        var frag = document.createDocumentFragment();
         var upPlace = null;
         if (cal.shift > -1) {
             var topMon = addDays(cal.startMonday, cal.shift * (cal.N - 1) * 7);
             upPlace = computeUpPlacement(topMon);
-            frag.appendChild(makeCalButton("up", upPlace));
         }
-        if (cal.shift < 1) frag.appendChild(makeCalButton("down", computeDownPlacement()));
-        controls.replaceChildren(frag);
+        var downPlace = cal.shift < 1 ? computeDownPlacement() : null;
+
+        var oldUp = controls.querySelector(".cal-btn--up");
+        var oldDown = controls.querySelector(".cal-btn--down");
+        // A gombot NEM cseréljük le: a régi elem a helyén marad és animál a
+        // saját helyéről az új helyére (a sor-shift 420ms-es görgetéséhez
+        // igazítva) — nem ugrik a fejlécbe. Csak a class/pozíció frissül.
+        var up = oldUp || (upPlace ? makeCalButton("up", upPlace) : null);
+        var down = oldDown || (downPlace ? makeCalButton("down", downPlace) : null);
+        if (up && !oldUp) controls.appendChild(up);
+        if (down && !oldDown) controls.appendChild(down);
+        if (oldUp && !upPlace) oldUp.remove();
+        if (oldDown && !downPlace) oldDown.remove();
+        if (up && upPlace) {
+            moveCalButton(up, "up", upPlace, doAnim && oldUp === up && controls.dataset.calShift !== undefined);
+        }
+        if (down && downPlace) {
+            moveCalButton(down, "down", downPlace, doAnim && oldDown === down && controls.dataset.calShift !== undefined);
+        }
+        controls.dataset.calShift = String(cal.shift);
         var headBtn = document.querySelector(".site-header .home-btn");
         if (headBtn) {
             headBtn.classList.toggle("is-split", !!(upPlace && upPlace.inHeader));
         }
+    }
+
+    // Gomb pozíció + (ha kell) FLIP animáció a régi és az új helye között.
+    // A sor-shift 420ms-es, cubic-bezier(0.22, 1, 0.36, 1) — a gomb ugyan-
+    // annyi idő alatt csúszik a régi cellájából az újba (pl. a szemét-
+    // mezőből a fejléc-cellába), nem vágásra jelenik meg máshol.
+    function placeButtonClasses(btn, dir, place) {
+        btn.className = "cal-btn cal-btn--" + dir + (place.square ? " cal-btn--sq" : " cal-btn--half");
+        if (place.inHeader) btn.classList.add("cal-btn--head");
+        if (place.col > 1) btn.classList.add("cal-btn--line-l");
+        btn.style.gridColumn = String(place.col);
+        btn.style.gridRow = place.row + " / span " + place.span;
+    }
+
+    function moveCalButton(btn, dir, place, animated) {
+        // ha a gomb tartalma típusvált (sq <-> half), a fél-elemek nem illenek:
+        // ilyenkor újraépítjük a belsejét (a szöveg-fél csak a square gombon van).
+        var wantSq = !!place.square;
+        var isSq = btn.classList.contains("cal-btn--sq");
+        if (wantSq !== isSq) {
+            var lang = calLang();
+            var t = I18N[lang];
+            var ariaKey = dir === "up" ? "pastAria" : "nextAria";
+            btn.setAttribute("aria-label", t[ariaKey]);
+            btn.innerHTML = "";
+            if (wantSq) {
+                var text = document.createElement("span");
+                text.className = "cal-btn-half cal-btn-text";
+                text.textContent = t[dir === "up" ? "past" : "next"];
+                btn.appendChild(text);
+            }
+            var arrow = document.createElement("span");
+            arrow.className = wantSq ? "cal-btn-half cal-btn-arrow" : "cal-btn-arrow";
+            arrow.setAttribute("aria-hidden", "true");
+            arrow.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' +
+                (dir === "up" ? ARROW_UP : ARROW_DOWN) + '"/></svg>';
+            btn.appendChild(arrow);
+        }
+        if (!animated) {
+            placeButtonClasses(btn, dir, place);
+            return;
+        }
+        var first = btn.getBoundingClientRect();
+        placeButtonClasses(btn, dir, place);
+        var last = btn.getBoundingClientRect();
+        var dx = first.left - last.left;
+        var dy = first.top - last.top;
+        if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+        btn.animate(
+            [{ transform: "translate(" + dx + "px, " + dy + "px)" }, { transform: "translate(0, 0)" }],
+            { duration: 420, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+        );
     }
 
     // A Ház gomb (a fejléc első cellája) egyébként a lap tetejére visz; a
@@ -1260,7 +1329,7 @@
 
         buildCalCells(m.N);
         applyShiftTransform(false);
-        renderCalControls();
+        renderCalControls(false);
     }
 
     function onCalControlsClick(event) {

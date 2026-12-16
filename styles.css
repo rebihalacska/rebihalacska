@@ -703,18 +703,30 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 .home-btn.is-split {
     background: var(--band);
     color: var(--ink);
-    align-items: flex-start;
+    /* Az ikon a felső fél közepén: NE align-items: flex-start (az flex
+       elemekre a flow-start), hanem padding-top + padding-bottom egyenlő
+       félben zárja a felső félre — a flex- közép az ikont a felső 54px
+       közepére teszi. */
+    padding-top: 0;
     padding-bottom: calc(var(--header-h) / 2);
 }
+/* A Ház ikon a fejléc-cella FELSŐ felében középen (nem a cella 100%-os
+   flex-közepén mínusz 18%): a padding-bottom a cella magasságának a felét
+   veszi el, így az align-items: flex-start + flex- közép a felső fél
+   közepére teszi az ikont. A translateY(-18%) viszont a 30px-es ikont
+   feljebb vitte a felső fél közepéhez képest — ezt kivettük, hogy az ikon
+   ne csússzon el, amikor a fejléc-cellában a nyíl gomb jelen van. */
 .home-btn.is-split .home-icon {
-    transform: translateY(-18%);
-    transition: transform 280ms cubic-bezier(0.22, 0.61, 0.36, 1);
+    transform: none;
 }
 .home-btn.is-split:hover,
 .home-btn.is-split:focus-visible {
     background: var(--band);
     color: var(--ink);
 }
+/* A fekete alsó fél a .cal-btn--head gomb ::after-je (a gomb a fejléc-cellában
+   a header-h magasságban ül); a Ház-cellának nem kell saját ::after. Megtartjuk
+   a Ház-cellában is, ha a gomb valamiért nincs ott (a nyíl nélkül). */
 .home-btn.is-split::after {
     content: "";
     position: absolute;
@@ -725,18 +737,40 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 }
 /* A fejléc-nyíl a controls rétegben ül; a fekete alsó fél a Ház ::after-je,
    ezért a gomb transzparens, a nyíl a fejléc alsó felében középen. */
+/* A fejléc-cella KÉTÁLLAPOTÚ: a fehér felső fél (ház ikon) a .is-split
+   ::after-je, a fekete alsó fél pedig a gomb SAJÁT fele (height: 50%) —
+   a nyíl a gomb fekete felében középen, pontosan a fejléc alsó felében.
+   A gomb a fejléc magasságában ül (nem lóg le a sorba) és a fejléc-cellában
+   van, amíg a split aktív; a háttér nélküli felső félben csak a ház ikon
+   látszik. */
 .cal-controls .cal-btn--head {
     background: transparent;
     color: var(--bg);
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    overflow: visible;
-    /* a fejlécbe lóg fel: a nyíl a fejléc alsó felében ül */
+    overflow: hidden;
     margin-top: calc(var(--header-h) * -1);
-    height: calc(var(--header-h) + var(--row-h) - 1px);
-    /* a nyíl gombja a fejléc alsó felében van: a görgetett sor ne takarja */
+    height: var(--header-h);
     transform: translateY(0);
+}
+.cal-controls .cal-btn--head::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0;
+    bottom: 0;
+    height: 50%;
+    background: var(--ink);
+    pointer-events: none;
+}
+.cal-controls .cal-btn--head .cal-btn-arrow {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 1;
 }
 .cal-controls .cal-btn--head .cal-btn-arrow {
     position: absolute;
