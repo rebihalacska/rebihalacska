@@ -226,7 +226,12 @@
         var busyRow = null;
         var seqTimer = 0;
         var seqTimer2 = 0;
-        var SEQ_PHASE = 752;
+        var SEQ_PHASE = 752;   // a kifutó kaszkád teljes hossza (4×68 + 560)
+        // Egy vonal kifutása 560 ms; a visszahúzódást ennyi után indítjuk:
+        // ekkor az első vonal ér a végére, a többi még fut — a kimenet és a
+        // bemenet ÁTFED (a kifutó kaszkád 832 ms-ig tart, a kimenet már
+        // 560-nál indul).
+        var HANDOVER = 560;
         // A kimenet és a bemenet közti idő: 0 = együtt indulnak; >0 a
         // kimenet indul előbb; <0 a bemenet indul előbb (pl. -40).
         var OUT_LEAD = 0;
@@ -235,7 +240,7 @@
         function cancelBusy() {
             window.clearTimeout(seqTimer);
             window.clearTimeout(seqTimer2);
-            if (busyRow) busyRow.classList.remove("is-arming", "is-replay", "is-seq");
+            if (busyRow) busyRow.classList.remove("is-arming", "is-replay", "is-seq", "is-out");
             busyRow = null;
         }
 
@@ -292,10 +297,15 @@
                 row.classList.add("is-seq", "is-arming");
                 seqTimer = window.setTimeout(function () {
                     busyRow = null;
-                    // a kiválasztott stáblapja visszahúzódik, és a menü zárul
-                    rowRetract(row, SEQ_TAIL);
+                    // a kiválasztott stáblapja visszahúzódik (handover):
+                    // az első vonal már azelőtt indul, hogy a kaszkád véget
+                    // érne; a menü is most záródni kezd
+                    row.classList.add("is-out");
                     setMenu(false);
-                }, SEQ_PHASE);
+                    window.setTimeout(function () {
+                        row.classList.remove("is-arming", "is-out", "is-seq");
+                    }, SEQ_TAIL);
+                }, HANDOVER);
             }, tIn);
         }
 

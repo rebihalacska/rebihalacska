@@ -936,6 +936,18 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
         animation-delay: calc(var(--i, 0) * 68ms);
     }
 
+    /* A kiválasztott sor stáblapjának visszahúzódása a kifutás ALATT
+       (handover): az első vonal már azelőtt indul vissza, hogy a kaszkád
+       utolsó vonala kifutna. Transition, nem animation — így minden vonal
+       a pillanatnyi értékéről indul vissza (a késleltetés alatt tartja az
+       értékét), nem ugrik 1-re. */
+    .m-row.is-out .nav-staff i {
+        transform-origin: right center;
+        transform: scaleX(0);
+        transition: transform var(--st-dur, 760ms) cubic-bezier(0.16, 0.66, 0.24, 1);
+        transition-delay: calc(var(--i, 0) * 68ms);
+    }
+
     /* Fekvő telefon (alacsony nézet): a fejléc és a stáblap összébb húz,
        hogy mind az öt menüpont kiférjen. */
     @media (max-height: 560px) {
