@@ -1038,16 +1038,9 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     .site-header[data-menu="open"] .m-move > * { transition: none; transition-delay: 0ms; }
 }
 
-/* ── Nyelvváltás: keresztfade a View Transitions API-val (main.js) ─────
-   A régi és az új nyelv pillanatképe 300 ms alatt úszik át egymásba;
-   a DOM-csere közben fut. Csökkentett mozgásnál nincs átmenet. */
-::view-transition-old(root),
-::view-transition-new(root) {
-    animation-duration: 300ms;
-    animation-timing-function: cubic-bezier(0.22, 0.75, 0.22, 1);
-}
-
-@media (prefers-reduced-motion: reduce) {
-    ::view-transition-old(root),
-    ::view-transition-new(root) { animation: none; }
-}
+/* ── Nyelvváltás morph (main.js): a szavak kifakuláskor / beülepedéskor
+   inline-blockok, hogy a translateY érvényesüljön rajtuk; a will-change
+   csak az aktív morph alatt él (az osztály a végén lekerül). ─────────── */
+.lm-w { display: inline-block; }
+.lm-on .lm-w,
+.lm-on.lm-block { will-change: transform, opacity; }
