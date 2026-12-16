@@ -394,6 +394,9 @@ main.page-koncert {
     min-height: 0;
     overflow: hidden;
 }
+/* A fejléc-cellákkal azonos magas sorok a maradékot a hátralévő üres sáv alatt
+   hagyják (main magasabb, mint N × rowH) — a viewport a sorok magasságáig ér,
+   alatta a háttér üres marad (levegősebb, kevesebb sor). */
 /* A megosztott fejléc-helyzet nyíl-gombja a fejléc alsó felébe lóg fel:
    a <main> nem vághatja le, csak a saját rácsai. */
 main.page-koncert:has(.cal-btn--head) { overflow: visible; }
@@ -659,7 +662,7 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     padding: 0 6px;
     /* a fejléc menü-címkéihez hasonló súly (700), egy szavas feliratok */
     font-weight: 700;
-    font-size: min(calc(var(--row-h) * 0.21), 8.35cqw);
+    font-size: min(calc(var(--row-h) * 0.27), 12.5cqw);
     line-height: 1;
     letter-spacing: -0.01em;
     white-space: nowrap;

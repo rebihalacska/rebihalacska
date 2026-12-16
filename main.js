@@ -933,9 +933,15 @@
         var head = document.querySelector(".site-header");
         var headerH = head ? head.offsetHeight : 0;
         var avail = Math.max(1, window.innerHeight - headerH);
-        var N = Math.max(5, Math.round(avail / (colW / 2)));
+        // A sor pontosan olyan magas, mint egy fejléc-cella (headerH × rowH/colW = 1):
+        // a cellák a fejléccel azonos magasságúak, a sorok száma
+        // floor(avail / headerH) — kevesebb, levegősebb sor (1440×900: 7 sor,
+        // 1440×1080: 9). A maradék alsó sáv a rács alatt marad (main magasabb
+        // lesz), nem nyújtjuk szét a sorokat.
+        var rowH = headerH;
+        var N = Math.max(4, Math.floor(avail / rowH));
         if (!isFinite(N)) return null;
-        return { N: N, rowH: avail / N, avail: avail };
+        return { N: N, rowH: rowH, avail: avail };
     }
 
     function buildCalCells(N) {
@@ -1218,6 +1224,8 @@
         cal.rowH = m.rowH;
 
         main.style.setProperty("--row-h", m.rowH + "px");
+        // a <main> a nézetablak maradékát tölti ki (a rács ennél rövidebb lehet:
+        // a sorok a fejléc magasságáig érnek, alattuk a maradék sáv üres).
         main.style.height = m.avail + "px";
         cal.viewportEl.style.height = (m.N * m.rowH) + "px";
 
