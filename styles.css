@@ -743,12 +743,18 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     height: var(--header-h);
     transform: translateY(0);
 }
+/* A fekete mező a Ház ALJÁHOZ kötött: top: --ink-top; height: --ink-h
+   (a JS állítja képkockánként). A végállapot: Ház 0..H/2, mező H/2..5H/6 —
+   a mező a Ház aljától lefelé H/3 magas, alatta H/6 band. A nyíl ugyanebben
+   a sávban, középen. */
 .cal-controls .cal-btn--head::before {
     content: "";
     position: absolute;
     left: 0;
     right: 0;
-    top: var(--ink-top, calc(var(--header-h) / 2));
+    /* végállapot (animáció nélkül, a class alatt): a mező a fejléc ALJÁN,
+       magassága a fejléc harmada → top = H − H/3 = 2H/3 */
+    top: var(--ink-top, calc(var(--header-h) * 2 / 3));
     height: var(--ink-h, calc(var(--header-h) / 3));
     background: var(--ink);
     pointer-events: none;
@@ -758,7 +764,7 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     position: absolute;
     left: 0;
     right: 0;
-    top: var(--ink-top, calc(var(--header-h) / 2));
+    top: var(--ink-top, calc(var(--header-h) * 2 / 3));
     height: var(--ink-h, calc(var(--header-h) / 3));
     display: flex;
     align-items: center;

@@ -1339,8 +1339,15 @@
     // 0.36, 1)). Az állapot egyetlen s ∈ [0..1] skalár (0 = nincs split,
     // 1 = kész split) — re-entráns: a félbeszakadt morph a jelenlegi s-ből
     // indul tovább.
-    var SPLIT_DUR = 420;
-    var SPLIT_HA = 0.5;             // az 1. fázis aránya az időben
+    // A morph és a sor-shift EGYÜTT futnak: pontosan a .cal-rows 420ms-es
+    // transition-jével (transform 0.42s cubic-bezier(0.22, 1, 0.36, 1)) —
+    // ugyanakkor érnek véget, ugyanakkor indulnak.
+    var SHIFT_DUR = 420;
+    var SHIFT_EASE = [0.22, 1, 0.36, 1];
+    // a két fázis határa az ív MENTÉN (nem az idő mentén): eddig a mező teteje
+    // ér fel a Ház aljáig (2H→H), utána záródik a Ház a felére és a mező a
+    // harmadára. Így a mozgás a fázisváltáskor NEM áll meg.
+    var SPLIT_HA = 0.5;
 
     function calHeaderH() {
         var head = document.querySelector(".site-header");
@@ -1360,17 +1367,30 @@
         return by(mid);
     }
 
-    // p (időbeli haladás 0..1) → a három érték (px). 1. fázis (idő első
-    // fele, ease-out): a mező teteje 2H → H (a Ház aljáig), magassága H.
-    // 2. fázis (második fele, ease-in-out): a Ház H → H/2 és a mező H → H/3,
-    // a közös él kötve (H − pb === inkTop).
-    function splitState(p, H) {
-        if (p < SPLIT_HA) {
-            var a = splitBezier(p / SPLIT_HA, 0.22, 1, 0.36, 1);
+    // v (0..1, a sor-shift görbéjének már kiszámolt értéke) → a mozgó értékek.
+    // A görbe a sor-shifté (0.22, 1, 0.36, 1), egyetlen folytonos ív: a mozgás
+    // SOHA nem áll meg (nincs fázis-határi szünet).
+    //   1. fázis (az ív első fele): a fekete mező teteje 2H → H (a Ház aljáig),
+    //      magassága H, a Ház még H.
+    //   2. fázis (az ív második fele): a Ház a FELÉRE záródik (pb 0 → H/2) és
+    //      a mező a HARMADÁRA (inkH H → H/3). A mező teteje végig a Ház
+    //      aljához kötött (inkTop === H − pb): a közös él együtt mozog.
+    //      A mező alja = inkTop + inkH; a végén 54 + 36 = 90 (a Ház alja 54,
+    //      a mező 54..90, alatta 18px band a fejléc aljáig).
+    //   VÉGÁLLAPOT (v=1): Ház 0..H/2 (0..54), mező H/2..H/2+H/3 (54..90).
+    function splitState(v, H) {
+        if (v < SPLIT_HA) {
+            var a = v / SPLIT_HA;
             return { inkTop: 2 * H - H * a, inkH: H, pb: 0 };
         }
-        var b = splitBezier((p - SPLIT_HA) / (1 - SPLIT_HA), 0.4, 0, 0.2, 1);
-        return { inkTop: H - (H / 2) * b, inkH: H - (2 * H / 3) * b, pb: (H / 2) * b };
+        var b = (v - SPLIT_HA) / (1 - SPLIT_HA);
+        var pb = (H / 2) * b;                // 0 → H/2 (a Ház alja = H − pb)
+        var inkH = H - (2 * H / 3) * b;      // H → H/3
+        // A mező a fejléc ALJÁHOZ van horgonyozva: a teteje = H − inkH
+        // (= 72 a végén). A Ház alja = H − pb (= 54 a végén). A kettő közt
+        // tehát H/6 (18px) a fejléc band színe — a mező a fejléc alján ér
+        // véget (108), nem lóg ki.
+        return { inkTop: H - inkH, inkH: inkH, pb: pb };
     }
 
     function applySplitState(up, headBtn, st) {
@@ -1396,7 +1416,11 @@
         }
     }
 
-    // fromS → target (0 vagy 1); a hátralévő ívhez arányos az idő.
+    // fromS → target (0 vagy 1): a sor-shift görbéjével (SHIFT_EASE), a sor-shift
+    // hosszával (SHIFT_DUR). A görbét a DOM-ból olvassuk, hogy a morph és a sor
+    // PONTOSAN együtt érjen véget: az időt a cal-rows transform-transition-je
+    // adja. (A megengedett görbék: a sor-shift íve — ha a CSS változik, itt is
+    // kövessük.)
     function runSplitAnim(up, headBtn, fromS, target) {
         stopSplitAnim();
         var H = calHeaderH();
@@ -1407,17 +1431,17 @@
             else clearSplitVars(up, headBtn);
             return;
         }
-        // az első képkocka előtt is álljon be a kiinduló állás (nincs villanás)
-        applySplitState(up, headBtn, splitState(fromS, H));
-        var dur = Math.max(90, SPLIT_DUR * dist);
+        applySplitState(up, headBtn, splitState(fromS, H));   // nincs villanás
+        var dur = Math.max(90, SHIFT_DUR * dist);
         var t0 = 0;
-        var span = target - fromS;
+        var dir = target > fromS ? 1 : -1;
         function step(now) {
             if (!t0) t0 = now;
             var q = Math.min(1, (now - t0) / dur);
-            var pv = fromS + span * q;        // időbeli haladás (lineáris)
-            cal.splitP = pv;
-            applySplitState(up, headBtn, splitState(pv, H));
+            var e = splitBezier(q, SHIFT_EASE[0], SHIFT_EASE[1], SHIFT_EASE[2], SHIFT_EASE[3]);
+            var v = fromS + dir * dist * e;   // az ív menti haladás (0..1)
+            cal.splitP = q;                   // időbeli haladás (re-entráláshoz)
+            applySplitState(up, headBtn, splitState(v, H));
             if (q < 1) {
                 cal.splitRaf = requestAnimationFrame(step);
             } else {
