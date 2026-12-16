@@ -883,12 +883,12 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     }
 
     /* A régi aktív sor stáblapja jobbra húzódik vissza (a jobb vége a
-       helyén marad, a bal széle fut utána), amíg a kattintott sor stáblapja
-       kifut: ugyanaz a 68 ms lépés, 420 ms. */
+       helyén marad, a bal széle fut utána): pontosan úgy, ahogy kirajzolódik
+       — 68 ms lépés, 760 ms, ugyanaz az ív — csak ellenkező irányban. */
     .m-row.is-unarming .nav-staff i {
         transform-origin: right center;
         transform: scaleX(0);
-        transition: transform 420ms cubic-bezier(0.25, 0.7, 0.3, 1);
+        transition: transform 760ms cubic-bezier(0.16, 0.66, 0.24, 1);
         transition-delay: calc(var(--i, 0) * 68ms);
     }
 

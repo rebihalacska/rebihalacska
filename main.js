@@ -276,7 +276,8 @@
                 window.clearTimeout(replayTimer);
                 old.classList.remove("is-replay");
                 old.classList.add("is-unarming");
-                window.setTimeout(function () { old.classList.remove("is-unarming"); }, 900);
+                // A visszahúzódás 4×68 ms lépéssel, 760 ms alatt fut ki (~1032 ms).
+                window.setTimeout(function () { old.classList.remove("is-unarming"); }, 1150);
             }
 
             var last = row.querySelector(".nav-staff i:last-child");
