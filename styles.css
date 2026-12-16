@@ -1120,21 +1120,24 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
         object-position: 50% 20%;
     }
 
-    /* A kép jobb széle a lap színébe olvad, mint az asztali keretnél
-       (a 3:4-es keret A1–C4-jének jobb fele); a kép alsó széle marad
-       a rács felső vonaláig. */
+    /* A kép LEfelé olvad a lap színébe: az alsó fél cellányi sáv a
+       háttér (vanília) színébe fut, nem hard cut. (Nem jobbra, mint az
+       asztalin — ez a keskeny nézet sajátja.) */
     .m-page-photo::after {
         content: "";
         position: absolute;
-        top: 0;
+        left: 0;
         right: 0;
         bottom: 0;
-        width: 16.6667%;
-        background: linear-gradient(to right, rgba(244, 237, 223, 0), #f4eddf);
+        height: calc((100vw / 4) * 0.5);
+        background: linear-gradient(to bottom, rgba(244, 237, 223, 0), var(--bg));
         pointer-events: none;
     }
 
-    /* A kép alsó vonala a rács felső vonalával találkozik. */
+    /* A kép alsó vonala a rács felső vonalával találkozik. A kép LEfelé
+       olvad a lap színébe — a rács első sorának felső fél cellájáig —
+       (nem jobbra); a kép alsó széle nem hard cut. A fade a rács első
+       sorának felső fél cellája: a kép alja + 0.5 cella. */
     .m-page-grid {
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1142,6 +1145,7 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
         width: 100%;
         border-top: 1px solid var(--grid-line);
         container-type: inline-size;
+        position: relative;
     }
 
     /* A .temp-grid (asztali rács) csak asztali nézetben és a
