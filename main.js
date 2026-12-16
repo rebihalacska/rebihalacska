@@ -658,17 +658,6 @@
                     swapContent("/", true);
                     return;
                 }
-                // A fejléc-sáv Elérhetőség linkje: saját kezelés, hogy a
-                // záró kaszkád fusson (a document delegálás csak a
-                // .nav-cell linkeket fogja).
-                if (hit.classList.contains("m-contact")) {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    deselectActive();
-                    setMenu(false);
-                    swapContent("/elerhetoseg/", true);
-                    return;
-                }
                 setMenu(false);
             }
         });
@@ -714,41 +703,36 @@
         var width = grid.clientWidth;
         if (!width) return;
         var cells = grid.querySelectorAll(".m-cell");
+        var labels = grid.querySelectorAll(".m-cell:not(.m-title)");
         var cols = 4;
-        var rows = Math.ceil(cells.length / cols);
-        for (var i = 0; i < cells.length; i++) {
-            var lastRow = i >= cells.length - cols;
-            cells[i].classList.toggle("m-last-row", lastRow);
+        for (var i = 0; i < labels.length; i++) {
+            var lastRow = i >= labels.length - cols;
+            labels[i].classList.toggle("m-last-row", lastRow);
         }
-        // A cella magassága: a kép/rács alatti maradék a lap aljáig,
-        // legalább 0.55 × a cella szélessége (nem lapos), és egész
-        // sorokkal osztva. Ha a maradék pixelek nem oszthatók, a
-        // legnagyobb cellyel töltünk, hogy a lap alja pontosan záródjon.
+        // A cellák ALLEK, nem négyzetesek: a szélesség (a lap negyede)
+        // 1.25-szerese a magasság (390-en 97.5 × 121.9) — ez az a
+        // arány, ami a keskeny nézetben jól néz ki. A --m-cell-h a
+        // .m-page-re kerül (a kép fade-je is ebből számol).
         var cellW = width / cols;
-        var top = grid.getBoundingClientRect().top + window.scrollY;
-        var vh = window.innerHeight;
-        var avail = vh - top;
-        if (avail <= 0) avail = cellW * rows;
-        var maxH = cellW * 1.35;
-        var minH = cellW * 0.55;
-        var h = avail / rows;
-        if (h < minH) h = minH;
-        if (h > maxH) h = maxH;
-        grid.style.setProperty("--m-cell-h", h.toFixed(2) + "px");
+        grid.style.setProperty("--m-cell-h", (cellW * 1.25).toFixed(2) + "px");
+        var mpage = host.querySelector(".m-page");
+        if (mpage) mpage.style.setProperty("--m-cell-h", (cellW * 1.25).toFixed(2) + "px");
     }
 
     // ── Ideiglenes tervezőrács (minden <main>-ben, váltás után is) ───────
     function buildGrid(grid) {
         var host = grid.parentElement;
-        var width = grid.clientWidth;
-        if (!width) return;
 
         // Keskeny nézet: a 4 oszlopos mobil rács (a .m-page-grid) az
-        // elsődleges; a temp-grid rejtve. A szélesítésnél újraépül.
+        // elsődleges; a temp-grid rejtve (clientWidth 0) — ezért a
+        // keskeny ág a szélesség-ellenőrzés ELŐTT fut.
         if (window.matchMedia && window.matchMedia("(max-width: 960px)").matches) {
             buildMobileGrid(host);
             return;
         }
+
+        var width = grid.clientWidth;
+        if (!width) return;
 
         // Minden aloldal (és a főoldal) rácsa 10 soros, függőlegesen
         // görgethető: A1…G10, minden cella 1:1 (a cella = az oszlop szélessége).
@@ -1123,6 +1107,9 @@
         btn.type = "button";
         btn.className = "cal-btn cal-btn--" + dir + (place.square ? " cal-btn--sq" : " cal-btn--half");
         if (place.inHeader) btn.classList.add("cal-btn--head");
+        // A bal oldali rács-vonal a gomb bal szélén: csak ha nem az
+        // első oszlopban ül (a lap bal szélén nincs vonal).
+        if (place.col > 1) btn.classList.add("cal-btn--line-l");
         btn.style.gridColumn = String(place.col);
         btn.style.gridRow = place.row + " / span " + place.span;
 
@@ -1294,13 +1281,6 @@
                 cell.removeAttribute("aria-current");
             }
         });
-        // A mobil fejléc-sáv Elérhetőség linkje (nincs .m-row sora): az
-        // aktuális oldalon aria-current="page" (aláhúzva).
-        var mContact = menuPanel ? menuPanel.querySelector(".m-contact") : null;
-        if (mContact) {
-            if (slug === "elerhetoseg") mContact.setAttribute("aria-current", "page");
-            else mContact.removeAttribute("aria-current");
-        }
         if (instant) {
             // a transition nélküli állapot rögzüljön, mielőtt az osztály lekerül
             void root.offsetWidth;
