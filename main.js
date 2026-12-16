@@ -1179,7 +1179,12 @@
                 if (concert) {
                     var cTime = (concertItem && concertItem.time != null) ? String(concertItem.time).trim() : "";
                     var calEvent = document.createElement("div");
+                    // Az idő és a tulipán csoportja (.cal-event) csak angol
+                    // 12 órás időnél („7:30 pm”) tolódik jobbra; a magyar
+                    // csoport a cella közepén marad. A class a CSS szabályt
+                    // kapcsolja, a mozgást a .cal-event transitionje animálja.
                     calEvent.className = "cal-event";
+                    if (cTime && lang === "en") calEvent.classList.add("cal-event--en");
                     if (cTime) {
                         var timeEl = document.createElement("span");
                         timeEl.className = "cal-time";
@@ -2239,7 +2244,7 @@
         var slug = slugFromPath(pathname);
         var root = document.documentElement;
         if (instant) root.classList.add("no-stave-anim");
-        document.querySelectorAll(".nav-cell").forEach(function (cell) {
+        document.querySelectorAll(".site-header .nav-cell").forEach(function (cell) {
             if (slug && cell.getAttribute("data-nav") === slug) {
                 cell.setAttribute("aria-current", "page");
             } else {
@@ -2253,12 +2258,105 @@
         }
     }
 
+    // ── Fejléc stáblap oldalváltáskor: ki (jobb horgony, fentről lefelé
+    //    vízesésben), majd be (bal horgony, ugyanaz a lépés) ───────────────
+    var STAVE_STEP = 68;
+    var STAVE_DUR = 560;
+    var staveTimers = [];
+
+    function staveCells(slug) {
+        if (!slug) return null;
+        var cell = document.querySelector('.site-header .nav-cell[data-nav="' + slug + '"]');
+        return cell ? cell.querySelectorAll(".nav-staff i") : null;
+    }
+
+    // A régi aktív cella vonalait kellő pillanatnyi szélességről húzzuk
+    // vissza a jobb horgonnyal (a bal végük fut a jobb szél felé) — ugyanaz
+    // a geometria, mint a mobil menü visszahúzódásánál. A cella
+    // .is-stave-out osztálya kapja a WAAPI-animációt; a végén levesszük.
+    function startStaveOut(slug) {
+        var lines = staveCells(slug);
+        if (!lines || !lines.length || prefersReducedMotion()) return;
+        var cell = lines[0].closest(".nav-cell");
+        var w = cell.clientWidth;
+        var starts = [];
+        for (var k = 0; k < lines.length; k++) {
+            var cur = getComputedStyle(lines[k]).transform;
+            var a = 1;
+            if (cur && cur !== "none") {
+                try { a = new DOMMatrixReadOnly(cur).a; } catch (err) { a = 1; }
+            }
+            starts.push(Math.max(0, Math.min(1, a)));
+        }
+        cell.classList.add("is-stave-out");
+        // a régi CSS-átmenetet (ha még fut) levesszük, hogy a WAAPI
+        // értéke érvényesüljön
+        cell.classList.remove("is-stave-in");
+        for (var i = 0; i < lines.length; i++) {
+            var el = lines[i];
+            if (el.getAnimations) el.getAnimations().forEach(function (a) { if (a.transitionProperty) try { a.cancel(); } catch (e) {} });
+            el.style.transform = "";
+            el.style.transformOrigin = "right center";
+            try {
+                el.animate(
+                    [{ transform: "translateX(0px) scaleX(" + starts[i].toFixed(4) + ")" },
+                     { transform: "translateX(" + w + "px) scaleX(0)" }],
+                    { duration: STAVE_DUR, delay: i * STAVE_STEP, easing: "cubic-bezier(0.16, 0.66, 0.24, 1)", fill: "both" }
+                );
+            } catch (err) { /* ignore */ }
+        }
+        var clear = function () {
+            for (var j = 0; j < lines.length; j++) {
+                var el2 = lines[j];
+                if (el2.getAnimations) el2.getAnimations().forEach(function (a) { if (!a.transitionProperty) try { a.cancel(); } catch (e) {} });
+                el2.style.transformOrigin = "";
+                el2.style.transform = "";
+            }
+            cell.classList.remove("is-stave-out");
+        };
+        var t = window.setTimeout(clear, 9 * STAVE_DUR + 900);
+        staveTimers.push(t);
+    }
+
+    // Az új aktív cella vonalai a bal horgonnyal nőnek ki (balról jobbra,
+    // 68 ms lépés, 560 ms) — az aria-current PRIVÁT osztály nélkül, a
+    // stáblap a statikus végállapotot már a completion után tartja.
+    function startStaveIn(slug) {
+        var lines = staveCells(slug);
+        if (!lines || !lines.length || prefersReducedMotion()) return;
+        var cell = lines[0].closest(".nav-cell");
+        cell.classList.remove("is-stave-out");
+        cell.classList.add("is-stave-in");
+        for (var i = 0; i < lines.length; i++) {
+            var el = lines[i];
+            if (el.getAnimations) el.getAnimations().forEach(function (a) { if (a.transitionProperty) try { a.cancel(); } catch (e) {} });
+            el.style.transformOrigin = "left center";
+            try {
+                el.animate(
+                    [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }],
+                    { duration: STAVE_DUR, delay: i * STAVE_STEP, easing: "cubic-bezier(0.16, 0.66, 0.24, 1)", fill: "both" }
+                );
+            } catch (err) { /* ignore */ }
+        }
+        var clear = function () {
+            for (var j = 0; j < lines.length; j++) {
+                var el2 = lines[j];
+                if (el2.getAnimations) el2.getAnimations().forEach(function (a) { if (!a.transitionProperty) try { a.cancel(); } catch (e) {} });
+                el2.style.transformOrigin = "";
+            }
+            cell.classList.remove("is-stave-in");
+        };
+        var t = window.setTimeout(clear, 9 * STAVE_DUR + 900);
+        staveTimers.push(t);
+    }
+
     function swapContent(url, push) {
         if (swapping || url === currentPath) return;
         var current = document.querySelector("main.page");
         if (!current) { window.location.href = url; return; }
 
         swapping = true;
+        var oldSlug = slugFromPath(currentPath);
         var reduceMotion = window.matchMedia &&
             window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         var outMs = reduceMotion ? 0 : 190;
@@ -2288,10 +2386,19 @@
                     curTitle.removeAttribute("data-hu");
                 }
 
+                // Stáblap-koreográfia oldalváltáskor: a régi aktív menüpont
+                // vonalai VISSZAHÚZÓDNAK (jobb horgonnyal, fentről lefelé
+                // vízesésben), majd az új aktív vonalai KIRAJOZÓDNAK —
+                // ugyanaz a minta, mint a mobil menüben. Korábban az
+                // aria-current azonnal elkerült, a target jelen meg a
+                // transition-ablakban animálódott: a régi vonalak jobbra
+                // nőttek, majd egy pillanat alatt eltűntek („blink").
+                startStaveOut(oldSlug);
                 current.replaceWith(imported);
                 currentPath = url;
                 if (push) window.history.pushState({}, "", urlForLang(url));
-                setActive(url);
+                setActive(url, true);
+                startStaveIn(slugFromPath(url));
                 applyLanguage(currentLang(), false);
                 buildAllGrids();
                 calAfterSwap(imported);

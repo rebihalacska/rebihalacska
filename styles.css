@@ -189,6 +189,13 @@ html.no-stave-anim .nav-staff i { transition: none !important; }
     transition-delay: calc(var(--i, 0) * 68ms);
 }
 
+/* Oldalváltáskor a régi aktív cella vonalai jobbra húzódnak vissza (a
+   WAAPI-animáció a main.js-ben; a .is-stave-out alatt a CSS-transition nem
+   szólhat közbe), az új aktív cella vonalai balról nőnek ki (.is-stave-in).
+   Mindkettő ugyanaz a 68 ms lépés / 560 ms ív, mint a mobil menüben. */
+.site-header .nav-cell.is-stave-out .nav-staff i { transition: none; }
+.site-header .nav-cell.is-stave-in .nav-staff i { transition: none; }
+
 .nav-staff i:nth-child(1) { --i: 0; }
 .nav-staff i:nth-child(2) { --i: 1; }
 .nav-staff i:nth-child(3) { --i: 2; }
@@ -626,8 +633,16 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     align-items: center;
     gap: calc(var(--row-h) * 0.09);
     transform: translateX(-50%);
+    /* angol 12 órás idő („7:30 pm”) mellett a csoport jobbra tolódik — a
+       mozgást a nyelvváltás morph animálja */
+    margin-left: 0;
+    transition: margin-left 420ms cubic-bezier(0.65, 0, 0.25, 1);
     z-index: 2;
 }
+/* Az angol idő hosszabb: a csoport (idő + tulipán) kicsit jobbra megy,
+   így a tulipán a magyar helyére áll vissza. A class-t a buildCalCells
+   teszi fel / a calOnLanguage cseréli, a transition animálja. */
+.cal-event.cal-event--en { margin-left: calc(var(--row-h) * 0.09); }
 
 /* A koncert ideje a tulipán bal oldalán; a csoport a cella közepére ül,
    ezért a tulipán egy kicsit jobbra kerül, ha van időpont. */
