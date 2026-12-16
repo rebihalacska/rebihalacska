@@ -856,7 +856,10 @@
         startMonday: null,
         concertKeys: null,   // null = nincs betöltött adat
         loading: false,
-        loaded: false
+        loaded: false,
+        head: false,         // éppen a fejléc-cellában ül-e a fel-gomb (split)
+        splitP: 0,           // a split-morph időbeli állapota: 0 = nincs split, 1 = kész
+        splitRaf: 0          // futó split-morph rAF (0 = nincs)
     };
 
     function calLang() {
@@ -1211,6 +1214,8 @@
             upPlace = computeUpPlacement(topMon);
         }
         var downPlace = cal.shift < 1 ? computeDownPlacement() : null;
+        var inHeader = !!(upPlace && upPlace.inHeader);
+        var wasHead = !!cal.head;
 
         var oldUp = controls.querySelector(".cal-btn--up");
         var oldDown = controls.querySelector(".cal-btn--down");
@@ -1223,17 +1228,45 @@
         if (down && !oldDown) controls.appendChild(down);
         if (oldUp && !upPlace) oldUp.remove();
         if (oldDown && !downPlace) oldDown.remove();
-        if (up && upPlace) {
-            moveCalButton(up, "up", upPlace, doAnim && oldUp === up && controls.dataset.calShift !== undefined);
-        }
-        if (down && downPlace) {
-            moveCalButton(down, "down", downPlace, doAnim && oldDown === down && controls.dataset.calShift !== undefined);
-        }
-        controls.dataset.calShift = String(cal.shift);
+
         var headBtn = document.querySelector(".site-header .home-btn");
-        if (headBtn) {
-            headBtn.classList.toggle("is-split", !!(upPlace && upPlace.inHeader));
+        // A split-morph (a fejléc-cellába kerülő fel-gomb) csak akkor animál,
+        // ha a split-állapot VÁLTOZIK (be vagy ki) és a gomb a helyén maradt
+        // (a kezdeti felépítés / resize / nyelvváltás nem animál).
+        cal.head = inHeader;
+
+        var canAnim = doAnim && oldUp === up && controls.dataset.calShift !== undefined;
+        var splitChange = wasHead !== inHeader;
+        if (headBtn) headBtn.classList.toggle("is-split", inHeader);
+
+        if (up && upPlace) {
+            if (splitChange && inHeader && canAnim && headBtn) {
+                // BE: a gombot nem FLIP-eljük — a fekete mező a négyzet nyíl-
+                // felének helyéről indul (2H..3H) és a fejléc-cellába nő.
+                ensureButtonShape(up, "up", upPlace);
+                placeButtonClasses(up, "up", upPlace);
+                runSplitAnim(up, headBtn, cal.splitP, 1);
+            } else if (splitChange && !inHeader && canAnim) {
+                // KI: a gomb vissza-FLIP-el a rácsba, a Ház-cella a teljes
+                // magasságára nyílik vissza (a --home-pb 0-ig).
+                headBtn.classList.remove("is-split");
+                var H0 = calHeaderH();
+                headBtn.style.setProperty("--home-pb", splitState(cal.splitP, H0).pb + "px");
+                moveCalButton(up, "up", upPlace, true);
+                runSplitAnim(null, headBtn, cal.splitP, 0);
+            } else {
+                moveCalButton(up, "up", upPlace, canAnim);
+                if (inHeader) {
+                    cal.splitP = 1;
+                    if (splitChange || !doAnim) resetSplitMorph();
+                } else if (splitChange || !doAnim) {
+                    cal.splitP = 0;
+                    resetSplitMorph();
+                }
+            }
         }
+        if (down && downPlace) moveCalButton(down, "down", downPlace, canAnim);
+        controls.dataset.calShift = String(cal.shift);
     }
 
     // Gomb pozíció + (ha kell) FLIP animáció a régi és az új helye között.
@@ -1248,30 +1281,33 @@
         btn.style.gridRow = place.row + " / span " + place.span;
     }
 
-    function moveCalButton(btn, dir, place, animated) {
-        // ha a gomb tartalma típusvált (sq <-> half), a fél-elemek nem illenek:
-        // ilyenkor újraépítjük a belsejét (a szöveg-fél csak a square gombon van).
+    // ha a gomb tartalma típusvált (sq <-> half), a fél-elemek nem illenek:
+    // ilyenkor újraépítjük a belsejét (a szöveg-fél csak a square gombon van).
+    function ensureButtonShape(btn, dir, place) {
         var wantSq = !!place.square;
         var isSq = btn.classList.contains("cal-btn--sq");
-        if (wantSq !== isSq) {
-            var lang = calLang();
-            var t = I18N[lang];
-            var ariaKey = dir === "up" ? "pastAria" : "nextAria";
-            btn.setAttribute("aria-label", t[ariaKey]);
-            btn.innerHTML = "";
-            if (wantSq) {
-                var text = document.createElement("span");
-                text.className = "cal-btn-half cal-btn-text";
-                text.textContent = t[dir === "up" ? "past" : "next"];
-                btn.appendChild(text);
-            }
-            var arrow = document.createElement("span");
-            arrow.className = wantSq ? "cal-btn-half cal-btn-arrow" : "cal-btn-arrow";
-            arrow.setAttribute("aria-hidden", "true");
-            arrow.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' +
-                (dir === "up" ? ARROW_UP : ARROW_DOWN) + '"/></svg>';
-            btn.appendChild(arrow);
+        if (wantSq === isSq) return;
+        var lang = calLang();
+        var t = I18N[lang];
+        var ariaKey = dir === "up" ? "pastAria" : "nextAria";
+        btn.setAttribute("aria-label", t[ariaKey]);
+        btn.innerHTML = "";
+        if (wantSq) {
+            var text = document.createElement("span");
+            text.className = "cal-btn-half cal-btn-text";
+            text.textContent = t[dir === "up" ? "past" : "next"];
+            btn.appendChild(text);
         }
+        var arrow = document.createElement("span");
+        arrow.className = wantSq ? "cal-btn-half cal-btn-arrow" : "cal-btn-arrow";
+        arrow.setAttribute("aria-hidden", "true");
+        arrow.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' +
+            (dir === "up" ? ARROW_UP : ARROW_DOWN) + '"/></svg>';
+        btn.appendChild(arrow);
+    }
+
+    function moveCalButton(btn, dir, place, animated) {
+        ensureButtonShape(btn, dir, place);
         if (!animated) {
             placeButtonClasses(btn, dir, place);
             return;
@@ -1286,6 +1322,118 @@
             [{ transform: "translate(" + dx + "px, " + dy + "px)" }, { transform: "translate(0, 0)" }],
             { duration: 420, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
         );
+    }
+
+    // ── Split-morph (a fejléc-cellába kerülő fel-gomb) ──────────────────────
+    // András geometriája (1440×900: H = 108):
+    //   A ház-ikon MÉRETE nem változik (30px) — csak a Ház-cella magassága.
+    //   1. fázis: a fekete nyíl-mező TETEJE feljön a Ház-cella aljáig. A mező
+    //      a rács-beli négyzet nyíl-feléből indul (2H..3H = 216..324), a teteje
+    //      a Ház aljára ér (H..2H = 108..216) — a Ház még teljes (108).
+    //   2. fázis: a két magasság EGYÜTT záródik, a közös él (Ház alja = a mező
+    //      teteje) végig összekötve: Ház 108→H/2 (54), a mező 108→H/3 (36).
+    //   Vége: Ház 0..54 (ikon 30px, közepe 27), mező 54..90 (nyíl közepe 72),
+    //   a 90..108 sáv a fejléc band színe.
+    // A mozgást rAF-os idősor adja: a --ink-top / --ink-h a gombon, a
+    // --home-pb a Ház-cellán; a görbe a sor-shift görbéje (cubic-bezier(0.22, 1,
+    // 0.36, 1)). Az állapot egyetlen s ∈ [0..1] skalár (0 = nincs split,
+    // 1 = kész split) — re-entráns: a félbeszakadt morph a jelenlegi s-ből
+    // indul tovább.
+    var SPLIT_DUR = 420;
+    var SPLIT_HA = 0.5;             // az 1. fázis aránya az időben
+
+    function calHeaderH() {
+        var head = document.querySelector(".site-header");
+        return head ? head.offsetHeight : 108;
+    }
+
+    function splitBezier(p, x1, y1, x2, y2) {
+        function bx(t) { return 3 * (1 - t) * (1 - t) * t * x1 + 3 * (1 - t) * t * t * x2 + t * t * t; }
+        function by(t) { return 3 * (1 - t) * (1 - t) * t * y1 + 3 * (1 - t) * t * t * y2 + t * t * t; }
+        if (p <= 0) return 0;
+        if (p >= 1) return 1;
+        var lo = 0, hi = 1, mid = p;
+        for (var i = 0; i < 20; i++) {
+            mid = (lo + hi) / 2;
+            if (bx(mid) < p) lo = mid; else hi = mid;
+        }
+        return by(mid);
+    }
+
+    // p (időbeli haladás 0..1) → a három érték (px). 1. fázis (idő első
+    // fele, ease-out): a mező teteje 2H → H (a Ház aljáig), magassága H.
+    // 2. fázis (második fele, ease-in-out): a Ház H → H/2 és a mező H → H/3,
+    // a közös él kötve (H − pb === inkTop).
+    function splitState(p, H) {
+        if (p < SPLIT_HA) {
+            var a = splitBezier(p / SPLIT_HA, 0.22, 1, 0.36, 1);
+            return { inkTop: 2 * H - H * a, inkH: H, pb: 0 };
+        }
+        var b = splitBezier((p - SPLIT_HA) / (1 - SPLIT_HA), 0.4, 0, 0.2, 1);
+        return { inkTop: H - (H / 2) * b, inkH: H - (2 * H / 3) * b, pb: (H / 2) * b };
+    }
+
+    function applySplitState(up, headBtn, st) {
+        if (up) {
+            up.style.setProperty("--ink-top", st.inkTop + "px");
+            up.style.setProperty("--ink-h", st.inkH + "px");
+        }
+        if (headBtn) headBtn.style.setProperty("--home-pb", st.pb + "px");
+    }
+
+    function clearSplitVars(up, headBtn) {
+        if (up) {
+            up.style.removeProperty("--ink-top");
+            up.style.removeProperty("--ink-h");
+        }
+        if (headBtn) headBtn.style.removeProperty("--home-pb");
+    }
+
+    function stopSplitAnim() {
+        if (cal.splitRaf) {
+            cancelAnimationFrame(cal.splitRaf);
+            cal.splitRaf = 0;
+        }
+    }
+
+    // fromS → target (0 vagy 1); a hátralévő ívhez arányos az idő.
+    function runSplitAnim(up, headBtn, fromS, target) {
+        stopSplitAnim();
+        var H = calHeaderH();
+        var dist = Math.abs(target - fromS);
+        if (dist < 0.001 || prefersReducedMotion()) {
+            cal.splitP = target;
+            if (target >= 1) applySplitState(up, headBtn, splitState(1, H));
+            else clearSplitVars(up, headBtn);
+            return;
+        }
+        // az első képkocka előtt is álljon be a kiinduló állás (nincs villanás)
+        applySplitState(up, headBtn, splitState(fromS, H));
+        var dur = Math.max(90, SPLIT_DUR * dist);
+        var t0 = 0;
+        var span = target - fromS;
+        function step(now) {
+            if (!t0) t0 = now;
+            var q = Math.min(1, (now - t0) / dur);
+            var pv = fromS + span * q;        // időbeli haladás (lineáris)
+            cal.splitP = pv;
+            applySplitState(up, headBtn, splitState(pv, H));
+            if (q < 1) {
+                cal.splitRaf = requestAnimationFrame(step);
+            } else {
+                cal.splitRaf = 0;
+                clearSplitVars(up, headBtn);   // a CSS alapérték = a végállapot
+            }
+        }
+        cal.splitRaf = requestAnimationFrame(step);
+    }
+
+    // A morph animáció nélkül áll be a végállapotba (rebuild / nyelvváltás).
+    function resetSplitMorph() {
+        stopSplitAnim();
+        var headBtn = document.querySelector(".site-header .home-btn");
+        var up = cal.controlsEl ? cal.controlsEl.querySelector(".cal-btn--up") : null;
+        clearSplitVars(up, headBtn);
     }
 
     // A Ház gomb (a fejléc első cellája) egyébként a lap tetejére visz; a
@@ -1354,6 +1502,9 @@
     function attachCal(main) {
         cal.main = main;
         cal.shift = 0;
+        cal.head = false;
+        cal.splitP = 0;
+        stopSplitAnim();
         cal.rowsEl = main.querySelector(".cal-rows");
         cal.viewportEl = main.querySelector(".cal-viewport");
         cal.controlsEl = main.querySelector(".cal-controls");
@@ -1374,8 +1525,14 @@
         cal.controlsEl = null;
         cal.shift = 0;
         document.documentElement.classList.remove("page-lock");
+        stopSplitAnim();
+        cal.head = false;
+        cal.splitP = 0;
         var headBtn = document.querySelector(".site-header .home-btn");
-        if (headBtn) headBtn.classList.remove("is-split");
+        if (headBtn) {
+            headBtn.classList.remove("is-split");
+            clearSplitVars(cal.controlsEl ? cal.controlsEl.querySelector(".cal-btn--up") : null, headBtn);
+        }
     }
 
     function calOnResize() {
