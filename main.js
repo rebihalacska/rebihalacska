@@ -337,6 +337,38 @@
             window.setTimeout(clear, keepFor);
         }
 
+        // A kiválasztott sor stáblapjának visszahúzódása a kifutás alatt
+        // (handover). Minden vonal PONTOSAN akkor indul vissza (jobbra,
+        // jobb horgonnyal), amikor a saját kifutása befejeződött
+        // (68*i + 560 ms): a horgonyváltás pillanatában az érték épp 1,
+        // így nincs ugrás, és a vonalak fentről lefelé vízesésben húzódnak
+        // vissza, míg a kaszkád alsóbb vonalai még kifelé futnak.
+        function rowOut(row, keepFor) {
+            var lines = row.querySelectorAll(".nav-staff i");
+            var anims = [];
+            var timers = [];
+            Array.prototype.forEach.call(lines, function (el, i) {
+                timers.push(window.setTimeout(function () {
+                    el.style.transformOrigin = "right center";
+                    try {
+                        anims.push(el.animate(
+                            [{ transform: "scaleX(1)" }, { transform: "scaleX(0)" }],
+                            { duration: 560, easing: "cubic-bezier(0.16, 0.66, 0.24, 1)", fill: "both" }
+                        ));
+                    } catch (err) { /* ignore */ }
+                }, i * 68));
+            });
+            row.classList.add("is-out");   // jelölő (nincs hozzá CSS transform)
+            if (row._clearTimer) window.clearTimeout(row._clearTimer);
+            row._clearTimer = window.setTimeout(function () {
+                row._clearTimer = 0;
+                Array.prototype.forEach.call(timers, function (t) { window.clearTimeout(t); });
+                Array.prototype.forEach.call(anims, function (a) { try { a.cancel(); } catch (err) {} });
+                Array.prototype.forEach.call(lines, function (el) { el.style.transformOrigin = ""; });
+                row.classList.remove("is-arming", "is-out", "is-seq");
+            }, keepFor);
+        }
+
         function startArm(row, url) {
             cancelBusy();
             busyRow = row;
@@ -366,13 +398,8 @@
                     // a kiválasztott stáblapja visszahúzódik (handover):
                     // az első vonal már azelőtt indul, hogy a kaszkád véget
                     // érne; a menü is most záródni kezd
-                    row.classList.add("is-out");
+                    rowOut(row, SEQ_TAIL);
                     setMenu(false);
-                    if (row._clearTimer) window.clearTimeout(row._clearTimer);
-                    row._clearTimer = window.setTimeout(function () {
-                        row._clearTimer = 0;
-                        row.classList.remove("is-arming", "is-out", "is-seq");
-                    }, SEQ_TAIL);
                 }, HANDOVER);
             }, tIn);
         }
