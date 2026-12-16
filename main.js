@@ -291,6 +291,7 @@
             if (midFlight) {
                 clearReplayListener();
                 var lines = row.querySelectorAll(".nav-staff i");
+                var staffW = row.querySelector(".nav-staff") ? row.querySelector(".nav-staff").clientWidth : row.clientWidth;
                 var starts = [];   // előbb mind az öt olvasás, csak utána írás
                 Array.prototype.forEach.call(lines, function (el) {
                     var cur = getComputedStyle(el).transform;
@@ -298,13 +299,19 @@
                     if (cur && cur !== "none") {
                         try { a = new DOMMatrixReadOnly(cur).a; } catch (err) { a = 1; }
                     }
-                    starts.push(a.toFixed(4));
+                    starts.push(Math.max(0, Math.min(1, a)));
                 });
+                // A vonal a bal horgonnyal jelenleg [0, a·W]; úgy húzódik
+                // jobbra el (nem balra vissza), hogy a bal vége W-ig fut és
+                // a szélesség 0-ra csökken: translateX(0→W) + scaleX(a→0).
+                // A start pontosan a mostani geometria (nincs ugrás), a
+                // vég pont a jobb szélen álló 0 szélességű vonal.
                 var anims = [];
                 Array.prototype.forEach.call(lines, function (el, i) {
                     try {
                         anims.push(el.animate(
-                            [{ transform: "scaleX(" + starts[i] + ")" }, { transform: "scaleX(0)" }],
+                            [{ transform: "translateX(0px) scaleX(" + starts[i].toFixed(4) + ")" },
+                             { transform: "translateX(" + staffW + "px) scaleX(0)" }],
                             { duration: 560, delay: i * 68, easing: "cubic-bezier(0.16, 0.66, 0.24, 1)", fill: "both" }
                         ));
                     } catch (err) { /* ignore */ }
