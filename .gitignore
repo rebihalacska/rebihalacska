@@ -8,3 +8,6 @@ cache/
 .venv/
 __pycache__/
 .vercel
+
+# working notes (nem publikáljuk)
+plans/

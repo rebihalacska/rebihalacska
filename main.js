@@ -101,7 +101,10 @@
     langButtons.forEach(function (btn) {
         btn.addEventListener("click", function () {
             var lang = btn.getAttribute("data-lang");
-            if (lang === "hu" || lang === "en") applyLanguage(lang, true);
+            if (lang === "hu" || lang === "en") {
+                applyLanguage(lang, true);
+                calOnLanguage();
+            }
         });
     });
 
@@ -160,6 +163,7 @@
         gridTimer = window.setTimeout(function () {
             gridTimer = 0;
             buildAllGrids();
+            calOnResize();
         }, 40);
     }
 
@@ -183,6 +187,423 @@
         else if (narrowQuery.addListener) narrowQuery.addListener(scheduleGrids);
     }
     buildAllGrids();
+
+    // ── /koncertek/: félmagas naptár ────────────────────────────────────
+    // Rács: 7 oszlop (a fejléc hét cellája) × N látható sor, a sor magassága
+    // --row-h. A sorok rétege 3N−2 hetet tartalmaz (k = −(N−1) … 2(N−1)),
+    // a nézet ettől a rétegtől csúszik (shift ∈ {−1, 0, +1}). A cellák
+    // talapzata (szám, hónap, naprövidítés, tulipán) statikus; a gombok
+    // minden nézethez újraszámolódnak.
+    var I18N = {
+        hu: {
+            wdShort: ["HÉ", "KE", "SZE", "CSÜ", "PÉ", "SZO", "VA"],
+            wdLong: ["hétfő", "kedd", "szerda", "csütörtök", "péntek", "szombat", "vasárnap"],
+            months: ["január", "február", "március", "április", "május", "június",
+                     "július", "augusztus", "szeptember", "október", "november", "december"],
+            past: "Korábbi koncertek",
+            next: "Következő koncertek",
+            pastAria: "Korábbi koncertek megjelenítése",
+            nextAria: "Következő koncertek megjelenítése",
+            concert: "koncert"
+        },
+        en: {
+            wdShort: ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"],
+            wdLong: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+            months: ["January", "February", "March", "April", "May", "June",
+                     "July", "August", "September", "October", "November", "December"],
+            past: "Past concerts",
+            next: "Next concerts",
+            pastAria: "Show past concerts",
+            nextAria: "Show next concerts",
+            concert: "concert"
+        }
+    };
+
+    var ARROW_UP = "M12 20V5M5.5 11.5 12 5l6.5 6.5";
+    var ARROW_DOWN = "M12 4V19M5.5 12.5 12 19l6.5-6.5";
+    var SVG_NS = "http://www.w3.org/2000/svg";
+
+    var cal = {
+        main: null,
+        rowsEl: null,
+        viewportEl: null,
+        controlsEl: null,
+        shift: 0,
+        N: 0,
+        rowH: 0,
+        startMonday: null,
+        concertKeys: null,   // null = nincs betöltött adat
+        loading: false,
+        loaded: false
+    };
+
+    function calLang() {
+        return document.documentElement.getAttribute("data-lang") === "en" ? "en" : "hu";
+    }
+
+    function pad2(n) { return (n < 10 ? "0" : "") + n; }
+
+    function isoDate(d) {
+        return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+    }
+
+    function dkey(d) {
+        return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+    }
+
+    function calToday() {
+        var now = new Date();
+        return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    }
+
+    function addDays(d, n) {
+        return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+    }
+
+    function mondayOf(d) {
+        var back = (d.getDay() + 6) % 7; // hétfő = 0
+        return addDays(d, -back);
+    }
+
+    // "YYYY-MM-DD" → helyi dátum (soha nem new Date("YYYY-MM-DD")).
+    function parseISO(value) {
+        if (typeof value !== "string") return null;
+        var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+        if (!m) return null;
+        var y = Number(m[1]), mo = Number(m[2]), da = Number(m[3]);
+        var d = new Date(y, mo - 1, da);
+        if (d.getFullYear() !== y || d.getMonth() !== mo - 1 || d.getDate() !== da) return null;
+        return d;
+    }
+
+    function loadConcerts() {
+        if (cal.loading || cal.loaded) return;
+        cal.loading = true;
+        fetch("/concerts.json", { cache: "no-store" })
+            .then(function (res) {
+                if (!res.ok) throw new Error("HTTP " + res.status);
+                return res.json();
+            })
+            .then(function (data) {
+                var list = data && Array.isArray(data.concerts) ? data.concerts : [];
+                var keys = {};
+                list.forEach(function (item) {
+                    var d = item && parseISO(item.date);
+                    if (d) keys[dkey(d)] = item;
+                });
+                cal.concertKeys = keys;
+            })
+            .catch(function () {
+                cal.concertKeys = {};
+            })
+            .then(function () {
+                cal.loading = false;
+                cal.loaded = true;
+                if (cal.main && cal.main.isConnected) rebuildCal();
+            });
+    }
+
+    function hasConcert(keys, d) {
+        return !!keys && Object.prototype.hasOwnProperty.call(keys, dkey(d));
+    }
+
+    function calMeasure(main) {
+        var colW = main.clientWidth / 7;
+        // ≤960px: main display:none (keskeny képernyős jegyzet) → nincs mérhető
+        // szélesség; ilyenkor nem építeni (0-val osztva N = Infinity lenne).
+        if (!(colW > 0)) return null;
+        var head = document.querySelector(".site-header");
+        var headerH = head ? head.offsetHeight : 0;
+        var avail = Math.max(1, window.innerHeight - headerH);
+        var N = Math.max(5, Math.round(avail / (colW / 2)));
+        if (!isFinite(N)) return null;
+        return { N: N, rowH: avail / N, avail: avail };
+    }
+
+    function buildCalCells(N) {
+        var lang = calLang();
+        var t = I18N[lang];
+        var today = calToday();
+        var todayKey = dkey(today);
+        var keys = cal.concertKeys || {};
+        var startMon = mondayOf(today);
+        cal.startMonday = startMon;
+
+        var rowCount = 3 * N - 2;
+        var frag = document.createDocumentFragment();
+
+        for (var r = 0; r < rowCount; r++) {
+            var k = r - (N - 1);
+            var weekMon = addDays(startMon, k * 7);
+            for (var c = 0; c < 7; c++) {
+                var date = addDays(weekMon, c);
+                var key = dkey(date);
+                var isToday = key === todayKey;
+                var isPast = key < todayKey;
+                var isMonthStart = date.getDate() === 1;
+                var concert = hasConcert(keys, date);
+
+                var cell = document.createElement("div");
+                cell.className = "cal-cell";
+                cell.setAttribute("data-date", isoDate(date));
+                if (isPast) cell.classList.add("is-past");
+                if (isToday) cell.classList.add("is-today");
+                if (isMonthStart) cell.classList.add("is-month-start");
+                if (concert) cell.classList.add("is-concert");
+
+                var num = document.createElement("time");
+                num.className = "cal-num";
+                num.setAttribute("datetime", isoDate(date));
+                num.textContent = String(date.getDate());
+                cell.appendChild(num);
+
+                if (isMonthStart) {
+                    var mon = document.createElement("span");
+                    mon.className = "cal-mon";
+                    mon.textContent = t.months[date.getMonth()];
+                    cell.appendChild(mon);
+                }
+
+                var wd = document.createElement("span");
+                wd.className = "cal-wd";
+                wd.setAttribute("aria-hidden", "true");
+                wd.textContent = t.wdShort[c];
+                cell.appendChild(wd);
+
+                if (concert) {
+                    var tulip = document.createElementNS(SVG_NS, "svg");
+                    tulip.setAttribute("class", "cal-tulip");
+                    tulip.setAttribute("viewBox", "0 0 100 100");
+                    tulip.setAttribute("aria-hidden", "true");
+                    tulip.setAttribute("focusable", "false");
+                    var use = document.createElementNS(SVG_NS, "use");
+                    use.setAttribute("href", "#m-tulip");
+                    tulip.appendChild(use);
+                    cell.appendChild(tulip);
+                }
+
+                var label = lang === "en"
+                    ? t.wdLong[c] + ", " + date.getDate() + " " + t.months[date.getMonth()] + " " + date.getFullYear()
+                    : date.getFullYear() + ". " + t.months[date.getMonth()] + " " + date.getDate() + "., " + t.wdLong[c];
+                if (concert) label += ", " + t.concert;
+                cell.setAttribute("aria-label", label);
+                if (isToday) cell.setAttribute("aria-current", "date");
+
+                frag.appendChild(cell);
+            }
+        }
+        cal.rowsEl.replaceChildren(frag);
+    }
+
+    function applyShiftTransform(animate) {
+        var rows = cal.rowsEl;
+        if (!rows) return;
+        var offset = (cal.shift * (cal.N - 1) + (cal.N - 1)) * cal.rowH;
+        if (animate) {
+            rows.style.transform = "translateY(" + (-offset) + "px)";
+        } else {
+            rows.style.transition = "none";
+            rows.style.transform = "translateY(" + (-offset) + "px)";
+            void rows.offsetWidth;
+            rows.style.transition = "";
+        }
+    }
+
+    // Oszlopválasztás: a hétfő–csütörtök (A–D) jelöltek közül a bal szélső,
+    // különben a péntek–vasárnap (E–G) jelöltek közül a jobb szélső.
+    function pickCalColumn(cols) {
+        var left = null, right = null;
+        for (var i = 0; i < cols.length; i++) {
+            var c = cols[i];
+            if (c <= 3) {
+                if (left === null || c < left) left = c;
+            } else if (right === null || c > right) {
+                right = c;
+            }
+        }
+        return left !== null ? left : right;
+    }
+
+    function bookedColumns(keys, weekMon) {
+        var out = [];
+        for (var c = 0; c < 7; c++) out.push(hasConcert(keys, addDays(weekMon, c)));
+        return out;
+    }
+
+    // „Korábbi koncertek” gomb helye a látható legfelső hét (topMon) szerint.
+    function computeUpPlacement(topMon) {
+        var keys = cal.concertKeys || {};
+        var today = calToday();
+        var todayKey = dkey(today);
+        var w1 = bookedColumns(keys, topMon);
+        var w2 = bookedColumns(keys, addDays(topMon, 7));
+        var c, cols = [];
+
+        // 1. Olyan oszlop, ahol sem az 1., sem a 2. hét cellája nem koncertes.
+        for (c = 0; c < 7; c++) if (!w1[c] && !w2[c]) cols.push(c);
+        if (cols.length) {
+            return { col: pickCalColumn(cols) + 1, row: 1, span: 2, square: true };
+        }
+
+        // 2. Szabad oszlop a legfelső héten (fél cella, 1. sor).
+        cols = [];
+        for (c = 0; c < 7; c++) if (!w1[c]) cols.push(c);
+        if (cols.length) {
+            return { col: pickCalColumn(cols) + 1, row: 1, span: 1, square: false };
+        }
+
+        // 3. Minden nap foglalt: van-e a mai napnál korábbi koncert a héten.
+        cols = [];
+        for (c = 0; c < 7; c++) {
+            if (w1[c] && dkey(addDays(topMon, c)) < todayKey) cols.push(c);
+        }
+        if (cols.length) {
+            return { col: pickCalColumn(cols) + 1, row: 1, span: 1, square: false };
+        }
+
+        // 4. A 2. hét szabad oszlopa, különben G1.
+        cols = [];
+        for (c = 0; c < 7; c++) if (!w2[c]) cols.push(c);
+        if (cols.length) {
+            return { col: pickCalColumn(cols) + 1, row: 2, span: 1, square: false };
+        }
+        return { col: 7, row: 1, span: 1, square: false };
+    }
+
+    function computeDownPlacement() {
+        var N = cal.N;
+        if (N >= 2) return { col: 7, row: N - 1, span: 2, square: true };
+        return { col: 7, row: N, span: 1, square: false };
+    }
+
+    function makeCalButton(dir, place) {
+        var lang = calLang();
+        var t = I18N[lang];
+        var en = I18N.en;
+        var hu = I18N.hu;
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cal-btn cal-btn--" + dir + (place.square ? " cal-btn--sq" : " cal-btn--half");
+        btn.style.gridColumn = String(place.col);
+        btn.style.gridRow = place.row + " / span " + place.span;
+
+        var ariaKey = dir === "up" ? "pastAria" : "nextAria";
+        btn.setAttribute("aria-label", t[ariaKey]);
+        btn.setAttribute("data-hu-aria-label", hu[ariaKey]);
+        btn.setAttribute("data-en-aria-label", en[ariaKey]);
+
+        if (place.square) {
+            var text = document.createElement("span");
+            text.className = "cal-btn-half cal-btn-text";
+            text.setAttribute("data-hu", hu[dir === "up" ? "past" : "next"]);
+            text.setAttribute("data-en", en[dir === "up" ? "past" : "next"]);
+            text.textContent = t[dir === "up" ? "past" : "next"];
+            btn.appendChild(text);
+        }
+
+        var arrow = document.createElement("span");
+        arrow.className = place.square ? "cal-btn-half cal-btn-arrow" : "cal-btn-arrow";
+        arrow.setAttribute("aria-hidden", "true");
+        arrow.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+            '<path d="' + (dir === "up" ? ARROW_UP : ARROW_DOWN) + '"/></svg>';
+        btn.appendChild(arrow);
+        return btn;
+    }
+
+    function renderCalControls() {
+        var controls = cal.controlsEl;
+        if (!controls) return;
+        var frag = document.createDocumentFragment();
+        if (cal.shift > -1) {
+            var topMon = addDays(cal.startMonday, cal.shift * (cal.N - 1) * 7);
+            frag.appendChild(makeCalButton("up", computeUpPlacement(topMon)));
+        }
+        if (cal.shift < 1) frag.appendChild(makeCalButton("down", computeDownPlacement()));
+        controls.replaceChildren(frag);
+    }
+
+    function rebuildCal() {
+        if (!cal.main || !cal.main.isConnected) return;
+        var main = cal.main;
+        var m = calMeasure(main);
+        if (!m) return;
+        cal.N = m.N;
+        cal.rowH = m.rowH;
+
+        main.style.setProperty("--row-h", m.rowH + "px");
+        main.style.height = m.avail + "px";
+        cal.viewportEl.style.height = (m.N * m.rowH) + "px";
+
+        cal.rowsEl.style.gridTemplateColumns = "repeat(7, minmax(0, 1fr))";
+        cal.rowsEl.style.gridTemplateRows = "repeat(" + (3 * m.N - 2) + ", " + m.rowH + "px)";
+
+        cal.controlsEl.style.gridTemplateColumns = "repeat(7, minmax(0, 1fr))";
+        cal.controlsEl.style.gridTemplateRows = "repeat(" + m.N + ", " + m.rowH + "px)";
+
+        buildCalCells(m.N);
+        applyShiftTransform(false);
+        renderCalControls();
+    }
+
+    function onCalControlsClick(event) {
+        var btn = event.target && event.target.closest ? event.target.closest(".cal-btn") : null;
+        if (!btn || !cal.controlsEl.contains(btn)) return;
+        var wasUp = btn.classList.contains("cal-btn--up");
+        var wasDown = btn.classList.contains("cal-btn--down");
+        if (wasDown) cal.shift = Math.min(1, cal.shift + 1);
+        else if (wasUp) cal.shift = Math.max(-1, cal.shift - 1);
+
+        applyShiftTransform(true);
+        renderCalControls();
+
+        // Fókusz: ha a megnyomott gomb még létezik, maradjon rajta; különben
+        // az ellenkező gombra, végső esetben a <main>-ra kerül.
+        var same = cal.controlsEl.querySelector(wasUp ? ".cal-btn--up" : ".cal-btn--down");
+        var other = cal.controlsEl.querySelector(wasUp ? ".cal-btn--down" : ".cal-btn--up");
+        var target = same || other || cal.main;
+        try { target.focus({ preventScroll: true }); } catch (err) { target.focus(); }
+    }
+
+    function attachCal(main) {
+        cal.main = main;
+        cal.shift = 0;
+        cal.rowsEl = main.querySelector(".cal-rows");
+        cal.viewportEl = main.querySelector(".cal-viewport");
+        cal.controlsEl = main.querySelector(".cal-controls");
+        if (!cal.rowsEl || !cal.viewportEl || !cal.controlsEl) return;
+
+        cal.controlsEl.addEventListener("click", onCalControlsClick);
+        document.documentElement.classList.add("page-lock");
+
+        if (cal.concertKeys === null) cal.concertKeys = {};
+        rebuildCal();
+        loadConcerts();
+    }
+
+    function calDetach() {
+        cal.main = null;
+        cal.rowsEl = null;
+        cal.viewportEl = null;
+        cal.controlsEl = null;
+        cal.shift = 0;
+        document.documentElement.classList.remove("page-lock");
+    }
+
+    function calOnResize() {
+        if (cal.main && cal.main.isConnected) rebuildCal();
+    }
+
+    function calOnLanguage() {
+        if (cal.main && cal.main.isConnected) rebuildCal();
+    }
+
+    function calAfterSwap(main) {
+        if (main && main.classList.contains("page-koncert")) attachCal(main);
+        else calDetach();
+    }
+
+    var initialMain = document.querySelector("main.page-koncert");
+    if (initialMain) attachCal(initialMain);
 
     // ── Oldalváltás: csak a <main> cserélődik, a fejléc helyben marad ─────
     var SLUGS = ["koncertek", "projektek", "felvetelek", "eletrajz", "elerhetoseg"];
@@ -248,6 +669,7 @@
                 setActive(url);
                 applyLanguage(currentLang(), false);
                 buildAllGrids();
+                calAfterSwap(imported);
                 window.scrollTo(0, 0);
 
                 // A fókuszt az új tartalomra tesszük, hogy a képernyőolvasó

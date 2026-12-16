@@ -6,9 +6,10 @@
    félretéve, nincs kiemelt szín a lapon.
    ═══════════════════════════════════════════════════════════════════════ */
 
-/* ── Betűk: Fraunces — egy változó fájl (wght + opsz tengely), magyar ő/ű ── */
-@font-face { font-family: "Fraunces"; src: url("fonts/fraunces-var.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
-@font-face { font-family: "Fraunces"; src: url("fonts/fraunces-italic-var.woff2") format("woff2"); font-weight: 100 900; font-style: italic; font-display: swap; }
+/* ── Betűk: Libre Baskerville — három statikus vágás (400, 700, 400 dőlt), magyar ő/ű ── */
+@font-face { font-family: "Libre Baskerville"; src: url("fonts/librebaskerville-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Libre Baskerville"; src: url("fonts/librebaskerville-700.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Libre Baskerville"; src: url("fonts/librebaskerville-400-italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
 
 :root {
     --bg: #f4eddf;          /* vanília (Folk, piros–zöld föld) */
@@ -18,9 +19,9 @@
     --rule: #c6b9a1;        /* halk hajszálvonal a krémen */
     --accent: #b00d14;      /* félretéve: 0391.jpg ruhavöröse */
 
-    --font-display: "Fraunces", Georgia, "Times New Roman", serif;
-    --font-text: "Fraunces", Georgia, "Times New Roman", serif;
-    --font-meta: "Fraunces", Georgia, "Times New Roman", serif;
+    --font-display: "Libre Baskerville", Georgia, "Times New Roman", serif;
+    --font-text: "Libre Baskerville", Georgia, "Times New Roman", serif;
+    --font-meta: "Libre Baskerville", Georgia, "Times New Roman", serif;
 
     --gutter: clamp(20px, 2.5vw, 40px);
     --cell-x: clamp(14px, 1.5vw, 24px);
@@ -42,7 +43,7 @@ body {
     background: var(--bg);
     color: var(--ink);
     font-family: var(--font-text);
-    font-variation-settings: "SOFT" 0, "WONK" 0;
+    font-weight: 400;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
 }
@@ -127,7 +128,7 @@ a { color: inherit; }
 .nav-label {
     flex: 0 0 auto;
     font-family: var(--font-text);
-    font-weight: 600;
+    font-weight: 700;
     font-size: min(clamp(1rem, 12.8cqw, 4rem), 4.2vh);
     line-height: 1.08;
     letter-spacing: -0.01em;
@@ -292,16 +293,18 @@ a { color: inherit; }
 .tg-cell:nth-child(7n+1) { border-left: 0; }
 .tg-cell.tg-last-row { border-bottom: 0; }
 
+/* Finom tűnés-előbukkanás: távozáskor 180 ms késleltetés (cooldown),
+   megjelenéskor azonnal. */
 .tg-label {
     font-family: var(--font-text);
-    font-weight: 600;
+    font-weight: 400;
     font-size: calc(var(--tg-cell, 200px) * 0.32);
     letter-spacing: 0.01em;
     opacity: 0;
-    transition: opacity 180ms ease;
+    transition: opacity 300ms ease 180ms;
 }
 
-.tg-cell:hover .tg-label { opacity: 1; }
+.tg-cell:hover .tg-label { opacity: 1; transition: opacity 140ms ease 0ms; }
 
 /* ── Főoldal: a kép A1–C4 (3 oszlop × 4 sor); a név D–G, 1. sor ────────── */
 .home-content {
@@ -357,13 +360,219 @@ a { color: inherit; }
 
 .hero-name span {
     font-family: var(--font-text);
-    font-weight: 600;
-    font-variation-settings: "WONK" 1, "SOFT" 0;
+    font-weight: 400;
     font-size: 14.2cqw;
     line-height: 1;
     letter-spacing: -0.01em;
     color: var(--ink);
     white-space: nowrap;
+}
+
+/* ── Koncertek: félmagas naptár (2:1 cellák) ─────────────────────────────
+   A fejléc hét oszlopa alatt pontosan kitölti a nézetablak maradékát
+   (100vh − fejléc), oldalgörgetés nélkül. A sorok száma (N) és magassága
+   (--row-h) JS-ből jön; minden más méret abból számol. */
+
+html.page-lock { overflow: hidden; scrollbar-gutter: auto; }
+
+main.page-koncert {
+    height: calc(100vh - var(--header-h));
+    min-height: 0;
+    overflow: hidden;
+}
+
+.cal-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+.cal { position: absolute; inset: 0; }
+
+.cal-viewport {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+}
+
+.cal-rows {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    width: 100%;
+    transform: translateY(0);
+    transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+}
+
+.cal-cell {
+    position: relative;
+    display: flex;
+    align-items: baseline;
+    min-width: 0;
+    padding-top: calc(var(--row-h) * 0.05);
+    border-left: 1px solid var(--grid-line);
+    border-bottom: 1px solid var(--grid-line);
+    line-height: 1;
+}
+
+.cal-cell:nth-child(7n+1) { border-left: 0; }
+
+.cal-num {
+    flex: 0 0 auto;
+    padding-left: var(--cell-x);
+    font-family: var(--font-text);
+    font-weight: 400;
+    font-size: max(14px, calc(var(--row-h) * 0.30));
+    line-height: 1;
+    letter-spacing: -0.01em;
+    font-variant-numeric: lining-nums tabular-nums;
+    color: var(--ink);
+}
+
+.cal-mon {
+    flex: 0 1 auto;
+    margin-left: 0.4em;
+    font-family: var(--font-text);
+    font-style: italic;
+    font-weight: 400;
+    font-size: max(10px, calc(var(--row-h) * 0.25));
+    line-height: 1;
+    color: var(--ink-2);
+    white-space: nowrap;
+}
+
+.cal-wd {
+    flex: 0 0 auto;
+    align-self: baseline;
+    margin-left: auto;
+    padding-right: var(--cell-x);
+    font-family: var(--font-text);
+    font-weight: 400;
+    font-size: max(10px, calc(var(--row-h) * 0.17));
+    line-height: 1;
+    letter-spacing: 0.12em;
+    color: var(--ink-2);
+    opacity: 0;
+    transition: opacity 300ms ease 180ms;
+}
+
+.cal-cell:hover .cal-wd { opacity: 0.55; transition: opacity 140ms ease 0ms; }
+
+.cal-cell.is-past .cal-num { opacity: 0.32; }
+.cal-cell.is-past .cal-mon { opacity: 0.32; }
+.cal-cell.is-past .cal-tulip { opacity: 0.28; }
+.cal-cell.is-today .cal-num { color: var(--accent); }
+
+.cal-cell.is-month-start::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: var(--ink);
+}
+
+.cal-tulip {
+    position: absolute;
+    left: 50%;
+    top: calc(var(--row-h) * 0.43);
+    width: calc(var(--row-h) * 0.5);
+    height: auto;
+    transform: translateX(-50%);
+    fill: var(--accent);
+    pointer-events: none;
+}
+
+/* ── Naptár gombok (Korábbi / Következő koncertek) ────────────────────── */
+.cal-controls {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    z-index: 2;
+    pointer-events: none;
+}
+
+.cal-btn {
+    position: relative;
+    display: block;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    background: none;
+    font-family: var(--font-text);
+    color: inherit;
+    cursor: pointer;
+    pointer-events: auto;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.cal-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.cal-btn--sq:focus-visible .cal-btn-arrow { box-shadow: inset 0 0 0 2px var(--bg); }
+
+/* Négyzetes gomb: két fél (szöveg + nyíl), hoverre/fókuszra helyet cserél.
+   A nyíl fele van elöl (z-index). A két fél teljesen átlátszatlan, így a
+   csere tiszta söprésként olvasható. */
+.cal-btn--sq { background: var(--bg); color: var(--ink); }
+
+.cal-btn-half {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 320ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.cal-btn--up.cal-btn--sq .cal-btn-text { top: 0; background: var(--bg); color: var(--ink); }
+.cal-btn--up.cal-btn--sq .cal-btn-arrow { bottom: 0; background: var(--ink); color: var(--bg); z-index: 2; }
+
+.cal-btn--up.cal-btn--sq:hover .cal-btn-text,
+.cal-btn--up.cal-btn--sq:focus-visible .cal-btn-text { transform: translateY(100%); }
+.cal-btn--up.cal-btn--sq:hover .cal-btn-arrow,
+.cal-btn--up.cal-btn--sq:focus-visible .cal-btn-arrow { transform: translateY(-100%); }
+
+.cal-btn--down.cal-btn--sq .cal-btn-arrow { top: 0; background: var(--ink); color: var(--bg); z-index: 2; }
+.cal-btn--down.cal-btn--sq .cal-btn-text { bottom: 0; background: var(--bg); color: var(--ink); }
+
+.cal-btn--down.cal-btn--sq:hover .cal-btn-arrow,
+.cal-btn--down.cal-btn--sq:focus-visible .cal-btn-arrow { transform: translateY(100%); }
+.cal-btn--down.cal-btn--sq:hover .cal-btn-text,
+.cal-btn--down.cal-btn--sq:focus-visible .cal-btn-text { transform: translateY(-100%); }
+
+.cal-btn-text {
+    padding: 0 6px;
+    font-weight: 400;
+    font-size: min(calc(var(--row-h) * 0.21), 8.35cqw);
+    line-height: 1;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+}
+
+.cal-btn--sq { container-type: inline-size; }
+
+.cal-btn--half {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--ink);
+    color: var(--bg);
+    transition: background-color 240ms ease, color 240ms ease;
+}
+
+.cal-btn--half:hover,
+.cal-btn--half:focus-visible { background: var(--bg); color: var(--ink); }
+.cal-btn--half:focus-visible { outline-color: var(--ink); }
+
+.cal-btn-arrow svg {
+    display: block;
+    height: calc(var(--row-h) * 0.38);
+    width: auto;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
 /* ── Leszálló / keskeny képernyő: egyelőre csak asztali nézet van ───────── */
@@ -395,8 +604,7 @@ a { color: inherit; }
     .narrow-note-name {
         margin-bottom: 1.4rem !important;
         font-size: clamp(1.9rem, 9vw, 2.7rem);
-        font-weight: 600;
-        font-variation-settings: "WONK" 1, "SOFT" 0;
+        font-weight: 400;
         line-height: 1;
         letter-spacing: -0.01em;
     }
@@ -410,6 +618,10 @@ a { color: inherit; }
     .lang-btn,
     .home-btn,
     .tg-label,
+    .cal-rows,
+    .cal-btn-half,
+    .cal-btn--half,
+    .cal-wd,
     .page { transition: none; }
     .nav-cell:hover .nav-staff i,
     .nav-cell:focus-visible .nav-staff i,

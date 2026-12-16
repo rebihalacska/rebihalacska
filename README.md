@@ -25,7 +25,7 @@ python3 serve.py 8752        # http://0.0.0.0:8752 — a Tailscale IP-n is elér
   `?lang=` értékét követi. Minden aloldalon van egy rejtett (`sr-only`) `<h1>`
   (fordítva is), és oldalváltáskor a fókusz a `<main tabindex="-1">`-re kerül
   (`preventScroll`), hogy a képernyőolvasó bejelentse a váltást.
-- A menüpontok feliratai (Fraunces 600) vízszintesen középre igazítva, a
+- A menüpontok feliratai (Libre Baskerville 700) vízszintesen középre igazítva, a
   stáblap fölött nem sokkal (a felirat és a
   stáblap teteje között ~13px). Alapból **nincs** fejléc-alatti vonal;
   kijelöléskor (hover / fókusz) és az **aktuális aloldal** menüpontján
@@ -46,7 +46,7 @@ python3 serve.py 8752        # http://0.0.0.0:8752 — a Tailscale IP-n is elér
   **C oszlop felétől az oszlop végéig** belefolyik a lapba (`.hero-frame::after`
   szélessége a keret 1/6-a, lineáris gradiens a `--bg` színig); jobbra, a
   maradék 1. sorban (D–G, mivel hét oszlop van) nagy, középre igazított
-  **Pethő Rebeka** felirat (Lora 600, `13.2cqw`). A kép a
+  **Pethő Rebeka** felirat (Libre Baskerville 400, `14.2cqw`). A kép a
   `assets/photos/0328.jpg` úton van (átmásolva a `data/photos/` munkapéldányból).
 - **Aloldalak** (a fejléc öt menüpontja): `/koncertek/`, `/projektek/`,
   `/felvetelek/`, `/eletrajz/`, `/elerhetoseg/` — mindegyik saját `index.html`,
@@ -65,12 +65,16 @@ python3 serve.py 8752        # http://0.0.0.0:8752 — a Tailscale IP-n is elér
   180 ms átmenet), amikor az egér a cellában van**. A lap magassága 10 × cella
   (`main.js` állítja), a fejléc és a rács szélessége azonos
   (`scrollbar-gutter: stable`). Átméretezéskor újraépül.
-- **Betűkészlet:** **Fraunces** — egy változó fájl (wght + opsz tengely; a nagy
-  név automatikusan a display-méretet, a kisterű feliratok a szöveg-méretet
-  kapják), a nagy néven `WONK 1 / SOFT 0`-val; valódi változó kurzív is van
-  (`fonts/fraunces-italic-var.woff2`), magyar ő/ű mindben. Csak ez a két
-  woff2 van a `fonts/`-ban; a korábbi Cormorant / Baskerville / Lora fájlok
-  törölve.
+- **Betűkészlet:** **Libre Baskerville** az egész lapon, három statikus vágásban:
+  `fonts/librebaskerville-400.woff2`, `fonts/librebaskerville-700.woff2` és
+  `fonts/librebaskerville-400-italic.woff2` (magyar ő/ű mindben). A nagy név 400,
+  a menüpontok 700; a fejléc-sorok tehát nehezebbek a névnél. A google/fonts
+  csak változó (`[wght]`) TTF-et ad; a `tools/build_fonts.py` ebből rögzíti a
+  400/700-as vágást (`fontTools.varLib.instancer`), majd részhalmazt képez
+  (ASCII, Latin-1, Latin Extended-A, központozás, €) és woff2-t ír; a
+  `fonts/manifest.json` a fájlok méretét és sha256-ját is rögzíti. Újraépítés:
+  `/usr/bin/python3.12 tools/build_fonts.py` (a források a `~/.cache/rebi-fonts`
+  mappából jönnek).
 - **Előnézeti állapot:** minden oldal `<meta name="robots" content="noindex">`-et
   visel, amíg a lap scaffold (elhagyható a launchkor). 960px alatt a fejléc és a
   tartalom helyett egy egyszerű krém figyelmeztetés jelenik meg („A lap egyelőre
@@ -82,8 +86,8 @@ python3 serve.py 8752        # http://0.0.0.0:8752 — a Tailscale IP-n is elér
 ## Fájlok
 
 - `index.html`, `styles.css`, `main.js` — a lap, a stílusok és a nyelvváltó.
-- `fonts/` — Cormorant Garamond (500, 600), Libre Baskerville (400, 600, dőlt),
-  Lora (400, 500), mind magyar ő/ű-vel, saját hosztinggal; a
-  `tools/build_fonts.py` újraépíti (`/usr/bin/python3.12`, fontTools).
+- `fonts/` — Libre Baskerville (400, 700, 400 dőlt), magyar ő/ű-vel, saját
+  hosztinggal; a `tools/build_fonts.py` újraépíti (`/usr/bin/python3.12`,
+  fontTools), a `fonts/manifest.json` a fájlok jegyzéke.
 - `serve.py` — no-cache fejlesztői szerver (`data/`, `cache/`, `tools/`,
   `scripts/`, rejtett mappák rejtve).

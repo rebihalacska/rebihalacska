@@ -1,22 +1,32 @@
 [
   {
-    "key": "fraunces",
-    "family": "Fraunces",
-    "weight": "variable",
+    "key": "librebaskerville-400",
+    "family": "Libre Baskerville",
+    "weight": "400",
     "style": "normal",
-    "file": "fraunces-var.woff2",
-    "source": "ofl/fraunces/Fraunces[SOFT,WONK,opsz,wght].ttf",
-    "bytes": 139732,
-    "sha256": "5fbf29d7caea05a0"
+    "file": "librebaskerville-400.woff2",
+    "source": "ofl/librebaskerville/LibreBaskerville[wght].ttf#wght=400",
+    "bytes": 21192,
+    "sha256": "57b9f23915fcbb98"
   },
   {
-    "key": "fraunces-italic",
-    "family": "Fraunces",
-    "weight": "variable",
+    "key": "librebaskerville-700",
+    "family": "Libre Baskerville",
+    "weight": "700",
+    "style": "normal",
+    "file": "librebaskerville-700.woff2",
+    "source": "ofl/librebaskerville/LibreBaskerville[wght].ttf#wght=700",
+    "bytes": 21984,
+    "sha256": "ffca9c7f72c31a73"
+  },
+  {
+    "key": "librebaskerville-400-italic",
+    "family": "Libre Baskerville",
+    "weight": "400",
     "style": "italic",
-    "file": "fraunces-italic-var.woff2",
-    "source": "ofl/fraunces/Fraunces-Italic[SOFT,WONK,opsz,wght].ttf",
-    "bytes": 167608,
-    "sha256": "566f847d81a66951"
+    "file": "librebaskerville-400-italic.woff2",
+    "source": "ofl/librebaskerville/LibreBaskerville-Italic[wght].ttf#wght=400",
+    "bytes": 23572,
+    "sha256": "014e1d9783a4080b"
   }
 ]
