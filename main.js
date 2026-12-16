@@ -244,18 +244,46 @@
             busyRow = null;
         }
 
-        // A sor stáblapja visszahúzódik. onEnd: az utolsó vonal
-        // animationendjén azonnal levesszük az osztályt (nem marad kész,
-        // de kitöltő animáció); különben a zárás végéig (keepFor) marad.
+        // A sor stáblapjának visszahúzódása. Ha a sor épp animációban van
+        // (is-replay / is-arming / is-out — pl. a nyitáskori replay még
+        // fut), a CSS transition nem indulna el (animáció alatt a Chromium
+        // nem indít transitiont), ezért a pillanatnyi értéket --from-ba
+        // írjuk, és a m-staff-unwind kulcskocka animálja vissza 0-ra
+        // ugyanazzal a lépéssel és ívvel — így nincs ugrás sem értékben,
+        // sem helyzetben (a horgony a bal vég marad).
+        // onEnd: az utolsó vonal animationendjén azonnal levesszük az
+        // osztályt; különben a zárás végéig (keepFor) marad.
         function rowRetract(row, keepFor, onEnd) {
-            row.classList.remove("is-arming", "is-replay");
-            row.classList.add("is-seq", "is-unarming");
+            var midFlight = row.classList.contains("is-replay") ||
+                            row.classList.contains("is-arming") ||
+                            row.classList.contains("is-out");
             var cleared = false;
             var clear = function () {
                 if (cleared) return;
                 cleared = true;
-                row.classList.remove("is-unarming", "is-seq");
+                row.classList.remove("is-unarming", "is-unwind", "is-seq", "is-arming", "is-replay", "is-out");
+                Array.prototype.forEach.call(row.querySelectorAll(".nav-staff i"), function (el) {
+                    el.style.removeProperty("--from");
+                });
             };
+            if (midFlight) {
+                clearReplayListener();
+                Array.prototype.forEach.call(row.querySelectorAll(".nav-staff i"), function (el) {
+                    var cur = getComputedStyle(el).transform;
+                    var a = 1;
+                    if (cur && cur !== "none") {
+                        try { a = new DOMMatrixReadOnly(cur).a; } catch (err) { a = 1; }
+                    }
+                    el.style.setProperty("--from", a.toFixed(4));
+                });
+                row.classList.add("is-seq", "is-unwind");
+                row.classList.remove("is-arming", "is-replay", "is-out");
+                window.setTimeout(clear, keepFor);
+                return;
+            }
+            row.classList.add("is-seq");
+            row.classList.remove("is-arming", "is-replay", "is-out");
+            row.classList.add("is-unarming");
             var last = row.querySelector(".nav-staff i:last-child");
             if (onEnd && last) {
                 var onAnimEnd = function (e) {
@@ -323,9 +351,11 @@
         // is visszahúzódik, amíg a menü kicsúszik (ha épp nem fut rajta
         // animáció).
         function deselectActive() {
+            if (prefersReducedMotion()) return;
             var cur = menuPanel.querySelector(".m-row[aria-current]");
             if (!cur) return;
-            if (cur.classList.contains("is-unarming") || cur.classList.contains("is-arming")) return;
+            if (cur.classList.contains("is-unarming") || cur.classList.contains("is-arming") ||
+                cur.classList.contains("is-out")) return;
             window.clearTimeout(replayTimer);
             rowRetract(cur, SEQ_TAIL);
         }
@@ -383,10 +413,15 @@
                 }
             }
 
-            // A ház azonnal zár (és a document delegálás vált oldalt). A
-            // nyelvváltó NEM zár: átváltja a nyelvet, a lap nyitva marad.
+            // A ház azonnal zár — de az aktuális oldal stáblapja is
+            // visszahúzódik közben (a swap majd leveszi az aria-current-et,
+            // az animáció ettől még fut). A nyelvváltó NEM zár: átváltja a
+            // nyelvet, a lap nyitva marad.
             var hit = target.closest("a[href]");
-            if (hit) setMenu(false);
+            if (hit) {
+                if (!hit.closest(".m-row")) deselectActive();
+                setMenu(false);
+            }
         });
 
         document.addEventListener("keydown", function (event) {
