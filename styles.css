@@ -102,6 +102,8 @@ a { color: inherit; }
     stroke-width: 1.5;
     stroke-linecap: round;
     stroke-linejoin: round;
+    /* a split váltásnál a felső félbe zsugorodás animálva megy (width) */
+    transition: width 280ms cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 .nav {
@@ -703,21 +705,25 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 .home-btn.is-split {
     background: var(--band);
     color: var(--ink);
-    /* Az ikon a felső fél közepén: NE align-items: flex-start (az flex
-       elemekre a flow-start), hanem padding-top + padding-bottom egyenlő
-       félben zárja a felső félre — a flex- közép az ikont a felső 54px
-       közepére teszi. */
+    /* Az ikon a felső fél közepén: a padding-bottom a cella MAGASSÁGÁNAK a
+       felét veszi el, így a flex-közép (align-items: center) az ikont a felső
+       54px közepére teszi. NINCS align-items: flex-start (az flex elemekre
+       a flow-start lengedezik), és nincs translateY sem.
+       A split váltás ANIMÁLT: a padding-bottom és az ikon width-ja is
+       transition-nel mozog, az ikon láthatóan zsugorodik a felső félbe
+       (nem ugrik) — ugyanaz a 280ms-os görbe, mint a szín-váltásé. */
     padding-top: 0;
     padding-bottom: calc(var(--header-h) / 2);
+    transition: background-color 280ms ease, color 280ms ease,
+        padding-bottom 280ms cubic-bezier(0.22, 0.61, 0.36, 1);
 }
-/* A Ház ikon a fejléc-cella FELSŐ felében középen (nem a cella 100%-os
-   flex-közepén mínusz 18%): a padding-bottom a cella magasságának a felét
-   veszi el, így az align-items: flex-start + flex- közép a felső fél
-   közepére teszi az ikont. A translateY(-18%) viszont a 30px-es ikont
-   feljebb vitte a felső fél közepéhez képest — ezt kivettük, hogy az ikon
-   ne csússzon el, amikor a fejléc-cellában a nyíl gomb jelen van. */
+/* A Ház ikon a split állapotban a felső fél közepén ül és a FELÉRE ZSUGORODIK
+   (a belső rajz/viewBox ugyanaz, csak kisebb) — a szülő padding-bottom +
+   flex-közép és az ikon saját width-transition-ja adja az animációt: az ikon
+   nem ugrik a felső félbe, hanem folyamatosan húzódik és zsugorodik. */
 .home-btn.is-split .home-icon {
-    transform: none;
+    width: clamp(13px, 1.05vw, 15px);
+    height: auto;
 }
 .home-btn.is-split:hover,
 .home-btn.is-split:focus-visible {
