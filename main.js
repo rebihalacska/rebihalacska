@@ -348,7 +348,7 @@
                 cell.setAttribute("data-date", isoDate(date));
                 if (isPast) cell.classList.add("is-past");
                 if (isToday) cell.classList.add("is-today");
-                if (isMonthStart) cell.classList.add("is-month-start");
+                if (isToday || isMonthStart) cell.classList.add("is-month-start");
                 if (concert) cell.classList.add("is-concert");
 
                 var num = document.createElement("time");
@@ -357,7 +357,7 @@
                 num.textContent = String(date.getDate());
                 cell.appendChild(num);
 
-                if (isMonthStart) {
+                if (isToday || isMonthStart) {
                     var mon = document.createElement("span");
                     mon.className = "cal-mon";
                     mon.textContent = t.months[date.getMonth()];
@@ -393,6 +393,25 @@
             }
         }
         cal.rowsEl.replaceChildren(frag);
+        markNextConcert();
+    }
+
+    // A legközelebbi jövőbeli koncert cellája (a három nézet bármelyikében).
+    function markNextConcert() {
+        var keys = cal.concertKeys;
+        if (!keys) return;
+        var todayKey = dkey(calToday());
+        var best = null;
+        cal.rowsEl.querySelectorAll(".cal-cell.is-concert").forEach(function (cell) {
+            var t = cell.querySelector(".cal-num");
+            var k = t ? Number(t.getAttribute("datetime").replace(/-/g, "")) : -1;
+            if (k > todayKey && (best === null || k < best)) best = k;
+        });
+        if (best === null) return;
+        var s = String(best);
+        var sel = '[data-date="' + s.slice(0, 4) + "-" + s.slice(4, 6) + "-" + s.slice(6, 8) + '"]';
+        var cell = cal.rowsEl.querySelector(sel);
+        if (cell) cell.classList.add("is-next");
     }
 
     function applyShiftTransform(animate) {
