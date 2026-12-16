@@ -769,11 +769,11 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 
     /* A menü teteje: a ház és a nyelvváltó a nap/× gomb mellett, egy sorban
        (ház, nyelvváltó, menü gomb). Nyitáskor csak áttűnnek, nem csúsznak;
-       a hajszálvonal is velük együtt tűnik el záráskor. */
+       záráskor a vízesés első elemei: kicsúsznak jobbra, a hajszálvonallal
+       együtt — nem tűnnek el a többieknél gyorsabban. */
     .m-move--top {
-        border-bottom: 1px solid var(--rule);
         opacity: 0;
-        transition: opacity 260ms ease 60ms;
+        transition: opacity 560ms ease 40ms;
     }
 
     .site-header[data-menu="open"] .m-move--top {
@@ -781,7 +781,12 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
         transition: opacity 300ms ease 100ms;
     }
 
-    .m-move--top > *,
+    .m-move--top > * {
+        transform: translateX(103%);
+        transition: transform 560ms cubic-bezier(0.5, 0, 0.3, 1);
+        transition-delay: calc(var(--i, 0) * 55ms + 40ms);
+    }
+
     .site-header[data-menu="open"] .m-move--top > * {
         transform: none;
         transition: none;
@@ -792,6 +797,7 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
         grid-template-columns: 1fr 1fr;
         height: 64px;
         margin-right: 58px;
+        border-bottom: 1px solid var(--rule);
     }
 
     .m-home.home-btn {
@@ -861,6 +867,17 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
         height: 20px;
     }
 
+    /* A mobil menüben a hover/fókusz NEM rajzolja előre a stáblapot: a
+       vonalak csak kattintáskor (is-arming / is-replay) vagy aria-current
+       révén futnak ki — különben az egérrel/ujjal előre hoverelt sor
+       kattintáskor animáció nélkül már kirajzolva állna. Csak akkor szól,
+       ha a soron épp nincs állapot-osztály és nem az aktuális oldal. */
+    .m-row:not([aria-current]):not(.is-arming):not(.is-replay):not(.is-unarming):hover .nav-staff i,
+    .m-row:not([aria-current]):not(.is-arming):not(.is-replay):not(.is-unarming):focus-visible .nav-staff i {
+        transform: scaleX(0);
+        transition: none;
+    }
+
     /* Menüpontra kattintva a stáblap öt vonala balról jobbra fut ki
        (ugyanaz a lépés, mint a fejlécben: 68 ms / 760 ms), MIKÖZBEN az új
        oldal beúszik; a main.js a transitionend után zár. */
@@ -884,12 +901,18 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 
     /* A régi aktív sor stáblapja jobbra húzódik vissza (a jobb vége a
        helyén marad, a bal széle fut utána): pontosan úgy, ahogy kirajzolódik
-       — 68 ms lépés, 760 ms, ugyanaz az ív — csak ellenkező irányban. */
+       — 68 ms lépés, 760 ms, ugyanaz az ív — csak ellenkező irányban.
+       Kulcskocka-animáció (nem transition), mert a nyitáskori .is-replay
+       animáció levétele mellett a Chromium nem indítana transitiont. */
+    @keyframes m-staff-retract {
+        from { transform: scaleX(1); }
+        to { transform: scaleX(0); }
+    }
+
     .m-row.is-unarming .nav-staff i {
         transform-origin: right center;
-        transform: scaleX(0);
-        transition: transform 760ms cubic-bezier(0.16, 0.66, 0.24, 1);
-        transition-delay: calc(var(--i, 0) * 68ms);
+        animation: m-staff-retract 760ms cubic-bezier(0.16, 0.66, 0.24, 1) both;
+        animation-delay: calc(var(--i, 0) * 68ms);
     }
 
     /* Fekvő telefon (alacsony nézet): a fejléc és a stáblap összébb húz,

@@ -348,7 +348,9 @@
                 }
             }
 
-            var hit = target.closest("a[href], button.m-lang");
+            // A ház azonnal zár (és a document delegálás vált oldalt). A
+            // nyelvváltó NEM zár: átváltja a nyelvet, a lap nyitva marad.
+            var hit = target.closest("a[href]");
             if (hit) setMenu(false);
         });
 
