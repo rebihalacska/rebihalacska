@@ -83,6 +83,17 @@ python3 serve.py 8752        # http://0.0.0.0:8752 — a Tailscale IP-n is elér
 - Fotók: `data/photos/` (helyi munkapéldány, az eredeti fájlnevekkel; a
   `data/` nincs verziózva és a dev szerver sem szolgálja ki).
 
+## Szerkesztési zár (EDITING)
+
+A repót András, Rebeka és az ügynökök közösen használják, ezért egyszerre csak
+egy író szerkessze. Munka előtt `python3 tools/edit_lock.py status` (vagy nézd
+meg a gyökérben az `EDITING` fájlt); ha másé a zár, NE szerkessz — jegyezd fel
+a kérést és folytasd, amikor felszabadul. Munkához zárd le
+(`python3 tools/edit_lock.py acquire <owner> "<task>"`), a végén / a kör végén /
+a kanban-kártya lezárásakor engedd el (`release <owner>`). Részletek:
+`AGENTS.md`. Az `EDITING` fájl csak szerkesztés közben létezik, és se nem
+verziózott, se nem publikált.
+
 ## Fájlok
 
 - `index.html`, `styles.css`, `main.js` — a lap, a stílusok és a nyelvváltó.

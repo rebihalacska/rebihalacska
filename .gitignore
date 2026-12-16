@@ -11,3 +11,7 @@ __pycache__/
 
 # working notes (nem publikáljuk)
 plans/
+
+# szerkesztési zár (csak munka közben létezik; lásd AGENTS.md)
+EDITING
+EDITING.*

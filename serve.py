@@ -15,7 +15,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 
 
 # Working material stays local even on the dev server.
-DENY = {"data", "cache", "scripts", "tools", ".git", "__pycache__"}
+DENY = {"data", "cache", "scripts", "tools", "plans", "EDITING", "AGENTS.md", ".git", "__pycache__"}
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
