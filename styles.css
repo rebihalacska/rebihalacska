@@ -956,13 +956,16 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
         right: 0;
         height: 100vh;
         height: 100svh;   /* kis nézetmagasság: az URL-sáv mozgása nem méretezi át a panelt */
-        grid-template-rows: auto repeat(5, minmax(0, 1fr));
+        height: 100dvh;   /* iOS Safari/Chrome alsó sáv: a látható nézethez igazodik */
+        grid-template-rows: auto repeat(5, minmax(64px, 1fr));
         padding:
             env(safe-area-inset-top, 0px)
             env(safe-area-inset-right, 0px)
             calc(env(safe-area-inset-bottom, 0px) + 6px)
             env(safe-area-inset-left, 0px);
-        overflow: hidden;
+        overflow-x: hidden;
+        overflow-y: auto;   /* ha az iPhone látható nézete mégis kisebb, a menü görgethető */
+        -webkit-overflow-scrolling: touch;
         background: var(--cream);
         visibility: hidden;
         opacity: 0;

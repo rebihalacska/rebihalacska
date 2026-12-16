@@ -299,6 +299,17 @@
         return list;
     }
 
+    // A menü magassága az iOS látható nézetéhez (visualViewport) igazodik:
+    // Safari alsó sávja / nagyítás / beágyazott böngésző esetén a 100svh nem
+    // mindig a ténylegesen látható magasság, és az utolsó sor (Elérhetőség)
+    // a sáv mögé csúszhat. Nyitáskor és méretváltozáskor pixelben állítjuk.
+    function syncMenuHeight() {
+        if (!menuPanel) return;
+        var vv = window.visualViewport;
+        var h = (vv && vv.height) ? vv.height : window.innerHeight;
+        if (h > 0) menuPanel.style.height = Math.round(h) + "px";
+    }
+
     function setMenu(open) {
         if (!header || !menuBtn || !menuPanel) return;
         menuOpen = !!open;
@@ -306,6 +317,7 @@
         menuBtn.setAttribute("aria-expanded", menuOpen ? "true" : "false");
         if (menuOpen) menuPanel.removeAttribute("inert");
         else menuPanel.setAttribute("inert", "");
+        if (menuOpen) syncMenuHeight();
         // A görgetést a záró animáció végéig (880 ms) lezárva tartjuk:
         // korábban a feloldás a zárás közben a háttérlap újrarajzolását
         // okozhatta. Újranyitáskor a várakozó feloldást töröljük.
@@ -382,6 +394,14 @@
     if (menuBtn && menuPanel) {
         syncMenuLabel();
         setMenu(false);
+        window.addEventListener("resize", function () {
+            if (menuOpen) syncMenuHeight();
+        });
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener("resize", function () {
+                if (menuOpen) syncMenuHeight();
+            });
+        }
 
         // ── Menüpont kiválasztása: a kijelölés és a kijelölés megszűnése
         // egy animációban, de a kimenet (OUT_LEAD = 160 ms) ELŐBB indul,
