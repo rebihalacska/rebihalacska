@@ -696,13 +696,14 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 
     .m-sun:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
 
+    /* A nap virág-nap (népi motívum): tömör szirmok + tömör magkör, és
+       nyitva a × vékonyabb vonal. A .m-sun-icon csak a szín örökítése. */
     .m-sun-icon {
         display: block;
         width: 34px;
         height: 34px;
-        fill: none;
-        stroke: currentColor;
-        stroke-width: 1.5;
+        fill: currentColor;
+        stroke: none;
         stroke-linecap: round;
         stroke-linejoin: round;
     }
@@ -713,7 +714,13 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
         transform-origin: 16px 16px;
         transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease;
     }
-    .m-sun-cross { opacity: 0; transform: scale(0.5) rotate(-45deg); }
+    .m-sun-cross {
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        opacity: 0;
+        transform: scale(0.5) rotate(-45deg);
+    }
 
     .site-header[data-menu="open"] .m-sun-core { opacity: 0; }
     .site-header[data-menu="open"] .m-sun-rays { opacity: 0; transform: rotate(45deg) scale(0.35); }
