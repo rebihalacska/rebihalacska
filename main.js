@@ -1223,8 +1223,10 @@
 
     // Az aktuális aloldal menüpontja kap aria-current="page"-et: ettől a
     // stáblapja kirajzolva marad, amíg azon az oldalon vagyunk.
-    function setActive(pathname) {
+    function setActive(pathname, instant) {
         var slug = slugFromPath(pathname);
+        var root = document.documentElement;
+        if (instant) root.classList.add("no-stave-anim");
         document.querySelectorAll(".nav-cell").forEach(function (cell) {
             if (slug && cell.getAttribute("data-nav") === slug) {
                 cell.setAttribute("aria-current", "page");
@@ -1232,6 +1234,11 @@
                 cell.removeAttribute("aria-current");
             }
         });
+        if (instant) {
+            // a transition nélküli állapot rögzüljön, mielőtt az osztály lekerül
+            void root.offsetWidth;
+            root.classList.remove("no-stave-anim");
+        }
     }
 
     function swapContent(url, push) {
@@ -1319,5 +1326,5 @@
         swapContent(window.location.pathname, false);
     });
 
-    setActive(window.location.pathname);
+    setActive(window.location.pathname, true);
 })();
