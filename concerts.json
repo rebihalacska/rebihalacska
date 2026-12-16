@@ -2,24 +2,257 @@
   "demo": true,
   "concerts": [
     {
-      "date": "2026-11-30",
+      "date": "2026-11-05",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
+      "photo": "",
+      "photoFocus": "50% 20%",
+      "demo": true
+    },
+    {
+      "date": "2026-11-07",
+      "time": "19:30",
+      "title": "Demó koncert",
+      "title_en": "Demo concert",
+      "programme": [
+        {
+          "composer": "Demó zeneszerző",
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
+        },
+        {
+          "composer": "Demó zeneszerző",
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
+        }
+      ],
+      "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
+      "city": "Demó város",
+      "city_en": "Demo city",
+      "place": "Demó helyszín",
+      "place_en": "Demo venue",
+      "ticketUrl": "",
+      "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
+      "photo": "",
+      "photoFocus": "50% 20%",
+      "demo": true
+    },
+    {
+      "date": "2026-11-08",
+      "time": "19:30",
+      "title": "Demó koncert",
+      "title_en": "Demo concert",
+      "programme": [
+        {
+          "composer": "Demó zeneszerző",
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
+        },
+        {
+          "composer": "Demó zeneszerző",
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
+        }
+      ],
+      "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
+      "city": "Demó város",
+      "city_en": "Demo city",
+      "place": "Demó helyszín",
+      "place_en": "Demo venue",
+      "ticketUrl": "",
+      "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
+      "photo": "",
+      "photoFocus": "50% 20%",
+      "demo": true
+    },
+    {
+      "date": "2026-11-09",
+      "time": "19:30",
+      "title": "Demó koncert",
+      "title_en": "Demo concert",
+      "programme": [
+        {
+          "composer": "Demó zeneszerző",
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
+        },
+        {
+          "composer": "Demó zeneszerző",
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
+        }
+      ],
+      "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
+      "city": "Demó város",
+      "city_en": "Demo city",
+      "place": "Demó helyszín",
+      "place_en": "Demo venue",
+      "ticketUrl": "",
+      "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
+      "photo": "",
+      "photoFocus": "50% 20%",
+      "demo": true
+    },
+    {
+      "date": "2026-11-13",
+      "time": "19:30",
+      "title": "Demó koncert",
+      "title_en": "Demo concert",
+      "programme": [
+        {
+          "composer": "Demó zeneszerző",
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
+        },
+        {
+          "composer": "Demó zeneszerző",
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
+        }
+      ],
+      "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
+      "city": "Demó város",
+      "city_en": "Demo city",
+      "place": "Demó helyszín",
+      "place_en": "Demo venue",
+      "ticketUrl": "",
+      "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
+      "photo": "",
+      "photoFocus": "50% 20%",
+      "demo": true
+    },
+    {
+      "date": "2026-11-18",
+      "time": "19:30",
+      "title": "Demó koncert",
+      "title_en": "Demo concert",
+      "programme": [
+        {
+          "composer": "Demó zeneszerző",
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
+        },
+        {
+          "composer": "Demó zeneszerző",
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
+        }
+      ],
+      "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
+      "city": "Demó város",
+      "city_en": "Demo city",
+      "place": "Demó helyszín",
+      "place_en": "Demo venue",
+      "ticketUrl": "",
+      "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
+      "photo": "",
+      "photoFocus": "50% 20%",
+      "demo": true
+    },
+    {
+      "date": "2026-11-24",
+      "time": "19:30",
+      "title": "Demó koncert",
+      "title_en": "Demo concert",
+      "programme": [
+        {
+          "composer": "Demó zeneszerző",
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
+        },
+        {
+          "composer": "Demó zeneszerző",
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
+        }
+      ],
+      "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
+      "city": "Demó város",
+      "city_en": "Demo city",
+      "place": "Demó helyszín",
+      "place_en": "Demo venue",
+      "ticketUrl": "",
+      "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
+      "photo": "",
+      "photoFocus": "50% 20%",
+      "demo": true
+    },
+    {
+      "date": "2026-11-29",
+      "time": "19:30",
+      "title": "Demó koncert",
+      "title_en": "Demo concert",
+      "programme": [
+        {
+          "composer": "Demó zeneszerző",
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
+        },
+        {
+          "composer": "Demó zeneszerző",
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
+        }
+      ],
+      "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
+      "city": "Demó város",
+      "city_en": "Demo city",
+      "place": "Demó helyszín",
+      "place_en": "Demo venue",
+      "ticketUrl": "",
+      "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
@@ -28,67 +261,158 @@
       "date": "2026-12-03",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
     },
     {
-      "date": "2026-12-11",
+      "date": "2026-12-04",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
     },
     {
-      "date": "2026-12-13",
+      "date": "2026-12-05",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
+      "photo": "",
+      "photoFocus": "50% 20%",
+      "demo": true
+    },
+    {
+      "date": "2026-12-06",
+      "time": "19:30",
+      "title": "Demó koncert",
+      "title_en": "Demo concert",
+      "programme": [
+        {
+          "composer": "Demó zeneszerző",
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
+        },
+        {
+          "composer": "Demó zeneszerző",
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
+        }
+      ],
+      "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
+      "city": "Demó város",
+      "city_en": "Demo city",
+      "place": "Demó helyszín",
+      "place_en": "Demo venue",
+      "ticketUrl": "",
+      "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
+      "photo": "",
+      "photoFocus": "50% 20%",
+      "demo": true
+    },
+    {
+      "date": "2026-12-08",
+      "time": "19:30",
+      "title": "Demó koncert",
+      "title_en": "Demo concert",
+      "programme": [
+        {
+          "composer": "Demó zeneszerző",
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
+        },
+        {
+          "composer": "Demó zeneszerző",
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
+        }
+      ],
+      "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
+      "city": "Demó város",
+      "city_en": "Demo city",
+      "place": "Demó helyszín",
+      "place_en": "Demo venue",
+      "ticketUrl": "",
+      "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
@@ -97,90 +421,62 @@
       "date": "2026-12-15",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
     },
     {
-      "date": "2026-12-18",
+      "date": "2026-12-20",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
-      "photo": "",
-      "photoFocus": "50% 20%",
-      "demo": true
-    },
-    {
-      "date": "2026-12-22",
-      "time": "19:30",
-      "title": "Demó koncert",
-      "programme": [
-        {
-          "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
-        },
-        {
-          "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
-        }
-      ],
-      "collaborators": "Demó közreműködő",
-      "city": "Demó város",
-      "place": "Demó helyszín",
-      "ticketUrl": "",
-      "text": "A demó adat helyettesíti a valódi hangversenyeket.",
-      "photo": "",
-      "photoFocus": "50% 20%",
-      "demo": true
-    },
-    {
-      "date": "2026-12-26",
-      "time": "19:30",
-      "title": "Demó koncert",
-      "programme": [
-        {
-          "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
-        },
-        {
-          "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
-        }
-      ],
-      "collaborators": "Demó közreműködő",
-      "city": "Demó város",
-      "place": "Demó helyszín",
-      "ticketUrl": "",
-      "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
@@ -189,21 +485,30 @@
       "date": "2026-12-27",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
@@ -212,67 +517,126 @@
       "date": "2026-12-29",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
     },
     {
-      "date": "2026-12-30",
+      "date": "2026-12-31",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
     },
     {
-      "date": "2027-01-01",
+      "date": "2027-01-02",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
+      "photo": "",
+      "photoFocus": "50% 20%",
+      "demo": true
+    },
+    {
+      "date": "2027-01-07",
+      "time": "19:30",
+      "title": "Demó koncert",
+      "title_en": "Demo concert",
+      "programme": [
+        {
+          "composer": "Demó zeneszerző",
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
+        },
+        {
+          "composer": "Demó zeneszerző",
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
+        }
+      ],
+      "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
+      "city": "Demó város",
+      "city_en": "Demo city",
+      "place": "Demó helyszín",
+      "place_en": "Demo venue",
+      "ticketUrl": "",
+      "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
@@ -281,90 +645,190 @@
       "date": "2027-01-10",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
     },
     {
-      "date": "2027-01-15",
+      "date": "2027-01-12",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
     },
     {
-      "date": "2027-01-18",
+      "date": "2027-01-19",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
     },
     {
-      "date": "2027-01-22",
+      "date": "2027-01-20",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
+      "photo": "",
+      "photoFocus": "50% 20%",
+      "demo": true
+    },
+    {
+      "date": "2027-01-23",
+      "time": "19:30",
+      "title": "Demó koncert",
+      "title_en": "Demo concert",
+      "programme": [
+        {
+          "composer": "Demó zeneszerző",
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
+        },
+        {
+          "composer": "Demó zeneszerző",
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
+        }
+      ],
+      "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
+      "city": "Demó város",
+      "city_en": "Demo city",
+      "place": "Demó helyszín",
+      "place_en": "Demo venue",
+      "ticketUrl": "",
+      "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
+      "photo": "",
+      "photoFocus": "50% 20%",
+      "demo": true
+    },
+    {
+      "date": "2027-01-24",
+      "time": "19:30",
+      "title": "Demó koncert",
+      "title_en": "Demo concert",
+      "programme": [
+        {
+          "composer": "Demó zeneszerző",
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
+        },
+        {
+          "composer": "Demó zeneszerző",
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
+        }
+      ],
+      "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
+      "city": "Demó város",
+      "city_en": "Demo city",
+      "place": "Demó helyszín",
+      "place_en": "Demo venue",
+      "ticketUrl": "",
+      "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
@@ -373,21 +837,30 @@
       "date": "2027-01-25",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
@@ -396,21 +869,30 @@
       "date": "2027-01-26",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
@@ -419,21 +901,30 @@
       "date": "2027-01-27",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
@@ -442,21 +933,30 @@
       "date": "2027-01-28",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
@@ -465,21 +965,30 @@
       "date": "2027-01-29",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
@@ -488,21 +997,30 @@
       "date": "2027-01-30",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
@@ -511,21 +1029,30 @@
       "date": "2027-01-31",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
@@ -534,21 +1061,30 @@
       "date": "2027-02-01",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
@@ -557,21 +1093,30 @@
       "date": "2027-02-02",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
@@ -580,21 +1125,30 @@
       "date": "2027-02-03",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
@@ -603,21 +1157,30 @@
       "date": "2027-02-04",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
@@ -626,21 +1189,30 @@
       "date": "2027-02-05",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
@@ -649,21 +1221,30 @@
       "date": "2027-02-06",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
@@ -672,67 +1253,30 @@
       "date": "2027-02-07",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
-      "photo": "",
-      "photoFocus": "50% 20%",
-      "demo": true
-    },
-    {
-      "date": "2027-02-08",
-      "time": "19:30",
-      "title": "Demó koncert",
-      "programme": [
-        {
-          "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
-        },
-        {
-          "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
-        }
-      ],
-      "collaborators": "Demó közreműködő",
-      "city": "Demó város",
-      "place": "Demó helyszín",
-      "ticketUrl": "",
-      "text": "A demó adat helyettesíti a valódi hangversenyeket.",
-      "photo": "",
-      "photoFocus": "50% 20%",
-      "demo": true
-    },
-    {
-      "date": "2027-02-09",
-      "time": "19:30",
-      "title": "Demó koncert",
-      "programme": [
-        {
-          "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
-        },
-        {
-          "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
-        }
-      ],
-      "collaborators": "Demó közreműködő",
-      "city": "Demó város",
-      "place": "Demó helyszín",
-      "ticketUrl": "",
-      "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
@@ -741,90 +1285,30 @@
       "date": "2027-02-10",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
-      "photo": "",
-      "photoFocus": "50% 20%",
-      "demo": true
-    },
-    {
-      "date": "2027-02-11",
-      "time": "19:30",
-      "title": "Demó koncert",
-      "programme": [
-        {
-          "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
-        },
-        {
-          "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
-        }
-      ],
-      "collaborators": "Demó közreműködő",
-      "city": "Demó város",
-      "place": "Demó helyszín",
-      "ticketUrl": "",
-      "text": "A demó adat helyettesíti a valódi hangversenyeket.",
-      "photo": "",
-      "photoFocus": "50% 20%",
-      "demo": true
-    },
-    {
-      "date": "2027-02-12",
-      "time": "19:30",
-      "title": "Demó koncert",
-      "programme": [
-        {
-          "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
-        },
-        {
-          "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
-        }
-      ],
-      "collaborators": "Demó közreműködő",
-      "city": "Demó város",
-      "place": "Demó helyszín",
-      "ticketUrl": "",
-      "text": "A demó adat helyettesíti a valódi hangversenyeket.",
-      "photo": "",
-      "photoFocus": "50% 20%",
-      "demo": true
-    },
-    {
-      "date": "2027-02-13",
-      "time": "19:30",
-      "title": "Demó koncert",
-      "programme": [
-        {
-          "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
-        },
-        {
-          "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
-        }
-      ],
-      "collaborators": "Demó közreműködő",
-      "city": "Demó város",
-      "place": "Demó helyszín",
-      "ticketUrl": "",
-      "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
@@ -833,90 +1317,94 @@
       "date": "2027-02-14",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
     },
     {
-      "date": "2027-02-18",
+      "date": "2027-02-17",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
     },
     {
-      "date": "2027-02-20",
+      "date": "2027-02-22",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
-      "photo": "",
-      "photoFocus": "50% 20%",
-      "demo": true
-    },
-    {
-      "date": "2027-02-21",
-      "time": "19:30",
-      "title": "Demó koncert",
-      "programme": [
-        {
-          "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
-        },
-        {
-          "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
-        }
-      ],
-      "collaborators": "Demó közreműködő",
-      "city": "Demó város",
-      "place": "Demó helyszín",
-      "ticketUrl": "",
-      "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
@@ -925,44 +1413,30 @@
       "date": "2027-02-23",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
-      "photo": "",
-      "photoFocus": "50% 20%",
-      "demo": true
-    },
-    {
-      "date": "2027-02-24",
-      "time": "19:30",
-      "title": "Demó koncert",
-      "programme": [
-        {
-          "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
-        },
-        {
-          "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
-        }
-      ],
-      "collaborators": "Demó közreműködő",
-      "city": "Demó város",
-      "place": "Demó helyszín",
-      "ticketUrl": "",
-      "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
@@ -971,90 +1445,190 @@
       "date": "2027-02-25",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
     },
     {
-      "date": "2027-03-01",
+      "date": "2027-02-26",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
     },
     {
-      "date": "2027-03-05",
+      "date": "2027-02-28",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
     },
     {
-      "date": "2027-03-13",
+      "date": "2027-03-03",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
+      "photo": "",
+      "photoFocus": "50% 20%",
+      "demo": true
+    },
+    {
+      "date": "2027-03-06",
+      "time": "19:30",
+      "title": "Demó koncert",
+      "title_en": "Demo concert",
+      "programme": [
+        {
+          "composer": "Demó zeneszerző",
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
+        },
+        {
+          "composer": "Demó zeneszerző",
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
+        }
+      ],
+      "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
+      "city": "Demó város",
+      "city_en": "Demo city",
+      "place": "Demó helyszín",
+      "place_en": "Demo venue",
+      "ticketUrl": "",
+      "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
+      "photo": "",
+      "photoFocus": "50% 20%",
+      "demo": true
+    },
+    {
+      "date": "2027-03-08",
+      "time": "19:30",
+      "title": "Demó koncert",
+      "title_en": "Demo concert",
+      "programme": [
+        {
+          "composer": "Demó zeneszerző",
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
+        },
+        {
+          "composer": "Demó zeneszerző",
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
+        }
+      ],
+      "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
+      "city": "Demó város",
+      "city_en": "Demo city",
+      "place": "Demó helyszín",
+      "place_en": "Demo venue",
+      "ticketUrl": "",
+      "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
@@ -1063,21 +1637,30 @@
       "date": "2027-03-16",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
@@ -1086,159 +1669,190 @@
       "date": "2027-03-17",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
     },
     {
-      "date": "2027-03-18",
+      "date": "2027-03-20",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
     },
     {
-      "date": "2027-03-23",
+      "date": "2027-03-24",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
     },
     {
-      "date": "2027-03-27",
+      "date": "2027-03-25",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
     },
     {
-      "date": "2027-03-29",
+      "date": "2027-04-04",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
     },
     {
-      "date": "2027-03-31",
+      "date": "2027-04-05",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
-      "photo": "",
-      "photoFocus": "50% 20%",
-      "demo": true
-    },
-    {
-      "date": "2027-04-01",
-      "time": "19:30",
-      "title": "Demó koncert",
-      "programme": [
-        {
-          "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
-        },
-        {
-          "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
-        }
-      ],
-      "collaborators": "Demó közreműködő",
-      "city": "Demó város",
-      "place": "Demó helyszín",
-      "ticketUrl": "",
-      "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
@@ -1247,159 +1861,190 @@
       "date": "2027-04-06",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
     },
     {
-      "date": "2027-04-09",
+      "date": "2027-04-15",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
     },
     {
-      "date": "2027-04-13",
+      "date": "2027-04-20",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
     },
     {
-      "date": "2027-04-17",
+      "date": "2027-04-24",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
     },
     {
-      "date": "2027-04-18",
+      "date": "2027-04-28",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
     },
     {
-      "date": "2027-04-21",
+      "date": "2027-04-30",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
-      "photo": "",
-      "photoFocus": "50% 20%",
-      "demo": true
-    },
-    {
-      "date": "2027-04-29",
-      "time": "19:30",
-      "title": "Demó koncert",
-      "programme": [
-        {
-          "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
-        },
-        {
-          "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
-        }
-      ],
-      "collaborators": "Demó közreműködő",
-      "city": "Demó város",
-      "place": "Demó helyszín",
-      "ticketUrl": "",
-      "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
@@ -1408,205 +2053,222 @@
       "date": "2027-05-03",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
     },
     {
-      "date": "2027-05-06",
+      "date": "2027-05-11",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
     },
     {
-      "date": "2027-05-10",
+      "date": "2027-05-12",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
     },
     {
-      "date": "2027-05-13",
+      "date": "2027-05-18",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
     },
     {
-      "date": "2027-05-15",
+      "date": "2027-05-24",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
     },
     {
-      "date": "2027-05-22",
+      "date": "2027-05-30",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
     },
     {
-      "date": "2027-05-26",
+      "date": "2027-06-03",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
-      "photo": "",
-      "photoFocus": "50% 20%",
-      "demo": true
-    },
-    {
-      "date": "2027-05-29",
-      "time": "19:30",
-      "title": "Demó koncert",
-      "programme": [
-        {
-          "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
-        },
-        {
-          "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
-        }
-      ],
-      "collaborators": "Demó közreműködő",
-      "city": "Demó város",
-      "place": "Demó helyszín",
-      "ticketUrl": "",
-      "text": "A demó adat helyettesíti a valódi hangversenyeket.",
-      "photo": "",
-      "photoFocus": "50% 20%",
-      "demo": true
-    },
-    {
-      "date": "2027-06-02",
-      "time": "19:30",
-      "title": "Demó koncert",
-      "programme": [
-        {
-          "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
-        },
-        {
-          "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
-        }
-      ],
-      "collaborators": "Demó közreműködő",
-      "city": "Demó város",
-      "place": "Demó helyszín",
-      "ticketUrl": "",
-      "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
@@ -1615,67 +2277,94 @@
       "date": "2027-06-10",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
     },
     {
-      "date": "2027-06-14",
+      "date": "2027-06-12",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
     },
     {
-      "date": "2027-06-17",
+      "date": "2027-06-16",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
@@ -1684,90 +2373,94 @@
       "date": "2027-06-21",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
     },
     {
-      "date": "2027-06-22",
+      "date": "2027-06-24",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true
     },
     {
-      "date": "2027-07-02",
+      "date": "2027-06-29",
       "time": "19:30",
       "title": "Demó koncert",
+      "title_en": "Demo concert",
       "programme": [
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
+          "composer_en": "Demo composer",
+          "work": "Demó mű I.",
+          "work_en": "Demo work I."
         },
         {
           "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
+          "composer_en": "Demo composer",
+          "work": "Demó mű II.",
+          "work_en": "Demo work II."
         }
       ],
       "collaborators": "Demó közreműködő",
+      "collaborators_en": "Demo collaborator",
       "city": "Demó város",
+      "city_en": "Demo city",
       "place": "Demó helyszín",
+      "place_en": "Demo venue",
       "ticketUrl": "",
       "text": "A demó adat helyettesíti a valódi hangversenyeket.",
-      "photo": "",
-      "photoFocus": "50% 20%",
-      "demo": true
-    },
-    {
-      "date": "2027-07-03",
-      "time": "19:30",
-      "title": "Demó koncert",
-      "programme": [
-        {
-          "composer": "Demó zeneszerző",
-          "work": "Demó mű I."
-        },
-        {
-          "composer": "Demó zeneszerző",
-          "work": "Demó mű II."
-        }
-      ],
-      "collaborators": "Demó közreműködő",
-      "city": "Demó város",
-      "place": "Demó helyszín",
-      "ticketUrl": "",
-      "text": "A demó adat helyettesíti a valódi hangversenyeket.",
+      "text_en": "Demo data stands in for the real concerts.",
       "photo": "",
       "photoFocus": "50% 20%",
       "demo": true

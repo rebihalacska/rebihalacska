@@ -1042,6 +1042,27 @@
         return h12 + ":" + m[2] + " " + suffix;
     }
 
+    // Rekordmező nyelv szerint: angolul a *_en (ha van és nem üres),
+    // különben a magyar alapmező. A felületi feliratok (hónapok, napok,
+    // „Koncert”) nem innen jönnek — azok az I18N-ből.
+    function locField(obj, key, lang) {
+        if (!obj) return "";
+        if (lang === "en") {
+            var enVal = obj[key + "_en"];
+            if (enVal != null && String(enVal).trim() !== "") return String(enVal);
+        }
+        var base = obj[key];
+        return base != null ? String(base) : "";
+    }
+
+    // A cella dátumának nyelvi aria-szövege (dátum + napnév).
+    function calDateLabel(d, wdIdx, lang) {
+        var tt = I18N[lang];
+        return lang === "en"
+            ? tt.wdLong[wdIdx] + ", " + d.getDate() + " " + tt.months[d.getMonth()] + " " + d.getFullYear()
+            : d.getFullYear() + ". " + tt.months[d.getMonth()] + " " + d.getDate() + "., " + tt.wdLong[wdIdx];
+    }
+
     function pad2(n) { return (n < 10 ? "0" : "") + n; }
 
     function isoDate(d) {
@@ -1203,19 +1224,16 @@
                 wd.textContent = t.wdShort[c];
                 cell.appendChild(wd);
 
-                var label = lang === "en"
-                    ? t.wdLong[c] + ", " + date.getDate() + " " + t.months[date.getMonth()] + " " + date.getFullYear()
-                    : date.getFullYear() + ". " + t.months[date.getMonth()] + " " + date.getDate() + "., " + t.wdLong[c];
+                var labelHu = calDateLabel(date, c, "hu");
+                var labelEn = calDateLabel(date, c, "en");
 
                 if (concert) {
                     var cTime = (concertItem && concertItem.time != null) ? String(concertItem.time).trim() : "";
                     var calEvent = document.createElement("div");
-                    // Az idő és a tulipán csoportja (.cal-event) csak angol
-                    // 12 órás időnél („7:30 pm”) tolódik jobbra; a magyar
-                    // csoport a cella közepén marad. A class a CSS szabályt
-                    // kapcsolja, a mozgást a .cal-event transitionje animálja.
+                    // Az idő a tulipántól balra, abszolúton, jobbra igazítva áll
+                    // (a CSS), így a tulipán x-e HU-ban és EN-ben azonos marad;
+                    // a nyelvváltáskor csak az idő morphol a helyén.
                     calEvent.className = "cal-event";
-                    if (cTime && lang === "en") calEvent.classList.add("cal-event--en");
                     if (cTime) {
                         var timeEl = document.createElement("span");
                         timeEl.className = "cal-time";
@@ -1228,11 +1246,15 @@
                     tulipBtn.type = "button";
                     tulipBtn.className = "cal-tulip-btn";
                     tulipBtn.setAttribute("data-concert-date", isoDate(date));
-                    var cTitle = (concertItem && concertItem.title) ? String(concertItem.title) : "";
-                    tulipBtn.setAttribute("aria-label",
-                        (lang === "en" ? "Concert" : "Koncert") +
-                        (cTitle ? ": " + cTitle : "") +
-                        (cTime ? ", " + displayTime(cTime, lang) : "") + " — " + label);
+                    var cTitleHu = locField(concertItem, "title", "hu");
+                    var cTitleEn = locField(concertItem, "title", "en");
+                    var ariaHu = "Koncert" + (cTitleHu ? ": " + cTitleHu : "") +
+                        (cTime ? ", " + displayTime(cTime, "hu") : "") + " — " + labelHu;
+                    var ariaEn = "Concert" + (cTitleEn ? ": " + cTitleEn : "") +
+                        (cTime ? ", " + displayTime(cTime, "en") : "") + " — " + labelEn;
+                    tulipBtn.setAttribute("data-hu-aria-label", ariaHu);
+                    tulipBtn.setAttribute("data-en-aria-label", ariaEn);
+                    tulipBtn.setAttribute("aria-label", lang === "en" ? ariaEn : ariaHu);
                     var tulip = document.createElementNS(SVG_NS, "svg");
                     tulip.setAttribute("class", "cal-tulip");
                     tulip.setAttribute("viewBox", "0 0 100 100");
@@ -1246,8 +1268,11 @@
                     cell.appendChild(calEvent);
                 }
 
-                if (concert) label += ", " + t.concert;
-                cell.setAttribute("aria-label", label);
+                var cellAriaHu = labelHu + (concert ? ", " + I18N.hu.concert : "");
+                var cellAriaEn = labelEn + (concert ? ", " + I18N.en.concert : "");
+                cell.setAttribute("aria-label", lang === "en" ? cellAriaEn : cellAriaHu);
+                cell.setAttribute("data-hu-aria-label", cellAriaHu);
+                cell.setAttribute("data-en-aria-label", cellAriaEn);
                 if (isToday) cell.setAttribute("aria-current", "date");
 
                 frag.appendChild(cell);
@@ -1914,7 +1939,7 @@
             var showMon = monthKey !== lastMonth;
             lastMonth = monthKey;
             var wdIdx = (d.getDay() + 6) % 7;
-            var title = item.title ? String(item.title) : "";
+            var title = locField(item, "title", lang);
             var cTime = item.time != null ? String(item.time).trim() : "";
             var dateLabel = lang === "en"
                 ? t.wdLong[wdIdx] + ", " + d.getDate() + " " + t.months[d.getMonth()] + " " + d.getFullYear()
@@ -1991,7 +2016,8 @@
             }
             var metaParts = [];
             if (cTime) metaParts.push(displayTime(cTime, lang));
-            var placeText = [item.city, item.place].filter(function (x) { return x && String(x).trim(); }).map(String).join(", ");
+            var placeText = [locField(item, "city", lang), locField(item, "place", lang)]
+                .filter(function (x) { return x && x.trim(); }).join(", ");
             if (placeText) metaParts.push(placeText);
             if (metaParts.length) {
                 var meta = document.createElement("div");
@@ -2010,21 +2036,26 @@
                     if (!p) return;
                     var liP = document.createElement("li");
                     if (typeof p === "string") liP.textContent = p;
-                    else liP.textContent = [p.composer, p.work].filter(Boolean).join(" — ");
+                    else {
+                        liP.textContent = [locField(p, "composer", lang), locField(p, "work", lang)]
+                            .filter(function (x) { return x && x.trim(); }).join(" — ");
+                    }
                     prog.appendChild(liP);
                 });
                 if (prog.children.length) body.appendChild(prog);
             }
-            if (item.collaborators && String(item.collaborators).trim()) {
+            var collText = locField(item, "collaborators", lang);
+            if (collText && collText.trim()) {
                 var coll = document.createElement("p");
                 coll.className = "k-text";
-                coll.textContent = String(item.collaborators);
+                coll.textContent = collText;
                 body.appendChild(coll);
             }
-            if (item.text && String(item.text).trim()) {
+            var bodyText = locField(item, "text", lang);
+            if (bodyText && bodyText.trim()) {
                 var txtEl = document.createElement("p");
                 txtEl.className = "k-text";
-                txtEl.textContent = String(item.text);
+                txtEl.textContent = bodyText;
                 body.appendChild(txtEl);
             }
             var ticket = item.ticketUrl || item.url;
@@ -2284,12 +2315,14 @@
         var t = I18N[lang];
         var en = lang === "en";
         var events = cal.rowsEl.querySelectorAll(".cal-cell.is-concert");
+        var ariaAttr = en ? "data-en-aria-label" : "data-hu-aria-label";
         for (var i = 0; i < events.length; i++) {
             var c = events[i];
             var timeEl = c.querySelector(".cal-time");
             if (timeEl) morphText(timeEl, timeEl.getAttribute(en ? "data-en" : "data-hu"), i);
-            var ev = c.querySelector(".cal-event");
-            if (ev) ev.classList.toggle("cal-event--en", en);
+            var tb = c.querySelector(".cal-tulip-btn");
+            if (tb) tb.setAttribute("aria-label", tb.getAttribute(ariaAttr) || "");
+            c.setAttribute("aria-label", c.getAttribute(ariaAttr) || "");
         }
         var mons = cal.rowsEl.querySelectorAll(".cal-mon");
         for (var j = 0; j < mons.length; j++) {
@@ -2451,21 +2484,42 @@
     }
 
     // Az új aktív cella vonalai a bal horgonnyal nőnek ki (balról jobbra,
-    // 68 ms lépés, 560 ms) — az aria-current PRIVÁT osztály nélkül, a
-    // stáblap a statikus végállapotot már a completion után tartja.
-    function startStaveIn(slug) {
+    // 68 ms lépés, 560 ms). Ha egy vonal már ki van rajzolva (a cella fölött
+    // állt a kurzor — a hover-transition már kivitte 1-re), nem indítunk
+    // újra 0-ról: a jelenlegi scaleX-értékről folytatjuk (vagy kihagyjuk,
+    // ha már 1-en áll). Hideg kattintásnál 0-ról indul a 68 ms-os kaszkád.
+    // Az `opts.fromZero` a betöltéskori intro (aria-current már az HTML-ben).
+    function readStaveScales(lines) {
+        var out = [];
+        for (var k = 0; k < lines.length; k++) {
+            var cur = getComputedStyle(lines[k]).transform;
+            var a = 1;
+            if (cur && cur !== "none") {
+                try { a = new DOMMatrixReadOnly(cur).a; } catch (err) { a = 0; }
+            }
+            out.push(Math.max(0, Math.min(1, a)));
+        }
+        return out;
+    }
+
+    function startStaveIn(slug, opts) {
         var lines = staveCells(slug);
         if (!lines || !lines.length || prefersReducedMotion()) return;
         var cell = lines[0].closest(".nav-cell");
+        var fromZero = !!(opts && opts.fromZero);
+        var starts = fromZero ? [] : readStaveScales(lines);
         cell.classList.remove("is-stave-out");
         cell.classList.add("is-stave-in");
         for (var i = 0; i < lines.length; i++) {
+            var from = fromZero ? 0 : starts[i];
+            if (!(from >= 0)) from = 0;
+            if (from >= 0.99) continue;   // már kirajzolva: nincs ismétlés
             var el = lines[i];
             if (el.getAnimations) el.getAnimations().forEach(function (a) { if (a.transitionProperty) try { a.cancel(); } catch (e) {} });
             el.style.transformOrigin = "left center";
             try {
                 el.animate(
-                    [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }],
+                    [{ transform: "scaleX(" + from.toFixed(4) + ")" }, { transform: "scaleX(1)" }],
                     { duration: STAVE_DUR, delay: i * STAVE_STEP, easing: "cubic-bezier(0.16, 0.66, 0.24, 1)", fill: "both" }
                 );
             } catch (err) { /* ignore */ }
@@ -2529,8 +2583,13 @@
                 current.replaceWith(imported);
                 currentPath = url;
                 if (push) window.history.pushState({}, "", urlForLang(url));
+                // Az új aktív cella vonalai: a startStaveIn MÉG az
+                // aria-current beállítása előtt olvassa a jelenlegi
+                // scaleX-eket (hover közben kattintott cella vonalai már
+                // állhatnak 1-en) — a hideg kattintás 0-ról indul.
+                var nextSlug = slugFromPath(url);
+                startStaveIn(nextSlug);
                 setActive(url, true);
-                startStaveIn(slugFromPath(url));
                 applyLanguage(currentLang(), false);
                 buildAllGrids();
                 calAfterSwap(imported);
@@ -2584,6 +2643,8 @@
     (function staveIntro() {
         if (isNarrow() || prefersReducedMotion()) return;
         var s = slugFromPath(window.location.pathname);
-        if (s) startStaveIn(s);
+        // Betöltéskor az aktív cella aria-current-je már a HTML-ben van,
+        // ezért a CSS-transzform már 1-en áll: az intro explicit 0-ról indul.
+        if (s) startStaveIn(s, { fromZero: true });
     })();
 })();
