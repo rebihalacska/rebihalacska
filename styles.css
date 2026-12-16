@@ -903,7 +903,11 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
         to { transform: scaleX(1); }
     }
 
+    /* transition: none — a kulcskocka-animáció mellett különben a
+       [aria-current] szabály transitionje is elindulna ugyanarra a
+       transformra (két animáció egy tulajdonságon = fölösleges munka). */
     .m-row.is-replay .nav-staff i {
+        transition: none;
         animation: m-staff-draw var(--st-dur, 760ms) cubic-bezier(0.16, 0.66, 0.24, 1) both;
         animation-delay: calc(var(--i, 0) * 68ms);
     }
@@ -920,6 +924,7 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 
     .m-row.is-unarming .nav-staff i {
         transform-origin: right center;
+        transition: none;
         animation: m-staff-retract var(--st-dur, 760ms) cubic-bezier(0.16, 0.66, 0.24, 1) both;
         animation-delay: calc(var(--i, 0) * 68ms);
     }

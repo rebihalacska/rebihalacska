@@ -171,13 +171,24 @@
     }
 
     // Az aria-current sor stáblapjának újrajátszása nyitáskor: a .is-replay
-    // kulcskocka-animáció 0-ról indítja a vonalakat, majd levesszük, és az
-    // aria-current szabály tartja kirajzolva.
+    // kulcskocka-animáció 0-ról indítja a vonalakat; az utolsó vonal
+    // animationendjén azonnal lekerül (nem marad „finished, filling”
+    // animáció a végén), és az aria-current szabály tartja kirajzolva.
     var replayTimer = 0;
+    var replayEndHandler = null;
+
+    function clearReplayListener() {
+        if (!replayEndHandler || !menuPanel) return;
+        Array.prototype.forEach.call(menuPanel.querySelectorAll(".nav-staff i"), function (i) {
+            i.removeEventListener("animationend", replayEndHandler);
+        });
+        replayEndHandler = null;
+    }
 
     function replayActiveStaff() {
         window.clearTimeout(replayTimer);
         if (!menuPanel) return;
+        clearReplayListener();
         Array.prototype.forEach.call(menuPanel.querySelectorAll(".m-row.is-replay, .m-row.is-unarming"), function (r) {
             r.classList.remove("is-replay", "is-unarming");
         });
@@ -185,7 +196,19 @@
         if (!row || prefersReducedMotion()) return;
         void row.offsetWidth;
         row.classList.add("is-replay");
-        replayTimer = window.setTimeout(function () { row.classList.remove("is-replay"); }, 1400);
+        var last = row.querySelector(".nav-staff i:last-child");
+        replayEndHandler = function (e) {
+            if (e && e.animationName && e.animationName !== "m-staff-draw") return;
+            clearReplayListener();
+            window.clearTimeout(replayTimer);
+            row.classList.remove("is-replay");
+        };
+        if (last) last.addEventListener("animationend", replayEndHandler);
+        // Biztonsági időzítő, ha az animationend elmaradna.
+        replayTimer = window.setTimeout(function () {
+            clearReplayListener();
+            row.classList.remove("is-replay");
+        }, 1600);
     }
 
     if (menuBtn && menuPanel) {
@@ -214,13 +237,31 @@
             busyRow = null;
         }
 
-        // A sor stáblapja visszahúzódik, és a zárás végéig fennmarad.
-        function rowRetract(row, keepFor) {
+        // A sor stáblapja visszahúzódik. onEnd: az utolsó vonal
+        // animationendjén azonnal levesszük az osztályt (nem marad kész,
+        // de kitöltő animáció); különben a zárás végéig (keepFor) marad.
+        function rowRetract(row, keepFor, onEnd) {
             row.classList.remove("is-arming", "is-replay");
             row.classList.add("is-seq", "is-unarming");
-            window.setTimeout(function () {
+            var cleared = false;
+            var clear = function () {
+                if (cleared) return;
+                cleared = true;
                 row.classList.remove("is-unarming", "is-seq");
-            }, keepFor);
+            };
+            var last = row.querySelector(".nav-staff i:last-child");
+            if (onEnd && last) {
+                var onAnimEnd = function (e) {
+                    if (e && e.animationName && e.animationName !== "m-staff-retract") return;
+                    last.removeEventListener("animationend", onAnimEnd);
+                    // Ha a swap még nem vette le az aria-current-et (lassú
+                    // háló), marad a biztonsági időzítő — különben a sor
+                    // egy pillanatra újra kirajzolva állna.
+                    if (!row.hasAttribute("aria-current")) clear();
+                };
+                last.addEventListener("animationend", onAnimEnd);
+            }
+            window.setTimeout(clear, keepFor);
         }
 
         function startArm(row, url) {
@@ -234,7 +275,7 @@
             var old = menuPanel.querySelector(".m-row[aria-current]");
             if (old && old !== row) {
                 window.clearTimeout(replayTimer);
-                rowRetract(old, OUT_LEAD + SEQ_PHASE + 1050);
+                rowRetract(old, OUT_LEAD + SEQ_PHASE + 1050, true);
             }
 
             // A bejövetel (a kattintott sor kifutása) OUT_LEAD-del később indul.
