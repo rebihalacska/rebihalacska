@@ -818,6 +818,8 @@
             wdLong: ["hétfő", "kedd", "szerda", "csütörtök", "péntek", "szombat", "vasárnap"],
             months: ["január", "február", "március", "április", "május", "június",
                      "július", "augusztus", "szeptember", "október", "november", "december"],
+            monthsAbbr: ["jan.", "febr.", "márc.", "ápr.", "máj.", "jún.",
+                         "júl.", "aug.", "szept.", "okt.", "nov.", "dec."],
             past: "Korábbi",
             next: "Következő",
             pastAria: "Korábbi koncertek megjelenítése",
@@ -829,6 +831,8 @@
             wdLong: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
             months: ["January", "February", "March", "April", "May", "June",
                      "July", "August", "September", "October", "November", "December"],
+            monthsAbbr: ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                         "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
             past: "Past",
             next: "Next",
             pastAria: "Show past concerts",
@@ -985,6 +989,8 @@
                     var mon = document.createElement("span");
                     mon.className = "cal-mon";
                     mon.textContent = t.months[date.getMonth()];
+                    mon.setAttribute("data-full", t.months[date.getMonth()]);
+                    mon.setAttribute("data-abbr", t.monthsAbbr[date.getMonth()]);
                     cell.appendChild(mon);
                 }
 
@@ -1045,11 +1051,28 @@
             if (!num || !wd) continue;
             cell.classList.remove("cal-wd--low");
             var mon = cell.querySelector(".cal-mon");
-            var right = num.getBoundingClientRect().right;
-            if (mon) right = mon.getBoundingClientRect().right;
+            // 1) dinamikus hónapnév: ha a teljes név mellett nem fér el a
+            //    naprövidítés a sorban, előbb rövidített hónapra váltunk.
+            if (mon) {
+                mon.textContent = mon.getAttribute("data-full");
+                var right = mon.getBoundingClientRect().right;
+                var cr1 = cell.getBoundingClientRect();
+                var room1 = cr1.right - right;
+                var wdW1 = wd.getBoundingClientRect().width;
+                var padR1 = parseFloat(getComputedStyle(wd).paddingRight) || 0;
+                if (wdW1 + padR1 > room1 + 0.5) {
+                    var abbr = mon.getAttribute("data-abbr");
+                    if (abbr) mon.textContent = abbr;
+                }
+                right = mon.getBoundingClientRect().right;
+            } else {
+                right = num.getBoundingClientRect().right;
+            }
+            // 2) ha még a rövidített hónap mellett sem fér: a nap jelölése
+            //    a cella jobb szélére, a tulipán vonalára kerül (cal-wd--low).
             var cr = cell.getBoundingClientRect();
-            var room = cr.right - right;                    // a dátum jobb szélétől a cella jobb széléig
-            var wdW = wd.getBoundingClientRect().width;     // a jelölés természetes szélessége (padding nélkül)
+            var room = cr.right - right;
+            var wdW = wd.getBoundingClientRect().width;
             var padR = parseFloat(getComputedStyle(wd).paddingRight) || 0;
             cell.classList.toggle("cal-wd--low", wdW + padR > room + 0.5);
         }
