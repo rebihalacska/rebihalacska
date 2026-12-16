@@ -454,9 +454,17 @@ main.page-koncert {
 
 .cal-cell:hover .cal-wd { opacity: 0.55; transition: opacity 140ms ease 0ms; }
 
-.cal-cell.is-past .cal-num { opacity: 0.32; }
-.cal-cell.is-past .cal-mon { opacity: 0.32; }
-.cal-cell.is-past .cal-tulip { opacity: 0.28; }
+/* Múlt: a cella a fejléc krémjére vált (a gombok alapszíne), a tinta közel
+   teljes súllyal marad, csak a tulipán halványul. A sor-sávok a cellákból
+   mennek végig. */
+.cal-cell { background: var(--bg); }
+.cal-cell.is-past { background: var(--cream); }
+.cal-cell.is-past .cal-num { opacity: 0.55; }
+.cal-cell.is-past .cal-mon { opacity: 0.55; }
+.cal-cell.is-past .cal-tulip { opacity: 0.45; }
+/* Az első látható sor felső vonala: ahol a fejléc krémje és a múlt cellája
+   krémje találkozik, ott is legyen elválasztó; felette a gombok keresztülvágják. */
+.cal-viewport { border-top: 1px solid var(--grid-line); }
 .cal-cell.is-today .cal-num { color: var(--accent); }
 
 .cal-cell.is-month-start::before {
