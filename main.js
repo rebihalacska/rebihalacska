@@ -204,7 +204,7 @@
         var seqTimer = 0;
         var seqTimer2 = 0;
         var SEQ_PHASE = 752;
-        var OUT_LEAD = 160;
+        var OUT_LEAD = 60;
         var SEQ_TAIL = 980;   // a zárás (880 ms) után vesszük le az osztályokat
 
         function cancelBusy() {
