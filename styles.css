@@ -734,7 +734,7 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
         left: 0;
         right: 0;
         height: 100vh;
-        height: 100dvh;
+        height: 100svh;   /* kis nézetmagasság: az URL-sáv mozgása nem méretezi át a panelt */
         grid-template-rows: auto repeat(5, minmax(0, 1fr));
         padding:
             env(safe-area-inset-top, 0px)
@@ -746,6 +746,8 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
         visibility: hidden;
         opacity: 0;
         transition: opacity 340ms ease 520ms, visibility 0s linear 880ms;
+        will-change: opacity;
+        contain: layout paint;
         overscroll-behavior: contain;
         -webkit-tap-highlight-color: transparent;
     }
@@ -767,7 +769,8 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     .m-move > * { will-change: transform; }
     .m-top-in > .m-home.home-btn,
     .m-top-in > .m-lang.lang-btn { will-change: transform; }
-    .m-row .nav-staff i { will-change: transform; }
+    .m-row.is-seq .nav-staff i,
+    .m-row.is-replay .nav-staff i { will-change: transform; }
     .m-sun-rays,
     .m-sun-cross { will-change: transform, opacity; }
 
@@ -807,22 +810,20 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     .m-top-in > .m-home.home-btn,
     .m-top-in > .m-lang.lang-btn {
         transform: translateY(-101%);
-        transition: transform 560ms cubic-bezier(0.5, 0, 0.3, 1),
-                    background-color 200ms ease, color 200ms ease;
-        transition-delay: 40ms, 0s, 0s;
+        transition: transform 560ms cubic-bezier(0.5, 0, 0.3, 1);
+        transition-delay: 40ms;
     }
 
-    .m-top-in > .m-lang.lang-btn { transition-delay: 95ms, 0s, 0s; }
+    .m-top-in > .m-lang.lang-btn { transition-delay: 95ms; }
 
     .site-header[data-menu="open"] .m-top-in > .m-home.home-btn,
     .site-header[data-menu="open"] .m-top-in > .m-lang.lang-btn {
         transform: translateY(0);
-        transition: transform 640ms cubic-bezier(0.16, 0.84, 0.28, 1),
-                    background-color 200ms ease, color 200ms ease;
-        transition-delay: 60ms, 0s, 0s;
+        transition: transform 640ms cubic-bezier(0.16, 0.84, 0.28, 1);
+        transition-delay: 60ms;
     }
 
-    .site-header[data-menu="open"] .m-top-in > .m-lang.lang-btn { transition-delay: 135ms, 0s, 0s; }
+    .site-header[data-menu="open"] .m-top-in > .m-lang.lang-btn { transition-delay: 135ms; }
 
     /* A felső két gomb a saját maga mozog: nincs alattuk hajszálvonal. */
     .m-home.home-btn {
@@ -862,7 +863,7 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     .m-lang.lang-btn:focus-visible { outline: 2px solid var(--bg); outline-offset: -5px; }
 
     .m-row.nav-cell {
-        --m-fs: min(clamp(1.4rem, 10.5cqw, 3.6rem), 6.2vh);
+        --m-fs: min(clamp(1.4rem, 10.5cqw, 3.6rem), 6.2svh);
         height: 100%;
         border-left: 0;
         -webkit-tap-highlight-color: transparent;
@@ -976,7 +977,7 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
         .m-top-in { height: 48px; margin-right: 48px; }
         .m-home .home-icon { width: 24px; }
         .m-lang.lang-btn { font-size: 0.95rem; }
-        .m-row.nav-cell { --m-fs: min(clamp(1.2rem, 9cqw, 2.6rem), 5vh); }
+        .m-row.nav-cell { --m-fs: min(clamp(1.2rem, 9cqw, 2.6rem), 5svh); }
         .m-row .nav-staff { height: 16px; top: calc(50% + var(--m-fs) / 2 + 5px); }
     }
 

@@ -47,7 +47,8 @@
 
         document.querySelectorAll("[data-en]").forEach(function (el) {
             if (el.dataset.hu === undefined) el.dataset.hu = el.textContent;
-            el.textContent = lang === "en" ? (el.dataset.en || el.dataset.hu) : el.dataset.hu;
+            var next = lang === "en" ? (el.dataset.en || el.dataset.hu) : el.dataset.hu;
+            if (el.textContent !== next) el.textContent = next;
         });
 
         document.querySelectorAll("[data-en-aria-label]").forEach(function (el) {
@@ -122,6 +123,7 @@
     var menuPanel = header ? header.querySelector(".m-menu") : null;
     var mLangBtn = header ? header.querySelector(".m-lang") : null;
     var menuOpen = false;
+    var unlockTimer = 0;
 
     function syncMenuLabel() {
         if (!menuBtn) return;
@@ -133,10 +135,12 @@
         );
         if (mLangBtn) {
             var target = en ? "hu" : "en";
-            mLangBtn.setAttribute("data-lang", target);
-            mLangBtn.setAttribute("aria-pressed", "false");
-            mLangBtn.textContent = target.toUpperCase();
-            mLangBtn.setAttribute("aria-label", en ? "Switch to Hungarian" : "Váltás angolra");
+            var label = target.toUpperCase();
+            var aria = en ? "Switch to Hungarian" : "Váltás angolra";
+            if (mLangBtn.getAttribute("data-lang") !== target) mLangBtn.setAttribute("data-lang", target);
+            if (mLangBtn.getAttribute("aria-pressed") !== "false") mLangBtn.setAttribute("aria-pressed", "false");
+            if (mLangBtn.textContent !== label) mLangBtn.textContent = label;
+            if (mLangBtn.getAttribute("aria-label") !== aria) mLangBtn.setAttribute("aria-label", aria);
         }
     }
 
@@ -159,7 +163,24 @@
         menuBtn.setAttribute("aria-expanded", menuOpen ? "true" : "false");
         if (menuOpen) menuPanel.removeAttribute("inert");
         else menuPanel.setAttribute("inert", "");
-        document.documentElement.classList.toggle("m-menu-open", menuOpen);
+        // A görgetést a záró animáció végéig (880 ms) lezárva tartjuk:
+        // korábban a feloldás a zárás közben a háttérlap újrarajzolását
+        // okozhatta. Újranyitáskor a várakozó feloldást töröljük.
+        if (menuOpen) {
+            if (unlockTimer) { window.clearTimeout(unlockTimer); unlockTimer = 0; }
+            document.documentElement.classList.add("m-menu-open");
+        } else {
+            if (unlockTimer) window.clearTimeout(unlockTimer);
+            if (prefersReducedMotion()) {
+                document.documentElement.classList.remove("m-menu-open");
+                unlockTimer = 0;
+            } else {
+                unlockTimer = window.setTimeout(function () {
+                    unlockTimer = 0;
+                    document.documentElement.classList.remove("m-menu-open");
+                }, 900);
+            }
+        }
         syncMenuLabel();
         // Nyitáskor az aktuális oldal stáblapja balról jobbra, fentről lefelé
         // fut ki (ha van ilyen sor: aloldalon állunk); a főoldalon nincs.
@@ -269,23 +290,30 @@
             };
             if (midFlight) {
                 clearReplayListener();
-                var anims = [];
-                Array.prototype.forEach.call(row.querySelectorAll(".nav-staff i"), function (el, i) {
+                var lines = row.querySelectorAll(".nav-staff i");
+                var starts = [];   // előbb mind az öt olvasás, csak utána írás
+                Array.prototype.forEach.call(lines, function (el) {
                     var cur = getComputedStyle(el).transform;
                     var a = 1;
                     if (cur && cur !== "none") {
                         try { a = new DOMMatrixReadOnly(cur).a; } catch (err) { a = 1; }
                     }
+                    starts.push(a.toFixed(4));
+                });
+                var anims = [];
+                Array.prototype.forEach.call(lines, function (el, i) {
                     try {
                         anims.push(el.animate(
-                            [{ transform: "scaleX(" + a.toFixed(4) + ")" }, { transform: "scaleX(0)" }],
+                            [{ transform: "scaleX(" + starts[i] + ")" }, { transform: "scaleX(0)" }],
                             { duration: 560, delay: i * 68, easing: "cubic-bezier(0.16, 0.66, 0.24, 1)", fill: "both" }
                         ));
                     } catch (err) { /* ignore */ }
                 });
                 row.classList.add("is-seq", "is-unwind");   // transition: none
                 row.classList.remove("is-arming", "is-replay", "is-out");
-                window.setTimeout(function () {
+                if (row._clearTimer) window.clearTimeout(row._clearTimer);
+                row._clearTimer = window.setTimeout(function () {
+                    row._clearTimer = 0;
                     Array.prototype.forEach.call(anims, function (a) { try { a.cancel(); } catch (err) {} });
                     clear();
                 }, keepFor);
@@ -340,7 +368,9 @@
                     // érne; a menü is most záródni kezd
                     row.classList.add("is-out");
                     setMenu(false);
-                    window.setTimeout(function () {
+                    if (row._clearTimer) window.clearTimeout(row._clearTimer);
+                    row._clearTimer = window.setTimeout(function () {
+                        row._clearTimer = 0;
                         row.classList.remove("is-arming", "is-out", "is-seq");
                     }, SEQ_TAIL);
                 }, HANDOVER);
@@ -1064,7 +1094,11 @@
                 if (!imported.hasAttribute("tabindex")) imported.setAttribute("tabindex", "-1");
                 try { imported.focus({ preventScroll: true }); } catch (err) { imported.focus(); }
 
-                if (!reduceMotion) {
+                // A belépő-újrarajzolást kényszerítő reflow csak a látható
+                // (desktop) main-nél kell; keskeny nézetben a main
+                // display:none, így fölösleges layout-flush lenne épp a
+                // záró animáció közben.
+                if (!reduceMotion && !window.matchMedia("(max-width: 960px)").matches) {
                     imported.classList.add("is-entering");
                     void imported.offsetWidth;
                     imported.classList.remove("is-entering");
