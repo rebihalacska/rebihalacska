@@ -37,7 +37,11 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; }
+/* A scrollbar elrejtve (nem szélesség-gutterrel): így minden oldal
+   (naptár és aloldal) ugyanolyan teljes szélességű, nincs 15px-es ugrás
+   oldalváltáskor. A görgetés természetes marad. */
+html { -webkit-text-size-adjust: 100%; scrollbar-width: none; }
+html::-webkit-scrollbar { display: none; width: 0; height: 0; }
 
 body {
     margin: 0;
@@ -191,17 +195,40 @@ html.no-stave-anim .nav-staff i { transition: none !important; }
 .nav-staff i:nth-child(4) { --i: 3; }
 .nav-staff i:nth-child(5) { --i: 4; }
 
-/* ── Nyelvváltó: vízszintesen kettéosztva (HU fent, EN lent).
-   A sötét tinta tömb a kijelölt fél mögött áll; EN választásakor
-   lecsúszik a lenti félre. A kijelölt felirat vanília a sötéten. */
+/* ── Nyelvváltó: egyetlen gomb, amely a fejléc teljes hetedik celláját
+   kitölti. A kattintás bárhol a cellában átváltja a nyelvet; a sötét tinta
+   tömb a kijelölt fél mögött áll (HU fent, EN lent), és nyelvenként
+   lecsúszik a másik félre. A kijelölt felirat vanília a sötéten. */
 .lang {
     position: relative;
-    display: grid;
-    grid-template-rows: 1fr 1fr;
+    display: block;
     width: 100%;
     height: 100%;
     border-left: 1px solid var(--rule);
 }
+
+.lang-toggle {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-rows: 1fr 1fr;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-family: var(--font-text);
+    font-weight: 700;
+    font-size: clamp(0.875rem, 1.05vw, 1rem);
+    letter-spacing: 0.18em;
+    line-height: 1;
+    color: var(--ink);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.lang-toggle:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 
 .lang-thumb {
     position: absolute;
@@ -216,27 +243,24 @@ html.no-stave-anim .nav-staff i { transition: none !important; }
 
 .site-header[data-lang="en"] .lang-thumb { transform: translateY(100%); }
 
-.lang-btn {
+.lang-opt {
     position: relative;
     z-index: 1;
     display: flex;
     align-items: center;
     justify-content: center;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    background: none;
-    font-family: var(--font-text);
-    font-weight: 400;
-    font-size: clamp(0.875rem, 1.05vw, 1rem);
-    letter-spacing: 0.18em;
-    line-height: 1;
     color: var(--ink);
-    cursor: pointer;
     transition: color 420ms cubic-bezier(0.65, 0, 0.25, 1);
 }
 
-.lang-btn[aria-pressed="true"] { color: var(--bg); }
+.site-header[data-lang="hu"] .lang-opt[data-lang="hu"],
+.site-header[data-lang="en"] .lang-opt[data-lang="en"] { color: var(--bg); }
+
+/* Betöltéskor (első beállítás) a nyelvváltó nem animál: ugyanúgy jelenik meg,
+   mint a többi felirat. A main.js az első applyLanguage előtt teszi fel az
+   osztályt, majd egy reflow után leveszi. */
+html.no-lang-anim .lang-thumb,
+html.no-lang-anim .lang-opt { transition: none !important; }
 
 .page {
     position: relative;
@@ -426,6 +450,9 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 
 .cal { position: absolute; inset: 0; }
 
+/* A keskeny nézetű közelgő-koncert lista csak ≤960px-en látszik. */
+.k-up { display: none; }
+
 .cal-viewport {
     position: relative;
     width: 100%;
@@ -577,7 +604,9 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 
 .cal-cell.is-today .cal-mon { color: var(--accent); opacity: 0.8; }
 
-.cal-cell.is-month-start::before { background: var(--ink); }
+/* A koncertnapok száma félkövér; a többi (jövőbeli) nap súlya marad 400,
+   csak a halványítás különbözteti meg (a 0.5-ös opacity a 3:1 floor). */
+.cal-cell.is-concert .cal-num { font-weight: 700; }
 
 .cal-tulip {
     display: block;
@@ -590,7 +619,9 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 .cal-event {
     position: absolute;
     left: 50%;
-    top: calc(var(--row-h) * 0.43);
+    /* A tulipán doboza 0.44·row-h (kicsit kisebb, mint korábban), a középpont
+       marad 0.68·row-h (0.46 + 0.22) — a virág ugyanott ül, mint eddig. */
+    top: calc(var(--row-h) * 0.46);
     display: flex;
     align-items: center;
     gap: calc(var(--row-h) * 0.09);
@@ -617,8 +648,8 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 
 .cal-tulip-btn {
     position: relative;
-    width: calc(var(--row-h) * 0.5);
-    height: calc(var(--row-h) * 0.5);
+    width: calc(var(--row-h) * 0.44);
+    height: calc(var(--row-h) * 0.44);
     margin: 0;
     padding: 0;
     border: 0;
@@ -708,7 +739,6 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
    a vonalat (a gomb alján KÍVÜL, [rowTop, rowTop+1]) — ezért a Fel
    gombnak nincs ::after-ja (különben 1px-cel feljebb, dupla vonal lenne). */
 .cal-btn--sq::after { display: none; }
-.cal-btn--down.cal-btn--sq::after { display: block; bottom: 0; }
 /* A bal oldali rács-vonal a gomb bal szélén: a gomb 1px-cel jobbra
    kezdődik (margin-left), így a vonal a cella ::after-jából látszik —
    a gomb nem nyeli el. (col > 1; az 1. oszlopban nincs bal vonal.) */
@@ -799,10 +829,12 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 .home-btn.is-split {
     background: var(--band);
     color: var(--ink);
-    /* a Ház-cella magassága: padding-bottom = H − magasság; a morph közben
-       a JS írja a --home-pb-t, alapból a végállapot (H/2) */
+    /* a Ház ikon a LÁTHATÓ krémsáv közepén ül: a fekete mező a fejléc
+       harmada (alul 72..108), a krémsáv 0..72 → padding-bottom = H/3,
+       így a flex-közép (H − H/3)/2 = 36. A morph közben a JS írja a
+       --home-pb-t, alapból a végállapot (H/3). */
     padding-top: 0;
-    padding-bottom: var(--home-pb, calc(var(--header-h) / 2));
+    padding-bottom: var(--home-pb, calc(var(--header-h) / 3));
 }
 .home-btn.is-split:hover,
 .home-btn.is-split:focus-visible {
@@ -890,7 +922,8 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
        rács (4 oszlop), a cellák a lap szélességéhez mérve 1:1-ben (A1…D…).
        A koncert-naptár kivétel: az marad asztali nézetre a ≤960-on. ──── */
     main.page { display: block; position: relative; min-height: 100vh; min-height: 100svh; }
-    main.page.page-koncert { display: none !important; }
+    main.page.page-koncert { display: block !important; height: auto; min-height: 100svh; overflow: visible; }
+    main.page.page-koncert > .cal { display: none; }
 
     .m-page-grid { display: grid; }
 
@@ -1210,7 +1243,8 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
        dim sávban ül. (Az egyedi cellák méretét a JS állítja be
        --m-cell-h-ra, hogy a lap alja pont kitöltve legyen.) */
     main.page { display: block; position: relative; min-height: 100vh; min-height: 100svh; margin: 0; }
-    main.page.page-koncert { display: none !important; }
+    main.page.page-koncert { display: block !important; height: auto; min-height: 100svh; overflow: visible; }
+    main.page.page-koncert > .cal { display: none; }
 
     .m-page { display: block; width: 100%; }
 
@@ -1324,6 +1358,123 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
         color: rgba(34, 29, 21, 0.09);
         font-style: normal;
     }
+
+    /* ── Koncertek (keskeny): közelgő koncertek listája ──────────────────
+       Csak a mai/naptól jövőbeli koncertek, kronologikusan; minden sor egy
+       koncert (dátum | cím | hét napja), a sor alatt nyílik a panel (kép
+       4 colt × 2 sor = 8:5, majd idő/helyszín/program/leírás). Egyszerre
+       egy nyitott sor, betöltéskor minden zárva. ───────────────────────── */
+    .k-up {
+        display: block;
+        width: 100%;
+        padding-top: calc(env(safe-area-inset-top, 0px) + 58px);
+    }
+    .k-list { list-style: none; margin: 0; padding: 0; }
+    .k-item { border-top: 1px solid var(--grid-line); }
+    .k-item:last-child { border-bottom: 1px solid var(--grid-line); }
+    .k-row {
+        display: grid;
+        grid-template-columns: minmax(0, var(--k-date-w, 6.6rem)) minmax(0, 1fr) auto;
+        column-gap: 12px;
+        align-items: start;
+        width: 100%;
+        min-height: 64px;
+        margin: 0;
+        padding: 17px 18px 15px;
+        border: 0;
+        background: none;
+        color: var(--ink);
+        font-family: var(--font-text);
+        font-weight: 400;
+        text-align: left;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+    }
+    .k-row:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; }
+    .k-date { display: flex; align-items: baseline; gap: 0.34em; white-space: nowrap; }
+    .k-day {
+        font-weight: 700;
+        font-size: 1.3rem;
+        line-height: 1;
+        font-variant-numeric: lining-nums tabular-nums;
+    }
+    .k-mon {
+        font-style: italic;
+        font-weight: 700;
+        font-size: 0.78rem;
+        line-height: 1.1;
+        color: var(--ink-2);
+    }
+    .k-title {
+        font-weight: 400;
+        font-size: 1.02rem;
+        line-height: 1.3;
+        color: var(--ink);
+        overflow-wrap: anywhere;
+        padding-top: 0.06rem;
+    }
+    .k-wd {
+        font-weight: 400;
+        font-size: 0.68rem;
+        letter-spacing: 0.12em;
+        line-height: 1;
+        color: var(--ink-2);
+        padding-top: 0.42rem;
+        white-space: nowrap;
+    }
+    .k-panel {
+        display: grid;
+        grid-template-rows: 0fr;
+        transition: grid-template-rows 280ms cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+    .k-item.is-open .k-panel { grid-template-rows: 1fr; }
+    .k-panel-in { overflow: hidden; min-height: 0; }
+    .k-photo {
+        margin: 0;
+        width: 100%;
+        aspect-ratio: 8 / 5;
+        overflow: hidden;
+        background: var(--cream);
+    }
+    .k-photo img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: var(--k-focus, 50% 20%);
+    }
+    .k-body { display: grid; gap: 10px; padding: 16px 18px 24px; }
+    .k-panel-title { margin: 0; font-weight: 700; font-size: 1.26rem; line-height: 1.2; }
+    .k-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem 0.9rem;
+        font-weight: 700;
+        font-size: 0.86rem;
+        line-height: 1.35;
+    }
+    .k-prog {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 4px;
+        font-size: 0.9rem;
+        line-height: 1.4;
+    }
+    .k-text { margin: 0; font-size: 0.92rem; line-height: 1.5; }
+    .k-link {
+        justify-self: start;
+        font-weight: 700;
+        font-size: 0.9rem;
+        color: var(--ink);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+    .k-link:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    .k-empty { margin: 0; padding: 26px 18px; font-size: 1rem; line-height: 1.45; }
+    .k-empty a { font-weight: 700; text-underline-offset: 3px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1342,6 +1493,7 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     .cal-btn-half,
     .cal-btn--half,
     .cal-wd,
+    .k-panel,
     .home-btn.is-split .home-icon,
     .page { transition: none; }
     .nav-cell:hover .nav-staff i,

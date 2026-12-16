@@ -54,10 +54,12 @@
         </a>
     </nav>
 
-    <div class="lang" role="group" aria-label="Nyelv">
-        <span class="lang-thumb" aria-hidden="true"></span>
-        <button type="button" class="lang-btn" data-lang="hu" aria-pressed="true">HU</button>
-        <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
+    <div class="lang">
+        <button type="button" class="lang-btn lang-toggle" aria-label="Váltás angolra" data-en-aria-label="Switch to Hungarian">
+            <span class="lang-thumb" aria-hidden="true"></span>
+            <span class="lang-opt" data-lang="hu" aria-hidden="true">HU</span>
+            <span class="lang-opt" data-lang="en" aria-hidden="true">EN</span>
+        </button>
     </div>
 
     <!-- Mobil menü (≤960px): a nap gomb jobb fent nyit és zár; a lap a
@@ -131,9 +133,8 @@
 </header>
 
 <main class="page subpage" tabindex="-1">
-    <!-- Keskeny nézet (≤960px): teljes szélességű kép + 4 oszlopos rács. -->
+    <!-- Keskeny nézet (≤960px): a 4 oszlopos rács (kép nélkül — az csak a főoldalé). -->
     <div class="m-page">
-        <figure class="m-page-photo"><img src="/assets/photos/0328.jpg" alt="" data-en-alt="" width="1024" height="1536" aria-hidden="true"></figure>
         <div class="m-page-grid">
             <div class="m-cell m-title"><h2 class="m-page-name" data-en="Biography">Életrajz</h2></div>
             <span class="m-cell"><span class="m-cell-label" aria-hidden="true">A1</span></span>

@@ -17,6 +17,11 @@
     var langButtons = header
         ? Array.prototype.slice.call(header.querySelectorAll(".lang-btn"))
         : [];
+    // Betöltéskor a nyelvváltó (HU/EN tömb, felirat-szín) NE animáljon:
+    // az első applyLanguage előtt letiltjuk a transitiont, majd egy reflow
+    // után levesszük — így az első beállítás ugyanúgy jelenik meg, mint a
+    // többi szöveg.
+    document.documentElement.classList.add("no-lang-anim");
 
     function readLang() {
         var params = new URLSearchParams(window.location.search);
@@ -40,11 +45,6 @@
         root.setAttribute("lang", lang);
         root.setAttribute("data-lang", lang);
         if (header) header.setAttribute("data-lang", lang);
-
-        langButtons.forEach(function (btn) {
-            var selected = btn.getAttribute("data-lang") === lang;
-            btn.setAttribute("aria-pressed", selected ? "true" : "false");
-        });
 
         document.querySelectorAll("[data-en]").forEach(function (el) {
             if (el.__lm) return;   // a morph épp animálja: a szöveget ő cseréli
@@ -250,11 +250,17 @@
     langButtons.forEach(function (btn) {
         btn.addEventListener("click", function () {
             var lang = btn.getAttribute("data-lang");
-            if (lang === "hu" || lang === "en") switchLanguage(lang);
+            if (lang !== "hu" && lang !== "en") {
+                // a desktop egygombos váltó: mindig a másik nyelvre
+                lang = currentLang() === "en" ? "hu" : "en";
+            }
+            switchLanguage(lang);
         });
     });
 
     applyLanguage(readLang(), false);
+    void document.documentElement.offsetWidth;
+    document.documentElement.classList.remove("no-lang-anim");
 
     // ── Mobil menü (≤960px) ──────────────────────────────────────────────
     // A nap gomb jobb fent nyit és zár; a lap a <header>-ben ül, így
@@ -857,7 +863,10 @@
             next: "Következő",
             pastAria: "Korábbi koncertek megjelenítése",
             nextAria: "Következő koncertek megjelenítése",
-            concert: "koncert"
+            concert: "koncert",
+            upcomingEmpty: "Hamarosan új koncertek.",
+            contact: "Kapcsolat",
+            tickets: "Jegyek"
         },
         en: {
             wdShort: ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"],
@@ -870,7 +879,10 @@
             next: "Next",
             pastAria: "Show past concerts",
             nextAria: "Show next concerts",
-            concert: "concert"
+            concert: "concert",
+            upcomingEmpty: "New concerts coming soon.",
+            contact: "Contact",
+            tickets: "Tickets"
         }
     };
 
@@ -885,20 +897,41 @@
         controlsEl: null,
         fadeEl: null,
         wheelBusy: false,
+        wheelGesture: false,
         shift: 0,
         N: 0,
         rowH: 0,
         startMonday: null,
         concertKeys: null,   // null = nincs betöltött adat
+        concerts: null,      // [{date: Date, key, item}] rendezve (mobil lista)
+        upOpen: null,        // a mobil listában nyitva lévő sor kulcsa (vagy null)
         loading: false,
         loaded: false,
         head: false,         // éppen a fejléc-cellában ül-e a fel-gomb (split)
         splitP: 0,           // a split-morph időbeli állapota: 0 = nincs split, 1 = kész
-        splitRaf: 0          // futó split-morph rAF (0 = nincs)
+        splitRaf: 0,         // futó split-morph rAF (0 = nincs)
+        arrowRaf: 0,         // a split-ből kilépő nyíl saját csúszása (rAF)
+        arrowEl: null        // az éppen animált nyíl-fél
     };
 
     function calLang() {
         return document.documentElement.getAttribute("data-lang") === "en" ? "en" : "hu";
+    }
+
+    function isNarrow() {
+        return !!(window.matchMedia && window.matchMedia("(max-width: 960px)").matches);
+    }
+
+    // "19:30" → angolul "7:30 pm" (12 órás, am/pm); magyarul marad 24 órás.
+    function displayTime(raw, lang) {
+        if (lang !== "en") return raw;
+        var m = /^(\d{1,2}):(\d{2})$/.exec(String(raw).trim());
+        if (!m) return raw;
+        var h = Number(m[1]);
+        var suffix = h >= 12 ? "pm" : "am";
+        var h12 = h % 12;
+        if (h12 === 0) h12 = 12;
+        return h12 + ":" + m[2] + " " + suffix;
     }
 
     function pad2(n) { return (n < 10 ? "0" : "") + n; }
@@ -955,14 +988,21 @@
             .then(function (data) {
                 var list = data && Array.isArray(data.concerts) ? data.concerts : [];
                 var keys = {};
+                var arr = [];
                 list.forEach(function (item) {
                     var d = item && parseISO(item.date);
-                    if (d) keys[dkey(d)] = item;
+                    if (d) {
+                        keys[dkey(d)] = item;
+                        arr.push({ date: d, key: String(dkey(d)), item: item });
+                    }
                 });
+                arr.sort(function (a, b) { return a.date - b.date; });
                 cal.concertKeys = keys;
+                cal.concerts = arr;
             })
             .catch(function () {
                 cal.concertKeys = {};
+                cal.concerts = [];
             })
             .then(function () {
                 cal.loading = false;
@@ -976,6 +1016,8 @@
     }
 
     function calMeasure(main) {
+        // Keskeny nézet: nem a naptár él, hanem a közelgő-lista.
+        if (isNarrow()) return null;
         var colW = main.clientWidth / 7;
         // ≤960px: main display:none (keskeny képernyős jegyzet) → nincs mérhető
         // szélesség; ilyenkor nem építeni (0-val osztva N = Infinity lenne).
@@ -1058,7 +1100,7 @@
                     if (cTime) {
                         var timeEl = document.createElement("span");
                         timeEl.className = "cal-time";
-                        timeEl.textContent = cTime;
+                        timeEl.textContent = displayTime(cTime, lang);
                         calEvent.appendChild(timeEl);
                     }
                     var tulipBtn = document.createElement("button");
@@ -1069,7 +1111,7 @@
                     tulipBtn.setAttribute("aria-label",
                         (lang === "en" ? "Concert" : "Koncert") +
                         (cTitle ? ": " + cTitle : "") +
-                        (cTime ? ", " + cTime : "") + " — " + label);
+                        (cTime ? ", " + displayTime(cTime, lang) : "") + " — " + label);
                     var tulip = document.createElementNS(SVG_NS, "svg");
                     tulip.setAttribute("class", "cal-tulip");
                     tulip.setAttribute("viewBox", "0 0 100 100");
@@ -1323,6 +1365,9 @@
         var splitChange = wasHead !== inHeader;
         if (headBtn) headBtn.classList.toggle("is-split", inHeader);
 
+        var exiting = !!(splitChange && !inHeader && canAnim && up);
+        if (!exiting) stopArrowAnim();
+
         if (up && upPlace) {
             if (splitChange && inHeader && canAnim && headBtn) {
                 // BE: a gombot nem FLIP-eljük — a fekete mező a négyzet nyíl-
@@ -1332,11 +1377,13 @@
                 runSplitAnim(up, headBtn, cal.splitP, 1);
             } else if (splitChange && !inHeader && canAnim) {
                 // KI: a gomb vissza-FLIP-el a rácsba, a Ház-cella a teljes
-                // magasságára nyílik vissza (a --home-pb 0-ig).
+                // magasságára nyílik vissza (a --home-pb 0-ig), és a nyíl-fél
+                // saját maga is a fejléc mezőjéből a négyzetbe csúszik.
                 headBtn.classList.remove("is-split");
                 var H0 = calHeaderH();
                 headBtn.style.setProperty("--home-pb", splitState(cal.splitP, H0).pb + "px");
                 moveCalButton(up, "up", upPlace, true);
+                animateArrowExit(up);
                 runSplitAnim(null, headBtn, cal.splitP, 0);
             } else {
                 moveCalButton(up, "up", upPlace, canAnim);
@@ -1463,18 +1510,16 @@
     //      a mező 54..90, alatta 18px band a fejléc aljáig).
     //   VÉGÁLLAPOT (v=1): Ház 0..H/2 (0..54), mező H/2..H/2+H/3 (54..90).
     function splitState(v, H) {
-        if (v < SPLIT_HA) {
-            var a = v / SPLIT_HA;
-            return { inkTop: 2 * H - H * a, inkH: H, pb: 0 };
-        }
-        var b = (v - SPLIT_HA) / (1 - SPLIT_HA);
-        var pb = (H / 2) * b;                // 0 → H/2 (a Ház alja = H − pb)
-        var inkH = H - (2 * H / 3) * b;      // H → H/3
-        // A mező a fejléc ALJÁHOZ van horgonyozva: a teteje = H − inkH
-        // (= 72 a végén). A Ház alja = H − pb (= 54 a végén). A kettő közt
-        // tehát H/6 (18px) a fejléc band színe — a mező a fejléc alján ér
-        // véget (108), nem lóg ki.
-        return { inkTop: H - inkH, inkH: inkH, pb: pb };
+        if (v < 0) v = 0;
+        if (v > 1) v = 1;
+        // Egyetlen folytonos ív, nincs törés: a fekete mező a rács-beli
+        // négyzet nyíl-feléből indul (2H..3H = a régi nyíl-fél helye) és a
+        // fejléc aljára záródik (2H/3..H); a Ház krémsávja H → 2H/3
+        // záródik, így az ikon a LÁTHATÓ krémsáv közepén (H/3 = 36) áll be.
+        var inkTop = 2 * H - (4 * H / 3) * v;
+        var inkH = H - (2 * H / 3) * v;
+        var pb = (H / 3) * v;
+        return { inkTop: inkTop, inkH: inkH, pb: pb };
     }
 
     function applySplitState(up, headBtn, st) {
@@ -1498,6 +1543,55 @@
             cancelAnimationFrame(cal.splitRaf);
             cal.splitRaf = 0;
         }
+    }
+
+    // A split-ből kilépő nyíl saját csúszása: a gomb doboza FLIP-el a
+    // fejlécből a rácsba, a nyíl-fél pedig a fejléc fekete mezőjéből
+    // (relatív 2H/3..H) a négyzet nyíl-felébe (relatív H..2H) nő/csúszik —
+    // ugyanazzal a 420ms-es ívvel, mint a doboz és a sorok.
+    function stopArrowAnim() {
+        if (cal.arrowRaf) {
+            cancelAnimationFrame(cal.arrowRaf);
+            cal.arrowRaf = 0;
+        }
+        if (cal.arrowEl) {
+            cal.arrowEl.style.top = "";
+            cal.arrowEl.style.height = "";
+            cal.arrowEl.style.bottom = "";
+            cal.arrowEl = null;
+        }
+    }
+
+    function animateArrowExit(btn) {
+        var arrow = btn.querySelector(".cal-btn-arrow");
+        if (!arrow) return;
+        var H = calHeaderH();
+        if (prefersReducedMotion()) return;
+        stopArrowAnim();
+        cal.arrowEl = arrow;
+        // kezdőállapot: a split-mező relatív helye a négyzetben
+        arrow.style.top = (2 * H / 3) + "px";
+        arrow.style.height = (H / 3) + "px";
+        arrow.style.bottom = "auto";
+        var dur = SHIFT_DUR;
+        var t0 = 0;
+        function step(now) {
+            if (!t0) t0 = now;
+            var q = Math.min(1, (now - t0) / dur);
+            var e = splitBezier(q, SHIFT_EASE[0], SHIFT_EASE[1], SHIFT_EASE[2], SHIFT_EASE[3]);
+            arrow.style.top = ((2 * H / 3) + (H - 2 * H / 3) * e) + "px";
+            arrow.style.height = ((H / 3) + (H - H / 3) * e) + "px";
+            if (q < 1) {
+                cal.arrowRaf = requestAnimationFrame(step);
+            } else {
+                cal.arrowRaf = 0;
+                cal.arrowEl = null;
+                arrow.style.top = "";
+                arrow.style.height = "";
+                arrow.style.bottom = "";
+            }
+        }
+        cal.arrowRaf = requestAnimationFrame(step);
     }
 
     // fromS → target (0 vagy 1): a sor-shift görbéjével (SHIFT_EASE), a sor-shift
@@ -1530,6 +1624,7 @@
                 cal.splitRaf = requestAnimationFrame(step);
             } else {
                 cal.splitRaf = 0;
+                cal.splitP = target;           // a következő morph innen indul
                 clearSplitVars(up, headBtn);   // a CSS alapérték = a végállapot
             }
         }
@@ -1539,6 +1634,7 @@
     // A morph animáció nélkül áll be a végállapotba (rebuild / nyelvváltás).
     function resetSplitMorph() {
         stopSplitAnim();
+        stopArrowAnim();
         var headBtn = document.querySelector(".site-header .home-btn");
         var up = cal.controlsEl ? cal.controlsEl.querySelector(".cal-btn--up") : null;
         clearSplitVars(up, headBtn);
@@ -1563,9 +1659,267 @@
         }, true);
     })();
 
+    // ── Keskeny nézet (/koncertek/): közelgő koncertek listája ──────────
+    var K_MONTH_PROBE = null;
+
+    function upcomingMonthLabel(d, lang, narrowMon, todayYear) {
+        var t = I18N[lang];
+        var m = d.getMonth();
+        var label = narrowMon ? t.monthsAbbr[m] : t.months[m];
+        if (d.getFullYear() !== todayYear) {
+            label = lang === "en" ? (label + " " + d.getFullYear())
+                                  : (d.getFullYear() + ". " + t.monthsAbbr[m]);
+        }
+        return label;
+    }
+
+    function setOpenUpcoming(li, open, doScroll) {
+        if (!li) return;
+        var btn = li.querySelector(".k-row");
+        var panel = li.querySelector(".k-panel");
+        li.classList.toggle("is-open", open);
+        if (btn) btn.setAttribute("aria-expanded", open ? "true" : "false");
+        if (panel) {
+            if (open) {
+                panel.removeAttribute("inert");
+                panel.setAttribute("aria-hidden", "false");
+            } else {
+                panel.setAttribute("inert", "");
+                panel.setAttribute("aria-hidden", "true");
+            }
+        }
+        var key = li.getAttribute("data-key");
+        if (open) cal.upOpen = key;
+        else if (cal.upOpen === key) cal.upOpen = null;
+        if (open && doScroll && !prefersReducedMotion()) {
+            requestAnimationFrame(function () {
+                var r = li.getBoundingClientRect();
+                var offset = 68; // a fix nap-gomb sávja
+                if (r.top < offset || r.top > window.innerHeight * 0.5) {
+                    var y = Math.max(0, (window.pageYOffset || 0) + r.top - offset);
+                    try { window.scrollTo({ top: y, behavior: "smooth" }); }
+                    catch (err) { window.scrollTo(0, y); }
+                }
+            });
+        }
+    }
+
+    function buildUpcomingList() {
+        if (!cal.main || !cal.main.isConnected) return;
+        var host = cal.main.querySelector(".k-up");
+        if (!host) return;
+        host.innerHTML = "";
+        if (!cal.loaded) return;   // amíg a JSON töltődik, nem villantunk üres állapotot
+        var lang = calLang();
+        var t = I18N[lang];
+        var today = calToday();
+        var todayYear = today.getFullYear();
+        var items = (cal.concerts || []).filter(function (rec) { return isUpcomingDay(rec.date); });
+
+        if (!items.length) {
+            var empty = document.createElement("p");
+            empty.className = "k-empty";
+            empty.appendChild(document.createTextNode(t.upcomingEmpty + " "));
+            var emptyLink = document.createElement("a");
+            emptyLink.href = "/elerhetoseg/";
+            emptyLink.textContent = t.contact;
+            empty.appendChild(emptyLink);
+            host.appendChild(empty);
+            return;
+        }
+
+        // A dátum-oszlop a leghosszabb hónapnévhez (szeptember) van
+        // méretezve, hogy a címek minden sorban ugyanazon az x-en kezdődjenek.
+        var narrowMon = host.clientWidth > 0 && host.clientWidth < 360;
+        var probe = document.createElement("span");
+        probe.style.position = "absolute";
+        probe.style.visibility = "hidden";
+        probe.style.whiteSpace = "nowrap";
+        probe.style.pointerEvents = "none";
+        probe.className = "k-mon";
+        probe.textContent = narrowMon ? t.monthsAbbr[8] : t.months[8];
+        host.appendChild(probe);
+        var monW = probe.getBoundingClientRect().width;
+        probe.className = "k-day";
+        probe.textContent = "30";
+        var dayW = probe.getBoundingClientRect().width;
+        probe.remove();
+        host.style.setProperty("--k-date-w", Math.ceil(dayW + 8 + monW) + "px");
+
+        var ul = document.createElement("ul");
+        ul.className = "k-list";
+        var lastMonth = -1;
+
+        items.forEach(function (rec, idx) {
+            var d = rec.date;
+            var item = rec.item || {};
+            var monthKey = d.getFullYear() * 12 + d.getMonth();
+            var showMon = monthKey !== lastMonth;
+            lastMonth = monthKey;
+            var wdIdx = (d.getDay() + 6) % 7;
+            var title = item.title ? String(item.title) : "";
+            var cTime = item.time != null ? String(item.time).trim() : "";
+            var dateLabel = lang === "en"
+                ? t.wdLong[wdIdx] + ", " + d.getDate() + " " + t.months[d.getMonth()] + " " + d.getFullYear()
+                : d.getFullYear() + ". " + t.months[d.getMonth()] + " " + d.getDate() + "., " + t.wdLong[wdIdx];
+
+            var li = document.createElement("li");
+            li.className = "k-item";
+            li.setAttribute("data-key", rec.key);
+
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "k-row";
+            btn.setAttribute("aria-expanded", "false");
+            var panelId = "k-panel-" + idx;
+            btn.setAttribute("aria-controls", panelId);
+            btn.setAttribute("aria-label", dateLabel + (title ? " — " + title : ""));
+
+            var dateSpan = document.createElement("span");
+            dateSpan.className = "k-date";
+            var dayEl = document.createElement("span");
+            dayEl.className = "k-day";
+            dayEl.textContent = String(d.getDate());
+            dateSpan.appendChild(dayEl);
+            if (showMon) {
+                var monEl = document.createElement("span");
+                monEl.className = "k-mon";
+                monEl.textContent = upcomingMonthLabel(d, lang, narrowMon, todayYear);
+                dateSpan.appendChild(monEl);
+            }
+            btn.appendChild(dateSpan);
+
+            var titleEl = document.createElement("span");
+            titleEl.className = "k-title";
+            titleEl.textContent = title;
+            btn.appendChild(titleEl);
+
+            var wdEl = document.createElement("span");
+            wdEl.className = "k-wd";
+            wdEl.setAttribute("aria-hidden", "true");
+            wdEl.textContent = t.wdShort[wdIdx];
+            btn.appendChild(wdEl);
+            li.appendChild(btn);
+
+            var panel = document.createElement("div");
+            panel.className = "k-panel";
+            panel.id = panelId;
+            panel.setAttribute("role", "region");
+            panel.setAttribute("aria-label", title || dateLabel);
+            panel.setAttribute("inert", "");
+            panel.setAttribute("aria-hidden", "true");
+            var inner = document.createElement("div");
+            inner.className = "k-panel-in";
+
+            if (item.photo) {
+                var fig = document.createElement("figure");
+                fig.className = "k-photo";
+                var focus = item.photoFocus && String(item.photoFocus).trim();
+                fig.style.setProperty("--k-focus", focus || "50% 20%");
+                var img = document.createElement("img");
+                img.src = String(item.photo);
+                img.alt = "";
+                img.loading = "lazy";
+                fig.appendChild(img);
+                inner.appendChild(fig);
+            }
+
+            var body = document.createElement("div");
+            body.className = "k-body";
+            if (title) {
+                var h3 = document.createElement("h3");
+                h3.className = "k-panel-title";
+                h3.textContent = title;
+                body.appendChild(h3);
+            }
+            var metaParts = [];
+            if (cTime) metaParts.push(displayTime(cTime, lang));
+            var placeText = [item.city, item.place].filter(function (x) { return x && String(x).trim(); }).map(String).join(", ");
+            if (placeText) metaParts.push(placeText);
+            if (metaParts.length) {
+                var meta = document.createElement("div");
+                meta.className = "k-meta";
+                metaParts.forEach(function (txt) {
+                    var s = document.createElement("span");
+                    s.textContent = txt;
+                    meta.appendChild(s);
+                });
+                body.appendChild(meta);
+            }
+            if (Array.isArray(item.programme) && item.programme.length) {
+                var prog = document.createElement("ul");
+                prog.className = "k-prog";
+                item.programme.forEach(function (p) {
+                    if (!p) return;
+                    var liP = document.createElement("li");
+                    if (typeof p === "string") liP.textContent = p;
+                    else liP.textContent = [p.composer, p.work].filter(Boolean).join(" — ");
+                    prog.appendChild(liP);
+                });
+                if (prog.children.length) body.appendChild(prog);
+            }
+            if (item.collaborators && String(item.collaborators).trim()) {
+                var coll = document.createElement("p");
+                coll.className = "k-text";
+                coll.textContent = String(item.collaborators);
+                body.appendChild(coll);
+            }
+            if (item.text && String(item.text).trim()) {
+                var txtEl = document.createElement("p");
+                txtEl.className = "k-text";
+                txtEl.textContent = String(item.text);
+                body.appendChild(txtEl);
+            }
+            var ticket = item.ticketUrl || item.url;
+            if (ticket && String(ticket).trim()) {
+                var link = document.createElement("a");
+                link.className = "k-link";
+                link.href = String(ticket).trim();
+                link.target = "_blank";
+                link.rel = "noopener";
+                link.textContent = t.tickets;
+                body.appendChild(link);
+            }
+
+            inner.appendChild(body);
+            panel.appendChild(inner);
+            li.appendChild(panel);
+            ul.appendChild(li);
+        });
+
+        host.appendChild(ul);
+        host.onclick = function (ev) {
+            var btn = ev.target && ev.target.closest ? ev.target.closest(".k-row") : null;
+            if (!btn || !host.contains(btn)) return;
+            var li = btn.parentElement;
+            var open = !li.classList.contains("is-open");
+            if (open) {
+                var cur = host.querySelector(".k-item.is-open");
+                if (cur && cur !== li) setOpenUpcoming(cur, false, false);
+            }
+            setOpenUpcoming(li, open, true);
+        };
+
+        if (cal.upOpen) {
+            var openLi = ul.querySelector('.k-item[data-key="' + cal.upOpen + '"]');
+            if (openLi) setOpenUpcoming(openLi, true, false);
+            else cal.upOpen = null;
+        }
+    }
+
     function rebuildCal() {
         if (!cal.main || !cal.main.isConnected) return;
         var main = cal.main;
+        if (isNarrow()) {
+            // Keskeny nézet: a naptár nem épül, a közelgő-lista igen; a
+            // görgetés természetes (nincs page-lock), a main magassága auto.
+            main.style.height = "";
+            main.style.removeProperty("--row-h");
+            document.documentElement.classList.remove("page-lock");
+            buildUpcomingList();
+            return;
+        }
+        document.documentElement.classList.add("page-lock");
         var m = calMeasure(main);
         if (!m) return;
         cal.N = m.N;
@@ -1609,6 +1963,19 @@
     function onCalControlsClick(event) {
         var btn = event.target && event.target.closest ? event.target.closest(".cal-btn") : null;
         if (!btn || !cal.controlsEl.contains(btn)) return;
+        // A split-fejlécben a Ház a látható krémsáv (a fekete mező fölött)
+        // ül: az ottani kattintás a főoldalra visz, ahogy a Ház-gombnak
+        // kell. A fekete mezőn a kattintás a Korábbi nézetet hozza.
+        if (btn.classList.contains("cal-btn--head") && event.detail !== 0) {
+            var hr = btn.getBoundingClientRect();
+            var inkTop = parseFloat(getComputedStyle(btn).getPropertyValue("--ink-top"));
+            if (!isFinite(inkTop)) inkTop = hr.height * 2 / 3;
+            if (event.clientY < hr.top + inkTop) {
+                event.preventDefault();
+                swapContent("/", true);
+                return;
+            }
+        }
         var wasUp = btn.classList.contains("cal-btn--up");
         var wasDown = btn.classList.contains("cal-btn--down");
         if (wasDown) cal.shift = Math.min(1, cal.shift + 1);
@@ -1636,30 +2003,49 @@
         }));
     }
 
-    // Görgetés asztali gépen: egy görgetés = egy lépés (a következő/korábbi
-    // nézet), és amíg a 420ms-es sor-csúszás (slide) le nem fut, újabb
-    // görgetést nem indítunk.
-    var WHEEL_LOCK_MS = 470;
+    // Görgetés asztali gépen: EGY gesztus = EGY lépés (mint a SETREN-en).
+    // A gesztus akkumulált szándék + szünet, nem időzár: amíg a kerék-
+    // események folyamatosan jönnek (trackpad-glide, pörgetés, lendület),
+    // az egyetlen gesztus és pontosan egy lépést tesz; csak a bemenet
+    // elhallgatása után számít a következő esemény új gesztusnak (újabb
+    // lépés). A csökkenő deltájú farok (lendület) hosszabb csendet kap.
+    var WHEEL_GAP = 160;
+    var WHEEL_GAP_DECAY = 280;
     var calWheelTimer = 0;
+    var wheelPrevAbs = 0;
+    var wheelDecay = 0;
+    var wheelDir = 0;
     function onCalWheel(event) {
         if (!cal.main || !cal.main.isConnected) return;
-        if (window.matchMedia && window.matchMedia("(max-width: 960px)").matches) return;
+        if (isNarrow()) return;
         if (event.ctrlKey) return;
-        if (!event.deltaY) return;
+        var dy = event.deltaY;
+        if (!dy) return;
         event.preventDefault();
-        if (cal.wheelBusy) return;
-        var dir = event.deltaY > 0 ? 1 : -1;
-        var next = cal.shift + dir;
-        if (next < -1 || next > 1 || next === cal.shift) return;
-        cal.shift = next;
-        cal.wheelBusy = true;
-        applyShiftTransform(true);
-        renderCalControls();
+        var abs = Math.abs(dy);
+        var dir = dy > 0 ? 1 : -1;
+        var active = cal.wheelGesture;
+        if (active && dir !== wheelDir) active = false; // irányváltás: új döntés
+        if (!active) {
+            cal.wheelGesture = true;
+            wheelDir = dir;
+            wheelPrevAbs = 0;
+            wheelDecay = 0;
+            var next = cal.shift + dir;
+            if (next >= -1 && next <= 1 && next !== cal.shift) {
+                cal.shift = next;
+                applyShiftTransform(true);
+                renderCalControls();
+            }
+        }
+        var decaying = wheelPrevAbs > 0 && abs <= wheelPrevAbs * 0.98;
+        wheelDecay = decaying ? wheelDecay + 1 : 0;
+        wheelPrevAbs = abs;
         if (calWheelTimer) window.clearTimeout(calWheelTimer);
         calWheelTimer = window.setTimeout(function () {
             calWheelTimer = 0;
-            cal.wheelBusy = false;
-        }, WHEEL_LOCK_MS);
+            cal.wheelGesture = false;
+        }, wheelDecay >= 2 ? WHEEL_GAP_DECAY : WHEEL_GAP);
     }
     window.addEventListener("wheel", onCalWheel, { passive: false });
 
@@ -1669,6 +2055,7 @@
         cal.head = false;
         cal.splitP = 0;
         stopSplitAnim();
+        stopArrowAnim();
         cal.rowsEl = main.querySelector(".cal-rows");
         cal.viewportEl = main.querySelector(".cal-viewport");
         cal.controlsEl = main.querySelector(".cal-controls");
@@ -1676,7 +2063,8 @@
 
         cal.controlsEl.addEventListener("click", onCalControlsClick);
         cal.rowsEl.addEventListener("click", onCalRowsClick);
-        document.documentElement.classList.add("page-lock");
+        // a page-lock-ot a rebuildCal adja fel (desktop naptár); keskeny
+        // nézetben a lista görgetése természetes marad.
 
         if (cal.concertKeys === null) cal.concertKeys = {};
         rebuildCal();
@@ -1690,10 +2078,13 @@
         cal.controlsEl = null;
         cal.fadeEl = null;
         cal.wheelBusy = false;
+        cal.wheelGesture = false;
         if (calWheelTimer) { window.clearTimeout(calWheelTimer); calWheelTimer = 0; }
+        cal.upOpen = null;
         cal.shift = 0;
         document.documentElement.classList.remove("page-lock");
         stopSplitAnim();
+        stopArrowAnim();
         cal.head = false;
         cal.splitP = 0;
         var headBtn = document.querySelector(".site-header .home-btn");

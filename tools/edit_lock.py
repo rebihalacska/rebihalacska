@@ -100,6 +100,27 @@ def status():
     return False
 
 
+def guard(owner):
+    """Exit 0 only when the repo is free or the lock is ours.
+
+    Exit 2 when somebody else holds it — with the message an editor needs
+    to see: who holds it, since when, what task, and to wait for release.
+    """
+    owner = clean(owner)
+    text = read_lock()
+    if not text.strip():
+        print("FREE")
+        return True
+    info = parse_lock(text)
+    if info.get("owner") == owner:
+        print("OWN (" + owner + ")")
+        return True
+    print("LOCKED by %s since %s — task: %s" % (
+        info.get("owner", "?"), info.get("since", "?"), info.get("task", "?")))
+    print("Do not edit: wait until it is released (tools/edit_lock.py wait %s \"<task>\")." % owner)
+    return False
+
+
 def wait(owner, task, timeout, interval, force=False):
     deadline = time.monotonic() + timeout if timeout > 0 else None
     while True:
@@ -118,6 +139,8 @@ def main():
     ap = argparse.ArgumentParser(description="Check/acquire/release the repo EDITING lock")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("status")
+    p_grd = sub.add_parser("guard")
+    p_grd.add_argument("owner")
     p_acq = sub.add_parser("acquire")
     p_acq.add_argument("owner")
     p_acq.add_argument("task", nargs="+")
@@ -135,6 +158,8 @@ def main():
 
     if args.cmd == "status":
         ok = status()
+    elif args.cmd == "guard":
+        ok = guard(args.owner)
     elif args.cmd == "acquire":
         ok = acquire(args.owner, " ".join(args.task), force=args.force)
     elif args.cmd == "release":

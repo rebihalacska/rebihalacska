@@ -54,10 +54,12 @@
         </a>
     </nav>
 
-    <div class="lang" role="group" aria-label="Nyelv">
-        <span class="lang-thumb" aria-hidden="true"></span>
-        <button type="button" class="lang-btn" data-lang="hu" aria-pressed="true">HU</button>
-        <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
+    <div class="lang">
+        <button type="button" class="lang-btn lang-toggle" aria-label="Váltás angolra" data-en-aria-label="Switch to Hungarian">
+            <span class="lang-thumb" aria-hidden="true"></span>
+            <span class="lang-opt" data-lang="hu" aria-hidden="true">HU</span>
+            <span class="lang-opt" data-lang="en" aria-hidden="true">EN</span>
+        </button>
     </div>
 
     <!-- Mobil menü (≤960px): a nap gomb jobb fent nyit és zár; a lap a
@@ -153,6 +155,9 @@
         </div>
         <div class="cal-controls"></div>
     </div>
+
+    <!-- Keskeny nézet (≤960px): a közelgő koncertek listája (a naptár helyett). -->
+    <div class="k-up" data-k-up></div>
 </main>
 
 <script src="/main.js" defer></script>
