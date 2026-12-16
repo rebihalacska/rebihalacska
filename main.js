@@ -119,11 +119,17 @@
         root.setAttribute("lang", lang);
         root.setAttribute("data-lang", lang);
         if (header) {
-            // nyelvváltó tömb/feliratok: ha épp mozog (félbeszakított
-            // átváltás), fékkel fordul vissza
-            applyWithReverse(header, function () {
+            if (header.getAttribute("data-lang") === lang) {
+                // nincs nyelvváltás (pl. lapváltás): NEM nyúlunk a fejlécben
+                // futó más animációkhoz (menü sorai) — csak beállítjuk.
                 header.setAttribute("data-lang", lang);
-            });
+            } else {
+                // nyelvváltó tömb/feliratok: ha épp mozog (félbeszakított
+                // átváltás), fékkel fordul vissza
+                applyWithReverse(header, function () {
+                    header.setAttribute("data-lang", lang);
+                });
+            }
         }
 
         document.querySelectorAll("[data-en]").forEach(function (el) {
@@ -209,7 +215,11 @@
         var vw = window.innerWidth, vh = window.innerHeight;
         var out = [];
         Array.prototype.forEach.call(document.querySelectorAll("[data-en]"), function (el) {
+            // a naptár vezérlőit (gomb feliratok) a calOnLanguage() morpholja
+            // a cellákkal együtt — itt egyiket sem animáljuk, csak a
+            // morphSwap-on kívüli elemeket (fejléc, oldalak, lista)
             if (el.closest(".cal-controls")) return;
+            if (el.closest(".cal-rows")) return;
             if (el.children.length) return;
             var par = el.parentElement;
             if (par && par.closest("[data-en]")) return;
@@ -257,10 +267,19 @@
     function morphSwap(lang, items) {
         // A nem-szöveges részek (lang, aria-pressed, aria-label/alt, menü
         // felirat, localStorage, URL) azonnal váltanak; a [data-en]
-        // szövegeket a morph cseréli, ezért azokat most kihagyjuk.
+        // szövegeket a morph cseréli, ezért azokat most kihagyjuk. A
+        // naptár szövegei (idő, hónapnév, nap, gomb felirata) a saját
+        // morphText-jükkel animálnak: a calOnLanguage() indítja.
+        // a naptárcellák és vezérlők szövegeit (idő, hónapnév, nap, gomb
+        // felirata) az applyLanguage NE írja át: ezeket a calOnLanguage()
+        // morpholja a saját lépésükkel (különben a morphText már kész
+        // szöveget látna és nem animálna).
+        var calEls = document.querySelectorAll(".cal-rows [data-en], .cal-controls [data-en]");
+        Array.prototype.forEach.call(calEls, function (el) { el.__lm = 1; });
         items.forEach(function (it) { it.el.__lm = 1; });
         applyLanguage(lang, true);
         items.forEach(function (it) { it.el.__lm = 0; });
+        Array.prototype.forEach.call(calEls, function (el) { el.__lm = 0; });
 
         var run = { items: items };
         morphRun = run;
@@ -308,6 +327,9 @@
                 if (run.items.every(function (x) { return !x.anim && !x.timer; })) morphRun = null;
             };
         });
+        // a naptár gomb-feliratai (a [data-en] cellák a run részei) — a morph
+        // indítása után, hogy a calOnLanguage() ne írja felül a futó morphot
+        calOnLanguage();
     }
 
     // Nyelvváltás gomb: morph, ha van látható szöveg és nincs csökkentett
@@ -324,7 +346,6 @@
             return;
         }
         morphSwap(lang, items);
-        calOnLanguage();
     }
 
     langButtons.forEach(function (btn) {
@@ -653,6 +674,10 @@
                 row.classList.add("is-seq", "is-arming");
                 seqTimer = window.setTimeout(function () {
                     busyRow = null;
+                    // a kiválasztott sor most kapja meg az aria-current-et
+                    // (a swapContent setActive()-je kihagyja a folyamatban
+                    // lévő sort, hogy ne indítsa újra a vonal-animációt)
+                    row.setAttribute("aria-current", "page");
                     // a kiválasztott stáblapja visszahúzódik (handover):
                     // az első vonal már azelőtt indul, hogy a kaszkád véget
                     // érne; a menü is most záródni kezd
@@ -1160,15 +1185,21 @@
                 if (isToday || isMonthStart) {
                     var mon = document.createElement("span");
                     mon.className = "cal-mon";
-                    mon.textContent = t.months[date.getMonth()];
+                    mon.setAttribute("data-month", String(date.getMonth()));
+                    mon.setAttribute("data-full-hu", I18N.hu.months[date.getMonth()]);
+                    mon.setAttribute("data-abbr-hu", I18N.hu.monthsAbbr[date.getMonth()]);
                     mon.setAttribute("data-full", t.months[date.getMonth()]);
                     mon.setAttribute("data-abbr", t.monthsAbbr[date.getMonth()]);
+                    mon.textContent = t.months[date.getMonth()];
                     cell.appendChild(mon);
                 }
 
                 var wd = document.createElement("span");
                 wd.className = "cal-wd";
                 wd.setAttribute("aria-hidden", "true");
+                wd.setAttribute("data-hu", I18N.hu.wdShort[c]);
+                wd.setAttribute("data-en", I18N.en.wdShort[c]);
+                wd.setAttribute("data-wd", String(c));
                 wd.textContent = t.wdShort[c];
                 cell.appendChild(wd);
 
@@ -1188,6 +1219,8 @@
                     if (cTime) {
                         var timeEl = document.createElement("span");
                         timeEl.className = "cal-time";
+                        timeEl.setAttribute("data-hu", displayTime(cTime, "hu"));
+                        timeEl.setAttribute("data-en", displayTime(cTime, "en"));
                         timeEl.textContent = displayTime(cTime, lang);
                         calEvent.appendChild(timeEl);
                     }
@@ -1252,6 +1285,7 @@
             // 1) dinamikus hónapnév: ha a teljes név mellett nem fér el a
             //    naprövidítés a sorban, előbb rövidített hónapra váltunk.
             if (mon) {
+                mon.classList.remove("is-abbr");
                 mon.textContent = mon.getAttribute("data-full");
                 var right = mon.getBoundingClientRect().right;
                 var cr1 = cell.getBoundingClientRect();
@@ -1260,7 +1294,10 @@
                 var padR1 = parseFloat(getComputedStyle(wd).paddingRight) || 0;
                 if (wdW1 + padR1 > room1 + 0.5) {
                     var abbr = mon.getAttribute("data-abbr");
-                    if (abbr) mon.textContent = abbr;
+                    if (abbr) {
+                        mon.textContent = abbr;
+                        mon.classList.add("is-abbr");
+                    }
                 }
                 right = mon.getBoundingClientRect().right;
             } else {
@@ -1526,10 +1563,14 @@
         var t = I18N[lang];
         var ariaKey = dir === "up" ? "pastAria" : "nextAria";
         btn.setAttribute("aria-label", t[ariaKey]);
+        btn.setAttribute("data-hu-aria-label", I18N.hu[ariaKey]);
+        btn.setAttribute("data-en-aria-label", I18N.en[ariaKey]);
         btn.innerHTML = "";
         if (wantSq) {
             var text = document.createElement("span");
             text.className = "cal-btn-half cal-btn-text";
+            text.setAttribute("data-hu", I18N.hu[dir === "up" ? "past" : "next"]);
+            text.setAttribute("data-en", I18N.en[dir === "up" ? "past" : "next"]);
             text.textContent = t[dir === "up" ? "past" : "next"];
             btn.appendChild(text);
         }
@@ -2142,6 +2183,9 @@
         var dir = dy > 0 ? 1 : -1;
         var active = cal.wheelGesture;
         if (active && dir !== wheelDir) active = false; // irányváltás: új döntés
+        // Újabb "lökés" a csillapodó farokban: ha a delta visszanő, az új
+        // szándék (mint a SETREN-en) — egy újabb lépés a cél felé.
+        if (active && wheelDecay >= 2 && abs > wheelPrevAbs * 1.25 + 6) active = false;
         if (!active) {
             cal.wheelGesture = true;
             wheelDir = dir;
@@ -2216,8 +2260,91 @@
         if (cal.main && cal.main.isConnected) rebuildCal();
     }
 
+    // Nyelvváltáskor a naptár ne épüljön újra (a vezérlők, a hónapnevek, a
+    // napok és az idők animálnak) — csak az idők és a hónapnevek morpholnak.
+    // A cellák stabilak (311 nap egyszer épül), a [data-en] + data-hu
+    // párokat a morphSwap cseréli, a hónapnevek a data-full/abbr-t váltják,
+    // az időket a displayTime() adja (a cellákban a .cal-time data-hu/ data-en).
     function calOnLanguage() {
-        if (cal.main && cal.main.isConnected) rebuildCal();
+        if (!cal.main || !cal.main.isConnected) return;
+        if (isNarrow()) { buildUpcomingList(); return; }
+        updateCalendarLanguage();
+    }
+
+    // A naptár szövegei nyelvváltáskor a helyükön morpholnak: az idő (a cella
+    // .cal-time-ja), a hónapnév (a .cal-mon-ja), a naprövidítés (.cal-wd) és a
+    // gomb felirata (.cal-btn-text) — ugyanaz a görbe/lépés, mint a többi
+    // szövegé. A cellák NEM épülnek újra, így a shift, a kijelölt nap és a
+    // scroll helyben marad. A párokat a cellaépítés adja (data-hu/data-en).
+    // A morphSwap a [data-en] elemeket (.cal-rows, .cal-controls) kihagyja,
+    // mert ezeket ez a függvény animálja.
+    function updateCalendarLanguage() {
+        if (!cal.rowsEl) return;
+        var lang = calLang();
+        var t = I18N[lang];
+        var en = lang === "en";
+        var events = cal.rowsEl.querySelectorAll(".cal-cell.is-concert");
+        for (var i = 0; i < events.length; i++) {
+            var c = events[i];
+            var timeEl = c.querySelector(".cal-time");
+            if (timeEl) morphText(timeEl, timeEl.getAttribute(en ? "data-en" : "data-hu"), i);
+            var ev = c.querySelector(".cal-event");
+            if (ev) ev.classList.toggle("cal-event--en", en);
+        }
+        var mons = cal.rowsEl.querySelectorAll(".cal-mon");
+        for (var j = 0; j < mons.length; j++) {
+            var mon = mons[j];
+            var mi = parseInt(mon.getAttribute("data-month"), 10);
+            if (!(mi >= 0 && mi < 12)) continue;
+            var full = (en ? I18N.en.months : I18N.hu.months)[mi];
+            var abbr = (en ? I18N.en.monthsAbbr : I18N.hu.monthsAbbr)[mi];
+            mon.setAttribute("data-full", full);
+            mon.setAttribute("data-abbr", abbr);
+            morphText(mon, mon.classList.contains("is-abbr") ? abbr : full, j);
+        }
+        var wds = cal.rowsEl.querySelectorAll(".cal-wd");
+        for (var k = 0; k < wds.length; k++) {
+            var wd = wds[k];
+            morphText(wd, wd.getAttribute(en ? "data-en" : "data-hu"), k);
+        }
+        var btnTexts = cal.controlsEl ? cal.controlsEl.querySelectorAll(".cal-btn-text") : [];
+        for (var b = 0; b < btnTexts.length; b++) {
+            var bt = btnTexts[b];
+            morphText(bt, bt.getAttribute(en ? "data-en" : "data-hu"), b);
+        }
+        if (cal.controlsEl) {
+            var bs = cal.controlsEl.querySelectorAll(".cal-btn");
+            for (var q = 0; q < bs.length; q++) {
+                var isUp = bs[q].classList.contains("cal-btn--up");
+                bs[q].setAttribute("aria-label", t[isUp ? "pastAria" : "nextAria"]);
+            }
+        }
+    }
+
+    // Egy szövegelem morph-ja (a fő morphSwap görbéje): kifakul, a
+    // láthatatlan ablakban cserél, majd beülepedik. A delay az elem order-je
+    // szerinti 68 ms lépés (a cellák/dátumok a fejléc után indulnak).
+    function morphText(el, next, order) {
+        if (!el || next === null || next === undefined) return;
+        if (el.textContent === next) return;
+        if (prefersReducedMotion() || document.hidden) {
+            el.textContent = next;
+            return;
+        }
+        if (el.getAnimations) el.getAnimations().forEach(function (a) { if (!a.transitionProperty) try { a.cancel(); } catch (e) {} });
+        var delay = Math.min(order % (MORPH_MAX_DELAY + 1), MORPH_MAX_DELAY) * MORPH_STAGGER;
+        var baseOp = parseFloat(getComputedStyle(el).opacity);
+        if (!isFinite(baseOp)) baseOp = 1;
+        var anim = el.animate([
+            { opacity: baseOp, transform: "translateY(0)", offset: 0, easing: MORPH_EASE_OUT },
+            { opacity: 0, transform: "translateY(-0.34em)", offset: MORPH_HOLD_START },
+            { opacity: 0, transform: "translateY(0.42em)", offset: MORPH_HOLD_END, easing: MORPH_EASE_IN },
+            { opacity: baseOp, transform: "translateY(0)", offset: 1 }
+        ], { duration: MORPH_DUR, delay: delay, fill: "both" });
+        window.setTimeout(function () {
+            if (el.isConnected) el.textContent = next;
+        }, delay + Math.round(MORPH_DUR * MORPH_SWAP));
+        anim.onfinish = function () { try { anim.cancel(); } catch (e) {} };
     }
 
     function calAfterSwap(main) {
@@ -2245,6 +2372,10 @@
         var root = document.documentElement;
         if (instant) root.classList.add("no-stave-anim");
         document.querySelectorAll(".site-header .nav-cell").forEach(function (cell) {
+            // a mobil menüben épp kifutó (is-arming / is-out) sort nem
+            // bántjuk: az aria-current-et a startArm adja oda a handoverkor,
+            // különben a swap pillanatában újraindulna a vonal-animáció.
+            if (cell.closest(".m-menu") && (cell.classList.contains("is-arming") || cell.classList.contains("is-out"))) return;
             if (slug && cell.getAttribute("data-nav") === slug) {
                 cell.setAttribute("aria-current", "page");
             } else {
@@ -2446,4 +2577,12 @@
     });
 
     setActive(window.location.pathname, true);
+    // Betöltéskor az aktuális oldal stáblapja balról jobbra kirajzolódik
+    // (ha nem mobil és nincs csökkentett mozgás). Oldalon belüli váltáskor
+    // ez nem fut le újra — csak a tényleges betöltéskor.
+    (function staveIntro() {
+        if (isNarrow() || prefersReducedMotion()) return;
+        var s = slugFromPath(window.location.pathname);
+        if (s) startStaveIn(s);
+    })();
 })();
