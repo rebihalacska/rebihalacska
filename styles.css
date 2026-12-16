@@ -13,8 +13,9 @@
 
 :root {
     --bg: #f4eddf;          /* vanília (Folk, piros–zöld föld) */
-    --cream: #efe8d8;       /* krém (Vass Lilla, boxwood föld) */
-    --dim: #eadfcc;         /* a múlt krémje — egy léccel mélyebb, mint a fejléc */
+    --cream: #efe8d8;       /* krém (Vass Lilla, boxwood föld) — a lap régi alapszíne, ma csak a mozgómenüé */
+    --dim: #eadfcc;         /* a múlt krémje — egy léccel mélyebb; a fejléc és a Korábbi gomb is ezen ül */
+    --band: var(--dim);     /* a fejléc (asztali) és a lap tetejének földje */
     --ink: #221d15;         /* sötét szöveg (Vass Lilla, boxwood tinta) */
     --ink-2: #62594a;       /* halk tinta */
     --rule: #c6b9a1;        /* halk hajszálvonal a krémen */
@@ -64,7 +65,7 @@ a { color: inherit; }
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
     height: var(--header-h);
-    background: var(--cream);
+    background: var(--band);
 }
 
 /* A ház: a saját rácscella teljes területe a kattintófelület. Hoverre
@@ -75,7 +76,7 @@ a { color: inherit; }
     justify-content: center;
     min-width: 0;
     text-decoration: none;
-    background: var(--cream);
+    background: var(--band);
     color: var(--ink);
     transition: background-color 280ms ease, color 280ms ease;
 }
@@ -470,9 +471,11 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 .cal-cell.is-past .cal-num { opacity: 0.62; }
 .cal-cell.is-past .cal-mon { opacity: 0.62; }
 .cal-cell.is-past .cal-tulip { opacity: 0.45; }
-/* Az első látható sor felső vonala: ahol a fejléc krémje és a múlt cellája
-   krémje találkozik, ott is legyen elválasztó; felette a gombok keresztülvágják. */
+/* A fejléc és a múlt cellái azonos földön ülnek (--band = --dim), ezért a
+   fejléc alsó éle csak a rács hajszálvonala; alatta az 1. sor celláinak
+   felső vonala adja a sort. */
 .cal-viewport { border-top: 1px solid var(--grid-line); }
+.cal-cell { border-top: 1px solid var(--grid-line); }
 .cal-cell.is-today .cal-num { color: var(--accent); }
 
 .cal-cell.is-today .cal-mon { color: var(--accent); opacity: 0.8; }
@@ -542,6 +545,9 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     transition: transform 320ms cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
+/* A Korábbi gomb (fel) a --dim földön ül, mint a múlt cellái: a szöveg-fele
+   nem világosabb, mint a körülötte lévő föld (nincs szín-ugrás a pásztázás
+   közben). A Következő gomb (le) vanilla marad. */
 .cal-btn--up.cal-btn--sq .cal-btn-text { top: 0; background: var(--dim); color: var(--ink); }
 .cal-btn--up.cal-btn--sq .cal-btn-arrow { bottom: 0; background: var(--ink); color: var(--bg); z-index: 2; }
 
@@ -600,7 +606,7 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
    kerül, a Ház ikon felfelé húzódik a felső félbe. ─────────────────────── */
 .home-btn { position: relative; }
 .home-btn.is-split {
-    background: var(--bg);
+    background: var(--band);
     color: var(--ink);
     align-items: flex-start;
     padding-bottom: calc(var(--header-h) / 2);
@@ -611,7 +617,7 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 }
 .home-btn.is-split:hover,
 .home-btn.is-split:focus-visible {
-    background: var(--bg);
+    background: var(--band);
     color: var(--ink);
 }
 .home-btn.is-split::after {
