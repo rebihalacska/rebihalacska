@@ -494,6 +494,18 @@
             var hit = target.closest("a[href]");
             if (hit) {
                 if (!hit.closest(".m-row")) deselectActive();
+                // A ház linket itt kezeljük közvetlenül, nem a document
+                // delegálásra hagyva: a setMenu(false) azonnal inertté teszi
+                // a panelt, és az iOS Safari ilyenkor nem feltétlenül
+                // futtatja a document click-kezelőjét → teljes lapújratöltés
+                // lett volna, záró animáció nélkül.
+                if (hit.classList.contains("m-home")) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    setMenu(false);
+                    swapContent("/", true);
+                    return;
+                }
                 setMenu(false);
             }
         });
