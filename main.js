@@ -192,65 +192,77 @@
         syncMenuLabel();
         setMenu(false);
 
-        // ── Menüpont kiválasztása: kombinált animáció. A kattintott sor
-        // stáblapja balról jobbra fut ki, a régi aktív soré jobbról
-        // visszahúzódik, AZONNAL indul az oldalváltás (az új oldal beúszik),
-        // és egy rövid ütem után a menü is zárni kezd — a stáblapok a
-        // kicsúszó sorokkal együtt tűnnek el. A ház azonnal zár.
+        // ── Menüpont kiválasztása: háromfázisú stáblap-koreográfia.
+        // 1) a régi kijelölés stáblapja eltűnik (jobbra húzódik vissza),
+        // 2) a kiválasztott sor stáblapja kifut balról jobbra,
+        // 3) az is visszahúzódik, ÉS ekkor a menü záródni kezd.
+        // A kiválasztott oldal a háttérben már az elején átvált. Egy fázis:
+        // 4×68 ms lépés + 560 ms vonal = 752 ms (CSS: --st-dur a .is-seq-en).
         var busyRow = null;
-        var closeTimer = 0;
+        var seqTimer = 0;
+        var SEQ_PHASE = 752;
+        var SEQ_TAIL = 980;   // a zárás (880 ms) után vesszük le az osztályokat
 
         function cancelBusy() {
-            window.clearTimeout(closeTimer);
+            window.clearTimeout(seqTimer);
+            if (busyRow) busyRow.classList.remove("is-arming", "is-replay", "is-seq");
             busyRow = null;
         }
 
-        // A zárás a stáblap-animáció indulása után 220 ms-mal kezdődik, hogy
-        // a vonalak már fussanak, mire a sorok kicsúsznak. Az osztályokat a
-        // zárás után vesszük le (a sor akkor már a képernyőn kívül van).
-        function scheduleClose(row) {
-            window.clearTimeout(closeTimer);
-            closeTimer = window.setTimeout(function () {
-                busyRow = null;
-                setMenu(false);
-            }, 220);
+        // A sor stáblapja visszahúzódik, és a zárás végéig fennmarad.
+        function rowRetract(row, keepFor) {
+            row.classList.remove("is-arming", "is-replay");
+            row.classList.add("is-seq", "is-unarming");
             window.setTimeout(function () {
-                if (row) row.classList.remove("is-arming", "is-replay");
-            }, 220 + 820);
+                row.classList.remove("is-unarming", "is-seq");
+            }, keepFor);
         }
 
         function startArm(row, url) {
             cancelBusy();
             busyRow = row;
-            row.classList.add("is-arming");
 
-            // A régi aktív sor stáblapja jobbra visszahúzódik (ha másik sor).
-            // Ha épp az újrafutó (is-replay) animáció fut rajta, előbb azt
-            // vesszük le, különben az animáció felülírná a visszahúzódást.
             var old = menuPanel.querySelector(".m-row[aria-current]");
+            var wait = 0;
             if (old && old !== row) {
+                // 1) a régi kijelölés eltűnése. Az osztály a zárás végéig
+                // rajta marad: a swap után az aria-current lekerül róla, és
+                // ha korábban vennénk le, egy pillanatra újra kirajzolódna.
                 window.clearTimeout(replayTimer);
-                old.classList.remove("is-replay");
-                old.classList.add("is-unarming");
-                // A visszahúzódás 4×68 ms lépéssel, 760 ms alatt fut ki (~1032 ms).
-                window.setTimeout(function () { old.classList.remove("is-unarming"); }, 1150);
+                rowRetract(old, SEQ_PHASE * 2 + 1050);
+                wait = SEQ_PHASE;
             }
 
-            // Az oldalváltás MOST indul, a menü zárása a rövid ütem után.
-            if (url) swapContent(url, true);
-            scheduleClose(row);
+            seqTimer = window.setTimeout(function () {
+                // 2) a kiválasztott stáblapja kifut — az új oldal is most
+                // kezd beúszni (a swap a háttérben fut, a menü letakarja);
+                // az aria-current csak most kerül a sorra.
+                if (url) swapContent(url, true);
+                row.classList.add("is-seq", "is-arming");
+                seqTimer = window.setTimeout(function () {
+                    busyRow = null;
+                    // 3) visszahúzódik, és a menü is záródni kezd
+                    rowRetract(row, SEQ_TAIL);
+                    setMenu(false);
+                }, SEQ_PHASE);
+            }, wait);
         }
 
         // Az aktuális oldal saját sorát újra kiválasztva: a stáblap 0-ról
-        // újrafut, és ugyanígy, egy ütem után a lap is zárul.
+        // kifut, majd visszahúzódik, és közben a lap zárul.
         function startSame(row) {
             cancelBusy();
             busyRow = row;
             window.clearTimeout(replayTimer);
+            row.classList.add("is-seq");
             row.classList.remove("is-replay");
             void row.offsetWidth;
             row.classList.add("is-replay");
-            scheduleClose(row);
+            seqTimer = window.setTimeout(function () {
+                busyRow = null;
+                rowRetract(row, SEQ_TAIL);
+                setMenu(false);
+            }, SEQ_PHASE);
         }
 
         menuBtn.addEventListener("click", function () {

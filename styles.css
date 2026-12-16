@@ -767,28 +767,36 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
         transition-delay: calc(var(--i, 0) * 60ms + 60ms);
     }
 
-    /* A menü teteje (ház, nyelvváltó, hajszálvonal) FELÜLRŐL csúszik be és
-       felfelé is megy ki, a vízesés első elemeként — nem oldalról. A
-       .m-move--top overflow: hidden kivágja a fölötte lévő részt. */
-    .m-move--top > * {
-        transform: translateY(-101%);
-        transition: transform 560ms cubic-bezier(0.5, 0, 0.3, 1);
-        transition-delay: calc(var(--i, 0) * 55ms + 40ms);
-    }
-
-    .site-header[data-menu="open"] .m-move--top > * {
-        transform: translateY(0);
-        transition: transform 640ms cubic-bezier(0.16, 0.84, 0.28, 1);
-        transition-delay: calc(var(--i, 0) * 60ms + 60ms);
-    }
+    /* A menü teteje: a ház és a nyelvváltó FELÜLRŐL csúszik be, egymás után
+       balról jobbra (ház, majd nyelvváltó — vízesés), és felfelé is így
+       megy ki. A .m-top-in overflow: hidden vágja a fölötte lévő részt; a
+       hajszálvonal a sor alján marad. */
+    .m-move--top > * { transform: none; transition: none; }
 
     .m-top-in {
         display: grid;
         grid-template-columns: 1fr 1fr;
         height: 64px;
         margin-right: 58px;
+        overflow: hidden;
         border-bottom: 1px solid var(--rule);
     }
+
+    .m-top-in > * {
+        transform: translateY(-101%);
+        transition: transform 560ms cubic-bezier(0.5, 0, 0.3, 1);
+        transition-delay: 40ms;
+    }
+
+    .m-top-in > * + * { transition-delay: 95ms; }
+
+    .site-header[data-menu="open"] .m-top-in > * {
+        transform: translateY(0);
+        transition: transform 640ms cubic-bezier(0.16, 0.84, 0.28, 1);
+        transition-delay: 60ms;
+    }
+
+    .site-header[data-menu="open"] .m-top-in > * + * { transition-delay: 135ms; }
 
     .m-home.home-btn {
         background: var(--cream);
@@ -868,12 +876,14 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
         transition: none;
     }
 
-    /* Menüpontra kattintva a stáblap öt vonala balról jobbra fut ki
-       (ugyanaz a lépés, mint a fejlécben: 68 ms / 760 ms), MIKÖZBEN az új
-       oldal beúszik; a main.js a transitionend után zár. */
+    /* A kiválasztás koreográfiájának fázisai (main.js): 68 ms lépés,
+       560 ms / vonal = 752 ms egy fázis. A --st-dur csak a .is-seq sorokon
+       rövidíti a 760 ms-os alapértéket (nyitáskori replay, fejléc). */
+    .m-row.is-seq { --st-dur: 560ms; }
+
     .m-row.is-arming .nav-staff i {
         transform: scaleX(1);
-        transition: transform 760ms cubic-bezier(0.16, 0.66, 0.24, 1);
+        transition: transform var(--st-dur, 760ms) cubic-bezier(0.16, 0.66, 0.24, 1);
         transition-delay: calc(var(--i, 0) * 68ms);
     }
 
@@ -885,7 +895,7 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     }
 
     .m-row.is-replay .nav-staff i {
-        animation: m-staff-draw 760ms cubic-bezier(0.16, 0.66, 0.24, 1) both;
+        animation: m-staff-draw var(--st-dur, 760ms) cubic-bezier(0.16, 0.66, 0.24, 1) both;
         animation-delay: calc(var(--i, 0) * 68ms);
     }
 
@@ -901,7 +911,7 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 
     .m-row.is-unarming .nav-staff i {
         transform-origin: right center;
-        animation: m-staff-retract 760ms cubic-bezier(0.16, 0.66, 0.24, 1) both;
+        animation: m-staff-retract var(--st-dur, 760ms) cubic-bezier(0.16, 0.66, 0.24, 1) both;
         animation-delay: calc(var(--i, 0) * 68ms);
     }
 
@@ -975,6 +985,8 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     .site-header[data-menu="open"] .m-menu { transition: none; }
     .m-move--top,
     .site-header[data-menu="open"] .m-move--top { transition: none; }
+    .m-top-in > *,
+    .site-header[data-menu="open"] .m-top-in > * { transition: none; }
     .m-move > *,
     .site-header[data-menu="open"] .m-move > * { transition: none; transition-delay: 0ms; }
 }
