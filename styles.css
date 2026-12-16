@@ -767,20 +767,23 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     }
 
     /* A menü teteje: a ház és a nyelvváltó a nap/× gomb mellett, egy sorban
-       (ház, nyelvváltó, menü gomb). Nyitáskor csak áttűnnek, nem csúsznak. */
-    .m-move--top { border-bottom: 1px solid var(--rule); }
-
-    .m-move--top > * {
-        transform: none;
+       (ház, nyelvváltó, menü gomb). Nyitáskor csak áttűnnek, nem csúsznak;
+       a hajszálvonal is velük együtt tűnik el záráskor. */
+    .m-move--top {
+        border-bottom: 1px solid var(--rule);
         opacity: 0;
-        transition: opacity 160ms ease;
-        transition-delay: 0ms;
+        transition: opacity 180ms ease;
     }
 
-    .site-header[data-menu="open"] .m-move--top > * {
-        transform: none;
+    .site-header[data-menu="open"] .m-move--top {
         opacity: 1;
         transition: opacity 300ms ease 100ms;
+    }
+
+    .m-move--top > *,
+    .site-header[data-menu="open"] .m-move--top > * {
+        transform: none;
+        transition: none;
     }
 
     .m-top-in {
@@ -922,6 +925,8 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     .nav-cell[aria-current="page"] .nav-staff i { transition: none; transition-delay: 0ms; }
     .m-menu,
     .site-header[data-menu="open"] .m-menu { transition: none; }
+    .m-move--top,
+    .site-header[data-menu="open"] .m-move--top { transition: none; }
     .m-move > *,
     .site-header[data-menu="open"] .m-move > * { transition: none; transition-delay: 0ms; }
 }
