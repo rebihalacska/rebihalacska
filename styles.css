@@ -533,8 +533,11 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 .cal-cell.is-past .cal-num { opacity: 0.62; }
 .cal-cell.is-past .cal-mon { opacity: 0.62; }
 .cal-cell.is-past .cal-tulip { opacity: 0.45; }
-/* Mai és jövőbeli napok, ahol nincs koncert: csak a napszám halványul. */
-.cal-cell:not(.is-past):not(.is-concert) .cal-num { opacity: 0.38; }
+/* Mai és jövőbeli napok, ahol nincs koncert: csak a napszám halványul.
+   A mai nap (is-today) kivétel — a rács horgonya, teljes akcentpiros marad;
+   a koncertes napok száma is teljes tintájú. 0.5 ink a vanílián ~3.1:1
+   (nagy szöveg floor 3:1), 0.38 csak 2.3:1 lett volna. */
+.cal-cell:not(.is-past):not(.is-today):not(.is-concert) .cal-num { opacity: 0.5; }
 /* A fejléc és a múlt cellái azonos földön ülnek (--band = --dim): a
    fejléc alsó éle egyetlen hajszálvonal, a sorok közti vonalak a
    sávok/Ház-oszlop határán, 1px szélesen, a gombok széle fölött

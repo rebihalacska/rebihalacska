@@ -896,6 +896,14 @@
         return new Date(now.getFullYear(), now.getMonth(), now.getDate());
     }
 
+    // Egy nap a saját napja végéig (éjfélig) számít közelgőnek: a mai nap
+    // mindig ide tartozik (dátumot tárolunk, nem időpontot). Ugyanez a határ
+    // adja a naptár is-past állapotát és a mobil upcoming lista szűrését,
+    // hogy a kettő soha ne térhessen el egymástól.
+    function isUpcomingDay(date) {
+        return dkey(date) >= dkey(calToday());
+    }
+
     function addDays(d, n) {
         return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
     }
@@ -985,7 +993,7 @@
                 var date = addDays(weekMon, c);
                 var key = dkey(date);
                 var isToday = key === todayKey;
-                var isPast = key < todayKey;
+                var isPast = !isUpcomingDay(date);
                 var isMonthStart = date.getDate() === 1;
                 var concertItem = keys ? keys[key] : null;
                 var concert = !!concertItem;
