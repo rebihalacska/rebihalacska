@@ -1032,7 +1032,7 @@
                     : date.getFullYear() + ". " + t.months[date.getMonth()] + " " + date.getDate() + "., " + t.wdLong[c];
 
                 if (concert) {
-                    var cTime = (concertItem && concertItem.time) ? String(concertItem.time) : "";
+                    var cTime = (concertItem && concertItem.time != null) ? String(concertItem.time).trim() : "";
                     var calEvent = document.createElement("div");
                     calEvent.className = "cal-event";
                     if (cTime) {

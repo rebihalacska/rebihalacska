@@ -609,6 +609,9 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     font-variant-numeric: lining-nums tabular-nums;
     color: var(--ink-2);
     white-space: nowrap;
+    /* Optikai emelés: a tulipán súlypontja a virágfej (a doboz felső fele),
+       ezért az idő 2,5px-cel feljebb ül, hogy együtt legyenek "rajzolva". */
+    transform: translateY(-2.5px);
 }
 .cal-cell.is-past .cal-time { opacity: 0.62; }
 
