@@ -227,7 +227,9 @@
         var seqTimer = 0;
         var seqTimer2 = 0;
         var SEQ_PHASE = 752;
-        var OUT_LEAD = 60;
+        // A kimenet és a bemenet közti idő: 0 = együtt indulnak; >0 a
+        // kimenet indul előbb; <0 a bemenet indul előbb (pl. -40).
+        var OUT_LEAD = 0;
         var SEQ_TAIL = 980;   // a zárás (880 ms) után vesszük le az osztályokat
 
         function cancelBusy() {
@@ -269,25 +271,32 @@
             busyRow = row;
             if (url) swapContent(url, true);
 
-            // A régi kijelölés eltűnése rögtön indul. Az osztálya a zárás
-            // végéig rajta marad: a swap után lekerül róla az aria-current,
-            // és korábban levéve egy pillanatra újra kirajzolódna.
+            var tOut = Math.max(0, OUT_LEAD);
+            var tIn = Math.max(0, -OUT_LEAD);
             var old = menuPanel.querySelector(".m-row[aria-current]");
-            if (old && old !== row) {
+
+            // A régi kijelölés eltűnése (tOut késleltetéssel vagy azonnal).
+            // Az osztálya a zárás végéig rajta marad, vagy az
+            // animationendjén lekerül, ha az aria-current már továbbállt.
+            var startOld = function () {
                 window.clearTimeout(replayTimer);
-                rowRetract(old, OUT_LEAD + SEQ_PHASE + 1050, true);
+                rowRetract(old, tOut + SEQ_PHASE + 1050, true);
+            };
+            if (old && old !== row) {
+                if (tOut === 0) startOld();
+                else seqTimer2 = window.setTimeout(startOld, tOut);
             }
 
-            // A bejövetel (a kattintott sor kifutása) OUT_LEAD-del később indul.
+            // A bejövetel (a kattintott sor kifutása), tIn késleltetéssel.
             seqTimer = window.setTimeout(function () {
                 row.classList.add("is-seq", "is-arming");
-                seqTimer2 = window.setTimeout(function () {
+                seqTimer = window.setTimeout(function () {
                     busyRow = null;
                     // a kiválasztott stáblapja visszahúzódik, és a menü zárul
                     rowRetract(row, SEQ_TAIL);
                     setMenu(false);
                 }, SEQ_PHASE);
-            }, OUT_LEAD);
+            }, tIn);
         }
 
         // Az aktuális oldal saját sorát újra kiválasztva: NINCS bejövetel,
