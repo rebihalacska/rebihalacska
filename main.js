@@ -193,19 +193,23 @@
         setMenu(false);
 
         // ── Menüpont kiválasztása: a kijelölés és a kijelölés megszűnése
-        // EGY IDŐBEN fut. A kattintott sor stáblapja kifut balról jobbra, a
-        // régi aktív soré jobbról visszahúzódik (és az új oldal is most
-        // kezd beúszni a háttérben); amikor a kifutás véget ér (752 ms),
-        // a kiválasztott stáblapja is visszahúzódik, és a menü záródni
-        // kezd. Egy fázis: 4×68 ms lépés + 560 ms vonal = 752 ms
+        // egy animációban, de a kimenet (OUT_LEAD = 160 ms) ELŐBB indul,
+        // mint a bemenet: a régi aktív sor stáblapja rögtön visszahúzódik,
+        // 160 ms múlva indul a kattintott sor kifutása és az oldalváltás.
+        // Amikor a kifutás véget ér (OUT_LEAD + 752 ms), a kiválasztott
+        // stáblapja is visszahúzódik, és a menü záródni kezd.
+        // Egy fázis: 4×68 ms lépés + 560 ms vonal = 752 ms
         // (CSS: --st-dur a .is-seq-en). A ház azonnal zár.
         var busyRow = null;
         var seqTimer = 0;
+        var seqTimer2 = 0;
         var SEQ_PHASE = 752;
+        var OUT_LEAD = 160;
         var SEQ_TAIL = 980;   // a zárás (880 ms) után vesszük le az osztályokat
 
         function cancelBusy() {
             window.clearTimeout(seqTimer);
+            window.clearTimeout(seqTimer2);
             if (busyRow) busyRow.classList.remove("is-arming", "is-replay", "is-seq");
             busyRow = null;
         }
@@ -224,40 +228,35 @@
             busyRow = row;
             if (url) swapContent(url, true);
 
-            // Régi kijelölés eltűnése ÉS az új kifutása egyszerre. Az oldal
-            // osztálya a zárás végéig rajta marad: a swap után lekerül róla
-            // az aria-current, és korábban levéve egy pillanatra újra
-            // kirajzolódna.
+            // A régi kijelölés eltűnése rögtön indul. Az osztálya a zárás
+            // végéig rajta marad: a swap után lekerül róla az aria-current,
+            // és korábban levéve egy pillanatra újra kirajzolódna.
             var old = menuPanel.querySelector(".m-row[aria-current]");
             if (old && old !== row) {
                 window.clearTimeout(replayTimer);
-                rowRetract(old, SEQ_PHASE * 2 + 1050);
+                rowRetract(old, OUT_LEAD + SEQ_PHASE + 1050);
             }
-            row.classList.add("is-seq", "is-arming");
 
+            // A bejövetel (a kattintott sor kifutása) OUT_LEAD-del később indul.
             seqTimer = window.setTimeout(function () {
-                busyRow = null;
-                // a kiválasztott stáblapja visszahúzódik, és a menü zárul
-                rowRetract(row, SEQ_TAIL);
-                setMenu(false);
-            }, SEQ_PHASE);
+                row.classList.add("is-seq", "is-arming");
+                seqTimer2 = window.setTimeout(function () {
+                    busyRow = null;
+                    // a kiválasztott stáblapja visszahúzódik, és a menü zárul
+                    rowRetract(row, SEQ_TAIL);
+                    setMenu(false);
+                }, SEQ_PHASE);
+            }, OUT_LEAD);
         }
 
-        // Az aktuális oldal saját sorát újra kiválasztva: a stáblap 0-ról
-        // kifut, majd visszahúzódik, és közben a lap zárul.
+        // Az aktuális oldal saját sorát újra kiválasztva: NINCS bejövetel,
+        // csak a kijelölés megszűnése (a stáblap visszahúzódik) — és a menü
+        // azonnal záródni kezd.
         function startSame(row) {
             cancelBusy();
-            busyRow = row;
             window.clearTimeout(replayTimer);
-            row.classList.add("is-seq");
-            row.classList.remove("is-replay");
-            void row.offsetWidth;
-            row.classList.add("is-replay");
-            seqTimer = window.setTimeout(function () {
-                busyRow = null;
-                rowRetract(row, SEQ_TAIL);
-                setMenu(false);
-            }, SEQ_PHASE);
+            rowRetract(row, SEQ_TAIL);
+            setMenu(false);
         }
 
         menuBtn.addEventListener("click", function () {

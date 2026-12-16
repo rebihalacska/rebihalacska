@@ -797,13 +797,10 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 
     .site-header[data-menu="open"] .m-top-in > * + * { transition-delay: 135ms; }
 
-    /* Mindkét felső gomb a saját alsó hajszálvonalával együtt mozog: a
-       vonal a gomb széléhez tartozik (nem a sor alá), így külön-külön
-       csúsznak be felülről és ki felfelé. */
+    /* A felső két gomb a saját maga mozog: nincs alattuk hajszálvonal. */
     .m-home.home-btn {
         background: var(--cream);
         color: var(--ink);
-        border-bottom: 1px solid var(--rule);
         -webkit-tap-highlight-color: transparent;
     }
 
@@ -821,7 +818,6 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
         border: 0;
         background: var(--ink);
         color: var(--bg);
-        border-bottom: 1px solid var(--rule);
         font-family: var(--font-text);
         font-weight: 700;
         font-size: clamp(1rem, 4.6vw, 1.15rem);
