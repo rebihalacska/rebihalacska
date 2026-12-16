@@ -195,10 +195,16 @@
         // ── Menüpont: a kattintott sor stáblapja balról jobbra fut ki, ÉS
         // MIKÖZBEN az új oldal beúszik (a swap azonnal indul); a lap csak
         // a stáblap kifutása után zárul. A régi aktív sor stáblapja ezalatt
-        // húzódik vissza. A ház és a nyelvváltó azonnal zár.
+        // jobbra húzódik vissza. A ház és a nyelvváltó azonnal zár.
         var armRow = null;
         var armTimer = 0;
         var armEndHandler = null;
+
+        // Az aktuális oldal saját sorát újra kiválasztva: a stáblap 0-ról
+        // újrafut (mint nyitáskor), és csak utána zárul a lap.
+        var sameRow = null;
+        var sameTimer = 0;
+        var sameHandler = null;
 
         function cancelArm() {
             if (!armRow) return;
@@ -208,6 +214,15 @@
             armRow.classList.remove("is-arming");
             armRow = null;
             armEndHandler = null;
+        }
+
+        function cancelSame() {
+            if (!sameRow) return;
+            window.clearTimeout(sameTimer);
+            var last = sameRow.querySelector(".nav-staff i:last-child");
+            if (last && sameHandler) last.removeEventListener("animationend", sameHandler);
+            sameRow = null;
+            sameHandler = null;
         }
 
         function finishArm() {
@@ -221,14 +236,45 @@
             setMenu(false);
         }
 
+        function finishSame() {
+            if (!sameRow) return;
+            var row = sameRow;
+            cancelSame();
+            // Az aria-current tartja kirajzolva; a replay osztályt a zárás
+            // után vesszük le.
+            window.setTimeout(function () { row.classList.remove("is-replay"); }, 980);
+            setMenu(false);
+        }
+
+        function startSame(row) {
+            cancelSame();
+            window.clearTimeout(replayTimer);
+            sameRow = row;
+            row.classList.remove("is-replay");
+            void row.offsetWidth;
+            row.classList.add("is-replay");
+            var last = row.querySelector(".nav-staff i:last-child");
+            sameHandler = function (e) {
+                if (e && e.animationName && e.animationName !== "m-staff-draw") return;
+                finishSame();
+            };
+            if (last) last.addEventListener("animationend", sameHandler);
+            // Biztonsági időzítő, ha az animationend elmaradna.
+            sameTimer = window.setTimeout(finishSame, 1500);
+        }
+
         function startArm(row, url) {
             cancelArm();
             armRow = row;
             row.classList.add("is-arming");
 
-            // A régi aktív sor stáblapja visszahúzódik (ha másik sor).
+            // A régi aktív sor stáblapja jobbra visszahúzódik (ha másik sor).
+            // Ha épp az újrafutó (is-replay) animáció fut rajta, előbb azt
+            // vesszük le, különben az animáció felülírná a visszahúzódást.
             var old = menuPanel.querySelector(".m-row[aria-current]");
             if (old && old !== row) {
+                window.clearTimeout(replayTimer);
+                old.classList.remove("is-replay");
                 old.classList.add("is-unarming");
                 window.setTimeout(function () { old.classList.remove("is-unarming"); }, 900);
             }
@@ -250,6 +296,7 @@
 
         menuBtn.addEventListener("click", function () {
             cancelArm();
+            cancelSame();
             var next = !menuOpen;
             setMenu(next);
             if (next) {
@@ -270,15 +317,24 @@
             var target = event.target && event.target.closest ? event.target : null;
             if (!target) return;
 
-            // Amíg a stáblap fut, más gombra kattintás nem indít új folyamatot.
-            if (armRow) {
+            // Amíg egy stáblap-animáció fut, más gombra kattintás nem indít
+            // új folyamatot.
+            if (armRow || sameRow) {
                 event.preventDefault();
                 event.stopPropagation();
                 return;
             }
 
             var row = target.closest("a.m-row[href]");
-            if (row && menuOpen && !row.hasAttribute("aria-current") && !prefersReducedMotion()) {
+            if (row && menuOpen && !prefersReducedMotion()) {
+                if (row.hasAttribute("aria-current")) {
+                    // Az aktuális oldal újra kiválasztva: a stáblap újrafut,
+                    // aztán a lap zárul (az URL nem változik).
+                    event.preventDefault();
+                    event.stopPropagation();
+                    startSame(row);
+                    return;
+                }
                 var href = row.getAttribute("href");
                 if (href && href.charAt(0) === "/") {
                     var url = new URL(href, window.location.href);
@@ -300,6 +356,7 @@
             if (event.key === "Escape") {
                 event.preventDefault();
                 cancelArm();
+                cancelSame();
                 setMenu(false);
                 if (menuBtn) menuBtn.focus();
                 return;
