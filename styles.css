@@ -760,6 +760,17 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 
     .m-move { min-height: 0; overflow: hidden; }
 
+    /* GPU-réteg (will-change) a mozgatott elemeknek: a translateX/Y és a
+       scaleX a compositoron fusson, ne a fő szálon. A Safari transform-
+       animációt nem promótál magától, ha a réteg nincs megjelölve — ez
+       okozott lagot telefonon. */
+    .m-move > * { will-change: transform; }
+    .m-top-in > .m-home.home-btn,
+    .m-top-in > .m-lang.lang-btn { will-change: transform; }
+    .m-row .nav-staff i { will-change: transform; }
+    .m-sun-rays,
+    .m-sun-cross { will-change: transform, opacity; }
+
     /* Ki: ugyanaz a vízesés söpör ki, fentről lefelé, kényelmesen:
        55 ms lépés, 560 ms, lágy gyorsuló-lassuló ív — a szem végigkíséri. */
     .m-move > * {
@@ -948,21 +959,10 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
         transition-delay: calc(var(--i, 0) * 68ms);
     }
 
-    /* Futó animáció közbeni visszahúzódás (main.js): a vonalak a
-       pillanatnyi értékükről (--from, amit JS ír be a computed
-       transformból) futnak vissza 0-ra — a .is-replay animációja helyett
-       (később van, azonos specificitással). scaleX → scaleX, tehát
-       interpolálható; közben transition nincs. */
-    @keyframes m-staff-unwind {
-        from { transform: scaleX(var(--from, 1)); }
-        to { transform: scaleX(0); }
-    }
-
-    .m-row.is-unwind .nav-staff i {
-        transition: none;
-        animation: m-staff-unwind var(--st-dur, 760ms) cubic-bezier(0.16, 0.66, 0.24, 1) both;
-        animation-delay: calc(var(--i, 0) * 68ms);
-    }
+    /* Futó animáció közbeni visszahúzódásnál (main.js, WAAPI) a CSS
+       transition nem szólhat közbe — a transition a kaszkádban a WAAPI
+       animáció fölé kerülne, ezért itt teljesen kikapcsoljuk. */
+    .m-row.is-unwind .nav-staff i { transition: none; }
 
     /* Fekvő telefon (alacsony nézet): a fejléc és a stáblap összébb húz,
        hogy mind az öt menüpont kiférjen. */

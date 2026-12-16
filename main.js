@@ -194,7 +194,11 @@
         });
         var row = menuPanel.querySelector(".m-row[aria-current]");
         if (!row || prefersReducedMotion()) return;
-        void row.offsetWidth;
+        // Csak akkor kell kényszerített reflow az újraindításhoz, ha a
+        // soron tényleg ott volt az is-replay (különben a class levétele
+        // és felvétele közt nincs minek leülnie — a reflow fölösleges
+        // layout-flush lenne épp a nyitó animáció elején).
+        if (row.classList.contains("is-replay")) void row.offsetWidth;
         row.classList.add("is-replay");
         var last = row.querySelector(".nav-staff i:last-child");
         replayEndHandler = function (e) {
@@ -247,10 +251,10 @@
         // A sor stáblapjának visszahúzódása. Ha a sor épp animációban van
         // (is-replay / is-arming / is-out — pl. a nyitáskori replay még
         // fut), a CSS transition nem indulna el (animáció alatt a Chromium
-        // nem indít transitiont), ezért a pillanatnyi értéket --from-ba
-        // írjuk, és a m-staff-unwind kulcskocka animálja vissza 0-ra
-        // ugyanazzal a lépéssel és ívvel — így nincs ugrás sem értékben,
-        // sem helyzetben (a horgony a bal vég marad).
+        // nem indít transitiont), ezért WAAPI-val animáljuk a vonalakat a
+        // pillanatnyi értékükről 0-ra, ugyanazzal a lépéssel és ívvel.
+        // A kulcskockák scaleX(szám) → scaleX(0) alakúak (nem matrix():
+        // a szinguláris matrix végérték miatt discrete lenne).
         // onEnd: az utolsó vonal animationendjén azonnal levesszük az
         // osztályt; különben a zárás végéig (keepFor) marad.
         function rowRetract(row, keepFor, onEnd) {
@@ -262,23 +266,29 @@
                 if (cleared) return;
                 cleared = true;
                 row.classList.remove("is-unarming", "is-unwind", "is-seq", "is-arming", "is-replay", "is-out");
-                Array.prototype.forEach.call(row.querySelectorAll(".nav-staff i"), function (el) {
-                    el.style.removeProperty("--from");
-                });
             };
             if (midFlight) {
                 clearReplayListener();
-                Array.prototype.forEach.call(row.querySelectorAll(".nav-staff i"), function (el) {
+                var anims = [];
+                Array.prototype.forEach.call(row.querySelectorAll(".nav-staff i"), function (el, i) {
                     var cur = getComputedStyle(el).transform;
                     var a = 1;
                     if (cur && cur !== "none") {
                         try { a = new DOMMatrixReadOnly(cur).a; } catch (err) { a = 1; }
                     }
-                    el.style.setProperty("--from", a.toFixed(4));
+                    try {
+                        anims.push(el.animate(
+                            [{ transform: "scaleX(" + a.toFixed(4) + ")" }, { transform: "scaleX(0)" }],
+                            { duration: 560, delay: i * 68, easing: "cubic-bezier(0.16, 0.66, 0.24, 1)", fill: "both" }
+                        ));
+                    } catch (err) { /* ignore */ }
                 });
-                row.classList.add("is-seq", "is-unwind");
+                row.classList.add("is-seq", "is-unwind");   // transition: none
                 row.classList.remove("is-arming", "is-replay", "is-out");
-                window.setTimeout(clear, keepFor);
+                window.setTimeout(function () {
+                    Array.prototype.forEach.call(anims, function (a) { try { a.cancel(); } catch (err) {} });
+                    clear();
+                }, keepFor);
                 return;
             }
             row.classList.add("is-seq");
