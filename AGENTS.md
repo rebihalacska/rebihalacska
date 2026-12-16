@@ -25,6 +25,15 @@ python3 tools/edit_lock.py status      # FREE (exit 0) or LOCKED (exit 2)
 - **FREE** → take the lock first, then edit:
   `python3 tools/edit_lock.py acquire <owner> "<short task>"` (atomic; exit 2
   if someone got there first).
+- **Guard before writing — the pushback.** Run
+  `python3 tools/edit_lock.py guard <owner>` before the first write of any
+  batch. It exits 0 only when the repo is free or the lock is yours; exit 2
+  means **somebody else is editing**: stop, do not touch a file, do not
+  commit, do not remove the lock. The command prints who holds it, since
+  when and what task, plus the `wait` line to queue with; the lock stays
+  until its owner releases it. An editor that skips the guard gets the same
+  refusal from an agent or hook that does run it — the lock is not advisory
+  to a second writer.
 - **LOCKED by someone else** → **do not edit, do not commit, do not remove the
   lock.** Post a note / leave your request in the thread or kanban, and
   auto-continue later when the lock is released (next turn / next run, or
