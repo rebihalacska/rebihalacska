@@ -294,6 +294,7 @@ html.no-stave-anim .nav-staff i { transition: none !important; }
 }
 
 .tg-cell {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -310,12 +311,28 @@ html.no-stave-anim .nav-staff i { transition: none !important; }
 .tg-cell:nth-child(7n+1) { border-left: 0; }
 .tg-cell.tg-last-row { border-bottom: 0; }
 
+/* Az alsó sor függőleges vonalai felülről lefelé 100% → 0% halványulnak,
+   és a lap aljáig (a site aljáig) futnak — az utolsó sornak nincs alsó
+   vonala. */
+.tg-cell.tg-last-row:not(:nth-child(7n+1)) { border-left: 0; }
+.tg-cell.tg-last-row::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: linear-gradient(to bottom, var(--grid-line), rgba(198, 185, 161, 0));
+    pointer-events: none;
+}
+.tg-cell.tg-last-row:nth-child(7n+1)::after { display: none; }
+
 /* Finom tűnés-előbukkanás: távozáskor 180 ms késleltetés (cooldown),
    megjelenéskor azonnal. */
 .tg-label {
     font-family: var(--font-text);
     font-weight: 400;
-    font-size: calc(var(--tg-cell, 200px) * 0.32);
+    font-size: calc(var(--tg-label-base, var(--tg-cell, 200px)) * 0.32);
     letter-spacing: 0.01em;
     opacity: 0;
     transition: opacity 300ms ease 180ms;
@@ -391,6 +408,7 @@ html.no-stave-anim .nav-staff i { transition: none !important; }
    (--row-h) JS-ből jön; minden más méret abból számol. */
 
 html.page-lock { overflow: hidden; scrollbar-gutter: auto; }
+html.page-lock body { -webkit-user-select: none; user-select: none; }
 
 main.page-koncert {
     height: calc(100vh - var(--header-h));
@@ -432,7 +450,7 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     display: flex;
     align-items: baseline;
     min-width: 0;
-    padding-top: calc(var(--row-h) * 0.05);
+    padding-top: calc(var(--row-h) * 0.05 + 4px);
     line-height: 1;
 }
 
@@ -454,7 +472,7 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 
 .cal-num {
     flex: 0 0 auto;
-    padding-left: var(--cell-x);
+    padding-left: calc(var(--cell-x) - 5px);
     font-family: var(--font-text);
     font-weight: 400;
     font-size: max(14px, calc(var(--row-h) * 0.30));
@@ -469,7 +487,7 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     margin-left: 0.4em;
     font-family: var(--font-text);
     font-style: italic;
-    font-weight: 400;
+    font-weight: 700;
     font-size: max(10px, calc(var(--row-h) * 0.25));
     line-height: 1;
     color: var(--ink-2);
@@ -515,6 +533,8 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 .cal-cell.is-past .cal-num { opacity: 0.62; }
 .cal-cell.is-past .cal-mon { opacity: 0.62; }
 .cal-cell.is-past .cal-tulip { opacity: 0.45; }
+/* Mai és jövőbeli napok, ahol nincs koncert: csak a napszám halványul. */
+.cal-cell:not(.is-past):not(.is-concert) .cal-num { opacity: 0.38; }
 /* A fejléc és a múlt cellái azonos földön ülnek (--band = --dim): a
    fejléc alsó éle egyetlen hajszálvonal, a sorok közti vonalak a
    sávok/Ház-oszlop határán, 1px szélesen, a gombok széle fölött
@@ -524,17 +544,32 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
    ::before-jével dupla vonal lett a fejléc alatt): a látható első sor
    celláinak ::before-ja rajzolja, pont a fejléc alsó élénél. */
 .cal-viewport { position: relative; }
-.cal-viewport::after {
-    content: "";
+/* Az utolsó látható sorból nincs alsó vízszintes vonal; a függőleges vonalak
+   a sor tetején 100%-osak, lefelé fokozatosan 0%-ig halványulnak, és a
+   site aljáig (a <main> aljáig) futnak. A sorbeli vonalakat ilyenkor a
+   .cal-fade réteg adja (lásd lent), ezért a cella saját ::after-je elrejtve. */
+.cal-cell.cal-last-row::after { display: none; }
+
+.cal-fade {
     position: absolute;
     left: 0;
     right: 0;
-    bottom: 0;
-    height: 1px;
-    background: var(--grid-line);
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     z-index: 3;
     pointer-events: none;
 }
+.cal-fade span { position: relative; }
+.cal-fade span::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: linear-gradient(to bottom, var(--grid-line) 0%, rgba(198, 185, 161, 0) 100%);
+}
+.cal-fade span:first-child::before { display: none; }
 .cal-cell.is-today .cal-num { color: var(--accent); }
 
 .cal-cell.is-today .cal-mon { color: var(--accent); opacity: 0.8; }
@@ -542,15 +577,33 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 .cal-cell.is-month-start::before { background: var(--ink); }
 
 .cal-tulip {
+    display: block;
+    width: 100%;
+    height: auto;
+    fill: var(--accent);
+    pointer-events: none;
+}
+
+.cal-tulip-btn {
     position: absolute;
     left: 50%;
     top: calc(var(--row-h) * 0.43);
     width: calc(var(--row-h) * 0.5);
-    height: auto;
+    height: calc(var(--row-h) * 0.5);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
     transform: translateX(-50%);
-    fill: var(--accent);
-    pointer-events: none;
+    cursor: pointer;
+    z-index: 2;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 160ms ease;
 }
+.cal-tulip-btn:hover { transform: translateX(-50%) scale(1.06); }
+.cal-tulip-btn:active { transform: translateX(-50%) scale(0.94); }
+.cal-tulip-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.cal-tulip-btn:focus-visible .cal-tulip { fill: var(--ink); }
 
 /* ── Naptár gombok (Korábbi / Következő koncertek) ────────────────────── */
 .cal-controls {
