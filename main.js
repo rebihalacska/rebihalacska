@@ -658,6 +658,17 @@
                     swapContent("/", true);
                     return;
                 }
+                // A fejléc-sáv Elérhetőség linkje: saját kezelés, hogy a
+                // záró kaszkád fusson (a document delegálás csak a
+                // .nav-cell linkeket fogja).
+                if (hit.classList.contains("m-contact")) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    deselectActive();
+                    setMenu(false);
+                    swapContent("/elerhetoseg/", true);
+                    return;
+                }
                 setMenu(false);
             }
         });
@@ -1283,6 +1294,13 @@
                 cell.removeAttribute("aria-current");
             }
         });
+        // A mobil fejléc-sáv Elérhetőség linkje (nincs .m-row sora): az
+        // aktuális oldalon aria-current="page" (aláhúzva).
+        var mContact = menuPanel ? menuPanel.querySelector(".m-contact") : null;
+        if (mContact) {
+            if (slug === "elerhetoseg") mContact.setAttribute("aria-current", "page");
+            else mContact.removeAttribute("aria-current");
+        }
         if (instant) {
             // a transition nélküli állapot rögzüljön, mielőtt az osztály lekerül
             void root.offsetWidth;

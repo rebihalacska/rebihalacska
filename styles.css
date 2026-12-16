@@ -797,7 +797,7 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
         right: 0;
         height: 100vh;
         height: 100svh;   /* kis nézetmagasság: az URL-sáv mozgása nem méretezi át a panelt */
-        grid-template-rows: auto repeat(5, minmax(0, 1fr));
+        grid-template-rows: auto repeat(4, minmax(0, 1fr));
         padding:
             env(safe-area-inset-top, 0px)
             env(safe-area-inset-right, 0px)
@@ -829,6 +829,7 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
        okozott lagot telefonon. */
     .m-move > * { will-change: transform; }
     .m-top-in > .m-home.home-btn,
+    .m-top-in > .m-contact,
     .m-top-in > .m-lang.lang-btn { will-change: transform; }
     .m-row.is-seq .nav-staff i,
     .m-row.is-replay .nav-staff i { will-change: transform; }
@@ -857,7 +858,7 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 
     .m-top-in {
         display: grid;
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.45fr) minmax(0, 0.85fr);
         height: 64px;
         margin-right: 58px;
         overflow: hidden;
@@ -869,21 +870,25 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
        korábbi .m-top-in > * szabályt a .lang-btn transition-je felülírta,
        ezért ugrott a nyelvváltó záráskor. */
     .m-top-in > .m-home.home-btn,
+    .m-top-in > .m-contact,
     .m-top-in > .m-lang.lang-btn {
         transform: translateY(-101%);
         transition: transform 560ms cubic-bezier(0.5, 0, 0.3, 1);
         transition-delay: 40ms;
     }
 
+    .m-top-in > .m-contact { transition-delay: 68ms; }
     .m-top-in > .m-lang.lang-btn { transition-delay: 95ms; }
 
     .site-header[data-menu="open"] .m-top-in > .m-home.home-btn,
+    .site-header[data-menu="open"] .m-top-in > .m-contact,
     .site-header[data-menu="open"] .m-top-in > .m-lang.lang-btn {
         transform: translateY(0);
         transition: transform 640ms cubic-bezier(0.16, 0.84, 0.28, 1);
         transition-delay: 60ms;
     }
 
+    .site-header[data-menu="open"] .m-top-in > .m-contact { transition-delay: 97ms; }
     .site-header[data-menu="open"] .m-top-in > .m-lang.lang-btn { transition-delay: 135ms; }
 
     /* A felső két gomb a saját maga mozog: nincs alattuk hajszálvonal. */
@@ -899,6 +904,34 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     .m-home:focus-visible { outline: 2px solid var(--ink); outline-offset: -6px; }
 
     .m-home .home-icon { width: 30px; }
+
+    /* A fejléc közepe a menü tetején: Elérhetőség (tinta a krémen, mint a
+       ház), a nyelvváltó lap a jobb szélen. A céloldalon aláhúzva. */
+    .m-contact {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        padding: 0 4px;
+        background: var(--cream);
+        color: var(--ink);
+        font-family: var(--font-text);
+        font-weight: 700;
+        font-size: clamp(0.78rem, 3.4vw, 0.95rem);
+        letter-spacing: 0;
+        line-height: 1;
+        white-space: nowrap;
+        text-decoration: none;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .m-contact[aria-current="page"] {
+        text-decoration: underline;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 0.42em;
+    }
+
+    .m-contact:focus-visible { outline: 2px solid var(--ink); outline-offset: -6px; }
 
     .m-lang.lang-btn {
         width: 100%;
@@ -1171,8 +1204,10 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     .m-top-in > *,
     .site-header[data-menu="open"] .m-top-in > *,
     .m-top-in > .m-home.home-btn,
+    .m-top-in > .m-contact,
     .m-top-in > .m-lang.lang-btn,
     .site-header[data-menu="open"] .m-top-in > .m-home.home-btn,
+    .site-header[data-menu="open"] .m-top-in > .m-contact,
     .site-header[data-menu="open"] .m-top-in > .m-lang.lang-btn { transition: none; }
     .m-move > *,
     .site-header[data-menu="open"] .m-move > * { transition: none; transition-delay: 0ms; }
