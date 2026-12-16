@@ -831,6 +831,7 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     .m-lang.lang-btn:focus-visible { outline: 2px solid var(--bg); outline-offset: -5px; }
 
     .m-row.nav-cell {
+        --m-fs: min(clamp(1.4rem, 10.5cqw, 3.6rem), 6.2vh);
         height: 100%;
         border-left: 0;
         -webkit-tap-highlight-color: transparent;
@@ -844,16 +845,18 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
         padding: 0 var(--gutter);
     }
 
-    .m-row .m-word { position: relative; display: inline-block; }
+    .m-row .m-word { display: inline-block; }
 
     .m-row .nav-label {
-        font-size: min(clamp(1.4rem, 10.5cqw, 3.6rem), 6.2vh);
+        font-size: var(--m-fs);
         line-height: 1;
     }
 
-    /* A stáblap a szó alatt, a szó szélességében, szorosan: aláhúzás. */
+    /* A stáblap a szó alatt, széltől szélig (a teljes sor szélességében),
+       szorosan: aláhúzás. A sor közepére igazítva, a felirat betűméretéből
+       számolva (a .m-word már nem horgony). */
     .m-row .nav-staff {
-        top: calc(100% + 9px);
+        top: calc(50% + var(--m-fs) / 2 + 9px);
         bottom: auto;
         height: 20px;
     }
@@ -870,8 +873,8 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
         .m-top-in { height: 48px; margin-right: 48px; }
         .m-home .home-icon { width: 24px; }
         .m-lang.lang-btn { font-size: 0.95rem; }
-        .m-row .nav-staff { height: 16px; top: calc(100% + 5px); }
-        .m-row .nav-label { font-size: min(clamp(1.2rem, 9cqw, 2.6rem), 5vh); }
+        .m-row.nav-cell { --m-fs: min(clamp(1.2rem, 9cqw, 2.6rem), 5vh); }
+        .m-row .nav-staff { height: 16px; top: calc(50% + var(--m-fs) / 2 + 5px); }
     }
 
     .narrow-note {
