@@ -192,80 +192,36 @@
         syncMenuLabel();
         setMenu(false);
 
-        // ── Menüpont: a kattintott sor stáblapja balról jobbra fut ki, ÉS
-        // MIKÖZBEN az új oldal beúszik (a swap azonnal indul); a lap csak
-        // a stáblap kifutása után zárul. A régi aktív sor stáblapja ezalatt
-        // jobbra húzódik vissza. A ház és a nyelvváltó azonnal zár.
-        var armRow = null;
-        var armTimer = 0;
-        var armEndHandler = null;
+        // ── Menüpont kiválasztása: kombinált animáció. A kattintott sor
+        // stáblapja balról jobbra fut ki, a régi aktív soré jobbról
+        // visszahúzódik, AZONNAL indul az oldalváltás (az új oldal beúszik),
+        // és egy rövid ütem után a menü is zárni kezd — a stáblapok a
+        // kicsúszó sorokkal együtt tűnnek el. A ház azonnal zár.
+        var busyRow = null;
+        var closeTimer = 0;
 
-        // Az aktuális oldal saját sorát újra kiválasztva: a stáblap 0-ról
-        // újrafut (mint nyitáskor), és csak utána zárul a lap.
-        var sameRow = null;
-        var sameTimer = 0;
-        var sameHandler = null;
-
-        function cancelArm() {
-            if (!armRow) return;
-            window.clearTimeout(armTimer);
-            var last = armRow.querySelector(".nav-staff i:last-child");
-            if (last && armEndHandler) last.removeEventListener("transitionend", armEndHandler);
-            armRow.classList.remove("is-arming");
-            armRow = null;
-            armEndHandler = null;
+        function cancelBusy() {
+            window.clearTimeout(closeTimer);
+            busyRow = null;
         }
 
-        function cancelSame() {
-            if (!sameRow) return;
-            window.clearTimeout(sameTimer);
-            var last = sameRow.querySelector(".nav-staff i:last-child");
-            if (last && sameHandler) last.removeEventListener("animationend", sameHandler);
-            sameRow = null;
-            sameHandler = null;
-        }
-
-        function finishArm() {
-            if (!armRow) return;
-            var row = armRow;
-            cancelArm();
-            // A kirajzolt stáblap a sorral együtt úszik ki; a zárás után
-            // vesszük le, amikor a sor már a képernyőn kívül van.
-            row.classList.add("is-arming");
-            window.setTimeout(function () { row.classList.remove("is-arming"); }, 980);
-            setMenu(false);
-        }
-
-        function finishSame() {
-            if (!sameRow) return;
-            var row = sameRow;
-            cancelSame();
-            // Az aria-current tartja kirajzolva; a replay osztályt a zárás
-            // után vesszük le.
-            window.setTimeout(function () { row.classList.remove("is-replay"); }, 980);
-            setMenu(false);
-        }
-
-        function startSame(row) {
-            cancelSame();
-            window.clearTimeout(replayTimer);
-            sameRow = row;
-            row.classList.remove("is-replay");
-            void row.offsetWidth;
-            row.classList.add("is-replay");
-            var last = row.querySelector(".nav-staff i:last-child");
-            sameHandler = function (e) {
-                if (e && e.animationName && e.animationName !== "m-staff-draw") return;
-                finishSame();
-            };
-            if (last) last.addEventListener("animationend", sameHandler);
-            // Biztonsági időzítő, ha az animationend elmaradna.
-            sameTimer = window.setTimeout(finishSame, 1500);
+        // A zárás a stáblap-animáció indulása után 220 ms-mal kezdődik, hogy
+        // a vonalak már fussanak, mire a sorok kicsúsznak. Az osztályokat a
+        // zárás után vesszük le (a sor akkor már a képernyőn kívül van).
+        function scheduleClose(row) {
+            window.clearTimeout(closeTimer);
+            closeTimer = window.setTimeout(function () {
+                busyRow = null;
+                setMenu(false);
+            }, 220);
+            window.setTimeout(function () {
+                if (row) row.classList.remove("is-arming", "is-replay");
+            }, 220 + 820);
         }
 
         function startArm(row, url) {
-            cancelArm();
-            armRow = row;
+            cancelBusy();
+            busyRow = row;
             row.classList.add("is-arming");
 
             // A régi aktív sor stáblapja jobbra visszahúzódik (ha másik sor).
@@ -280,24 +236,25 @@
                 window.setTimeout(function () { old.classList.remove("is-unarming"); }, 1150);
             }
 
-            var last = row.querySelector(".nav-staff i:last-child");
-            armEndHandler = function (e) {
-                if (e && e.propertyName && e.propertyName !== "transform") return;
-                finishArm();
-            };
-            if (last) last.addEventListener("transitionend", armEndHandler);
-            // Biztonsági időzítő, ha a transitionend valamiért elmaradna
-            // (a stáblap 4×68 ms lépéssel, 760 ms alatt fut ki, ~1032 ms).
-            armTimer = window.setTimeout(finishArm, 1250);
-
-            // Az oldalváltás MOST indul: az új tartalom a stáblap kifutása
-            // közben úszik be a (még teljesen letakart) lap mögött.
+            // Az oldalváltás MOST indul, a menü zárása a rövid ütem után.
             if (url) swapContent(url, true);
+            scheduleClose(row);
+        }
+
+        // Az aktuális oldal saját sorát újra kiválasztva: a stáblap 0-ról
+        // újrafut, és ugyanígy, egy ütem után a lap is zárul.
+        function startSame(row) {
+            cancelBusy();
+            busyRow = row;
+            window.clearTimeout(replayTimer);
+            row.classList.remove("is-replay");
+            void row.offsetWidth;
+            row.classList.add("is-replay");
+            scheduleClose(row);
         }
 
         menuBtn.addEventListener("click", function () {
-            cancelArm();
-            cancelSame();
+            cancelBusy();
             var next = !menuOpen;
             setMenu(next);
             if (next) {
@@ -318,9 +275,9 @@
             var target = event.target && event.target.closest ? event.target : null;
             if (!target) return;
 
-            // Amíg egy stáblap-animáció fut, más gombra kattintás nem indít
+            // Amíg a kiválasztás üteme fut, más gombra kattintás nem indít
             // új folyamatot.
-            if (armRow || sameRow) {
+            if (busyRow) {
                 event.preventDefault();
                 event.stopPropagation();
                 return;
@@ -358,8 +315,7 @@
             if (!menuOpen) return;
             if (event.key === "Escape") {
                 event.preventDefault();
-                cancelArm();
-                cancelSame();
+                cancelBusy();
                 setMenu(false);
                 if (menuBtn) menuBtn.focus();
                 return;

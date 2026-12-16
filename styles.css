@@ -767,29 +767,19 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
         transition-delay: calc(var(--i, 0) * 60ms + 60ms);
     }
 
-    /* A menü teteje: a ház és a nyelvváltó a nap/× gomb mellett, egy sorban
-       (ház, nyelvváltó, menü gomb). Nyitáskor csak áttűnnek, nem csúsznak;
-       záráskor a vízesés első elemei: kicsúsznak jobbra, a hajszálvonallal
-       együtt — nem tűnnek el a többieknél gyorsabban. */
-    .m-move--top {
-        opacity: 0;
-        transition: opacity 560ms ease 40ms;
-    }
-
-    .site-header[data-menu="open"] .m-move--top {
-        opacity: 1;
-        transition: opacity 300ms ease 100ms;
-    }
-
+    /* A menü teteje (ház, nyelvváltó, hajszálvonal) FELÜLRŐL csúszik be és
+       felfelé is megy ki, a vízesés első elemeként — nem oldalról. A
+       .m-move--top overflow: hidden kivágja a fölötte lévő részt. */
     .m-move--top > * {
-        transform: translateX(103%);
+        transform: translateY(-101%);
         transition: transform 560ms cubic-bezier(0.5, 0, 0.3, 1);
         transition-delay: calc(var(--i, 0) * 55ms + 40ms);
     }
 
     .site-header[data-menu="open"] .m-move--top > * {
-        transform: none;
-        transition: none;
+        transform: translateY(0);
+        transition: transform 640ms cubic-bezier(0.16, 0.84, 0.28, 1);
+        transition-delay: calc(var(--i, 0) * 60ms + 60ms);
     }
 
     .m-top-in {
