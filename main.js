@@ -23,6 +23,80 @@
     // többi szöveg.
     document.documentElement.classList.add("no-lang-anim");
 
+    // ── Visszaforduló animációk: fék, majd vissza ────────────────────────
+    // Ha egy állapotváltás (mobil menü, nyelvváltó, naptár-sorok) egy
+    // MÁSIK irányú CSS-transition közben érkezik, az elem nem a teljes,
+    // lassú görbével indul újra az aktuális értékről (ettől érződött
+    // „laggy”-nak a kattintás): előbb kb. 100 ms alatt lefékezünk egy
+    // rövid, gyors ívvel (kicsit továbbviszi a mozgást), majd onnan fut a
+    // vissza-animáció a cél felé. Egy elemre egy WAAPI-animáció, két
+    // szakasszal; a végén cancel(), így a CSS-célállapot marad.
+    var REVERSE_DUR = 420;
+    var REVERSE_BRAKE = 0.26;
+    var REVERSE_PROPS = { "transform": 1, "opacity": 1, "color": 1, "background-color": 1, "grid-template-rows": 1 };
+
+    function reverseRestValue(prop, cur, target) {
+        if (prop !== "transform") return cur;
+        var m1 = /^matrix\(([^)]+)\)$/.exec(cur || "");
+        var m2 = /^matrix\(([^)]+)\)$/.exec(target || "");
+        if (!m1 || !m2) return cur;
+        var a = m1[1].split(",").map(Number);
+        var b = m2[1].split(",").map(Number);
+        if (a.length !== 6 || b.length !== 6 || a.some(isNaN) || b.some(isNaN)) return cur;
+        // a fék a pillanatnyi értékről kicsit tovább visz (a mozgás irányába)
+        var out = a.slice();
+        [0, 3, 4, 5].forEach(function (i) { out[i] = a[i] + (a[i] - b[i]) * 0.08; });
+        return "matrix(" + out.map(function (n) { return +n.toFixed(4); }).join(", ") + ")";
+    }
+
+    // apply() fut le az állapotváltozással; ha közben (root-on belül, vagy a
+    // megadott elemlistán) futó CSS-transition van, az visszafordul fékkel.
+    function applyWithReverse(root, apply, els) {
+        var running = (document.getAnimations ? document.getAnimations() : []).filter(function (a) {
+            var t = a.effect && a.effect.target;
+            if (!t || a.playState !== "running" || !a.transitionProperty) return false;
+            return els ? els.indexOf(t) !== -1 : (root === t || root.contains(t));
+        });
+        if (!running.length || prefersReducedMotion() || document.hidden) {
+            apply();
+            return;
+        }
+        var items = [];
+        running.forEach(function (a) {
+            var el = a.effect.target;
+            var prop = a.transitionProperty;
+            if (!REVERSE_PROPS[prop]) return;
+            if (items.some(function (x) { return x.el === el && x.prop === prop; })) return;
+            var val = getComputedStyle(el).getPropertyValue(prop);
+            if (!val || val === "none") return;
+            items.push({ el: el, prop: prop, cur: val });
+        });
+        if (!items.length) {
+            apply();
+            return;
+        }
+        running.forEach(function (a) { try { a.cancel(); } catch (err) { /* ignore */ } });
+        items.forEach(function (it) { it.el.style.setProperty("transition-property", "none"); });
+        apply();
+        items.forEach(function (it) { it.target = getComputedStyle(it.el).getPropertyValue(it.prop); });
+        void root.offsetWidth;
+        items.forEach(function (it) { it.el.style.removeProperty("transition-property"); });
+        items.forEach(function (it) {
+            if (!it.target || it.cur === it.target) return;
+            var rest = reverseRestValue(it.prop, it.cur, it.target);
+            var f0 = { offset: 0 };
+            var f1 = { offset: REVERSE_BRAKE };
+            var f2 = { offset: 1 };
+            f0[it.prop] = it.cur;
+            f1[it.prop] = rest;
+            f2[it.prop] = it.target;
+            f0.easing = "cubic-bezier(0.2, 0.75, 0.25, 1)";   // gyors fék
+            f1.easing = "cubic-bezier(0.22, 1, 0.36, 1)";     // innen vissza
+            var anim = it.el.animate([f0, f1, f2], { duration: REVERSE_DUR, fill: "both" });
+            anim.onfinish = function () { try { anim.cancel(); } catch (err) { /* ignore */ } };
+        });
+    }
+
     function readLang() {
         var params = new URLSearchParams(window.location.search);
         var fromUrl = params.get("lang");
@@ -44,7 +118,13 @@
         var root = document.documentElement;
         root.setAttribute("lang", lang);
         root.setAttribute("data-lang", lang);
-        if (header) header.setAttribute("data-lang", lang);
+        if (header) {
+            // nyelvváltó tömb/feliratok: ha épp mozog (félbeszakított
+            // átváltás), fékkel fordul vissza
+            applyWithReverse(header, function () {
+                header.setAttribute("data-lang", lang);
+            });
+        }
 
         document.querySelectorAll("[data-en]").forEach(function (el) {
             if (el.__lm) return;   // a morph épp animálja: a szöveget ő cseréli
@@ -319,7 +399,9 @@
     function setMenu(open) {
         if (!header || !menuBtn || !menuPanel) return;
         menuOpen = !!open;
-        header.setAttribute("data-menu", menuOpen ? "open" : "closed");
+        applyWithReverse(header, function () {
+            header.setAttribute("data-menu", menuOpen ? "open" : "closed");
+        });
         menuBtn.setAttribute("aria-expanded", menuOpen ? "true" : "false");
         if (menuOpen) menuPanel.removeAttribute("inert");
         else menuPanel.setAttribute("inert", "");
@@ -909,6 +991,7 @@
         loaded: false,
         head: false,         // éppen a fejléc-cellában ül-e a fel-gomb (split)
         splitP: 0,           // a split-morph időbeli állapota: 0 = nincs split, 1 = kész
+        splitV: 0,           // a split-morph ív menti állapota (0..1) — ebből indul a visszafordulás
         splitRaf: 0,         // futó split-morph rAF (0 = nincs)
         arrowRaf: 0,         // a split-ből kilépő nyíl saját csúszása (rAF)
         arrowEl: null        // az éppen animált nyíl-fél
@@ -1193,7 +1276,9 @@
         if (!rows) return;
         var offset = (cal.shift * (cal.N - 1) + (cal.N - 1)) * cal.rowH;
         if (animate) {
-            rows.style.transform = "translateY(" + (-offset) + "px)";
+            applyWithReverse(cal.main || rows, function () {
+                rows.style.transform = "translateY(" + (-offset) + "px)";
+            }, [rows]);
         } else {
             rows.style.transition = "none";
             rows.style.transform = "translateY(" + (-offset) + "px)";
@@ -1372,26 +1457,40 @@
             if (splitChange && inHeader && canAnim && headBtn) {
                 // BE: a gombot nem FLIP-eljük — a fekete mező a négyzet nyíl-
                 // felének helyéről indul (2H..3H) és a fejléc-cellába nő.
+                if (up.getAnimations) {
+                    up.getAnimations().forEach(function (a) {
+                        if (a.transitionProperty) return;
+                        try { a.cancel(); } catch (err) { /* ignore */ }
+                    });
+                }
                 ensureButtonShape(up, "up", upPlace);
                 placeButtonClasses(up, "up", upPlace);
-                runSplitAnim(up, headBtn, cal.splitP, 1);
+                runSplitAnim(up, headBtn, cal.splitV, 1);
             } else if (splitChange && !inHeader && canAnim) {
                 // KI: a gomb vissza-FLIP-el a rácsba, a Ház-cella a teljes
                 // magasságára nyílik vissza (a --home-pb 0-ig), és a nyíl-fél
                 // saját maga is a fejléc mezőjéből a négyzetbe csúszik.
                 headBtn.classList.remove("is-split");
                 var H0 = calHeaderH();
-                headBtn.style.setProperty("--home-pb", splitState(cal.splitP, H0).pb + "px");
+                var startTop = parseFloat(getComputedStyle(up).getPropertyValue("--ink-top"));
+                var startH = parseFloat(getComputedStyle(up).getPropertyValue("--ink-h"));
+                if (!isFinite(startTop)) startTop = 2 * H0 / 3;
+                if (!isFinite(startH)) startH = H0 / 3;
+                headBtn.style.setProperty("--home-pb", splitState(cal.splitV, H0).pb + "px");
+                up.style.removeProperty("--ink-top");
+                up.style.removeProperty("--ink-h");
                 moveCalButton(up, "up", upPlace, true);
-                animateArrowExit(up);
-                runSplitAnim(null, headBtn, cal.splitP, 0);
+                animateArrowExit(up, startTop, startH);
+                runSplitAnim(null, headBtn, cal.splitV, 0);
             } else {
                 moveCalButton(up, "up", upPlace, canAnim);
                 if (inHeader) {
                     cal.splitP = 1;
+                    cal.splitV = 1;
                     if (splitChange || !doAnim) resetSplitMorph();
                 } else if (splitChange || !doAnim) {
                     cal.splitP = 0;
+                    cal.splitV = 0;
                     resetSplitMorph();
                 }
             }
@@ -1444,6 +1543,12 @@
             return;
         }
         var first = btn.getBoundingClientRect();
+        if (btn.getAnimations) {
+            btn.getAnimations().forEach(function (a) {
+                if (a.transitionProperty) return; // CSS-transition maradjon
+                try { a.cancel(); } catch (err) { /* ignore */ }
+            });
+        }
         placeButtonClasses(btn, dir, place);
         var last = btn.getBoundingClientRect();
         var dx = first.left - last.left;
@@ -1562,16 +1667,19 @@
         }
     }
 
-    function animateArrowExit(btn) {
+    function animateArrowExit(btn, startTop, startH) {
         var arrow = btn.querySelector(".cal-btn-arrow");
         if (!arrow) return;
         var H = calHeaderH();
         if (prefersReducedMotion()) return;
+        if (!isFinite(startTop)) startTop = 2 * H / 3;
+        if (!isFinite(startH)) startH = H / 3;
         stopArrowAnim();
         cal.arrowEl = arrow;
-        // kezdőállapot: a split-mező relatív helye a négyzetben
-        arrow.style.top = (2 * H / 3) + "px";
-        arrow.style.height = (H / 3) + "px";
+        // kezdőállapot: az aktuális split-mező (fékkel félbeszakított morph
+        // esetén nem a végállapot, hanem ahol épp tart)
+        arrow.style.top = startTop + "px";
+        arrow.style.height = startH + "px";
         arrow.style.bottom = "auto";
         var dur = SHIFT_DUR;
         var t0 = 0;
@@ -1579,8 +1687,8 @@
             if (!t0) t0 = now;
             var q = Math.min(1, (now - t0) / dur);
             var e = splitBezier(q, SHIFT_EASE[0], SHIFT_EASE[1], SHIFT_EASE[2], SHIFT_EASE[3]);
-            arrow.style.top = ((2 * H / 3) + (H - 2 * H / 3) * e) + "px";
-            arrow.style.height = ((H / 3) + (H - H / 3) * e) + "px";
+            arrow.style.top = (startTop + (H - startTop) * e) + "px";
+            arrow.style.height = (startH + (H - startH) * e) + "px";
             if (q < 1) {
                 cal.arrowRaf = requestAnimationFrame(step);
             } else {
@@ -1605,6 +1713,7 @@
         var dist = Math.abs(target - fromS);
         if (dist < 0.001 || prefersReducedMotion()) {
             cal.splitP = target;
+            cal.splitV = target;
             if (target >= 1) applySplitState(up, headBtn, splitState(1, H));
             else clearSplitVars(up, headBtn);
             return;
@@ -1618,13 +1727,15 @@
             var q = Math.min(1, (now - t0) / dur);
             var e = splitBezier(q, SHIFT_EASE[0], SHIFT_EASE[1], SHIFT_EASE[2], SHIFT_EASE[3]);
             var v = fromS + dir * dist * e;   // az ív menti haladás (0..1)
-            cal.splitP = q;                   // időbeli haladás (re-entráláshoz)
+            cal.splitP = q;                   // időbeli haladás
+            cal.splitV = v;                   // ív menti állapot (re-entráláshoz)
             applySplitState(up, headBtn, splitState(v, H));
             if (q < 1) {
                 cal.splitRaf = requestAnimationFrame(step);
             } else {
                 cal.splitRaf = 0;
                 cal.splitP = target;           // a következő morph innen indul
+                cal.splitV = target;
                 clearSplitVars(up, headBtn);   // a CSS alapérték = a végállapot
             }
         }
@@ -2054,6 +2165,7 @@
         cal.shift = 0;
         cal.head = false;
         cal.splitP = 0;
+        cal.splitV = 0;
         stopSplitAnim();
         stopArrowAnim();
         cal.rowsEl = main.querySelector(".cal-rows");
@@ -2087,6 +2199,7 @@
         stopArrowAnim();
         cal.head = false;
         cal.splitP = 0;
+        cal.splitV = 0;
         var headBtn = document.querySelector(".site-header .home-btn");
         if (headBtn) {
             headBtn.classList.remove("is-split");
