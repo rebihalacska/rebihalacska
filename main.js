@@ -101,13 +101,28 @@
         return currentLang() === "en" ? pathname + "?lang=en" : pathname;
     }
 
+    // Nyelvváltás: ha a böngésző támogatja a View Transitions API-t, a
+    // régi és az új szöveg keresztfade-del cserélődik (a pillanatkép alatt
+    // fut a DOM-csere); egyébként azonnal vált. Csökkentett mozgásnál
+    // nincs átmenet.
+    function switchLanguage(lang) {
+        var run = function () {
+            applyLanguage(lang, true);
+            calOnLanguage();
+        };
+        if (typeof document.startViewTransition === "function" && !prefersReducedMotion()) {
+            try {
+                document.startViewTransition(run);
+                return;
+            } catch (err) { /* fall through */ }
+        }
+        run();
+    }
+
     langButtons.forEach(function (btn) {
         btn.addEventListener("click", function () {
             var lang = btn.getAttribute("data-lang");
-            if (lang === "hu" || lang === "en") {
-                applyLanguage(lang, true);
-                calOnLanguage();
-            }
+            if (lang === "hu" || lang === "en") switchLanguage(lang);
         });
     });
 
