@@ -145,13 +145,17 @@ a { color: inherit; }
     position: absolute;
     left: 0;
     right: 0;
-    bottom: 0;
+    bottom: -1px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     height: var(--staff-h);
     pointer-events: none;
 }
+/* Az ötödik (alsó) vonal a fejléc-él 1px-ével lejjebb lóg (bottom: -1px): így
+   a sor-1 celláinak ::before vonalára (ugyanaz az y, 1440×900-on 108..109) ül,
+   nem egy pixellel fölé (107..108). A négy felső vonal 1px-cel lejjebb csúszik
+   a boxszal; a köztük lévő távolság marad egyenletes. */
 
 .nav-staff i {
     display: block;
@@ -479,6 +483,20 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 
 .cal-cell:hover .cal-wd { opacity: 0.55; transition: opacity 140ms ease 0ms; }
 
+/* Hosszú hónapnév mellett a naprövidítés a jobb szélre, a tulipán vonalára
+   kerül (a JS a scrollWidth > clientWidth cellákra teszi a cal-wd--low-t):
+   a tulipán függőleges közepe top: 0.43·row-h + 0.25·row-h = 0.68·row-h. */
+.cal-cell.cal-wd--low .cal-wd {
+    position: absolute;
+    right: var(--cell-x);
+    left: auto;
+    top: calc(var(--row-h) * 0.68);
+    transform: translateY(-50%);
+    align-self: auto;
+    margin: 0;
+    padding-right: 0;
+}
+
 /* Múlt: a cella a fejléc krémjére vált (a gombok alapszíne), a tinta közel
    teljes súllyal marad, csak a tulipán halványul. A sor-sávok a cellákból
    mennek végig. */
@@ -578,9 +596,9 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 .cal-btn--up.cal-btn--sq .cal-btn-text { top: 0; background: var(--dim); color: var(--ink); }
 
 /* A gomb fölött a rács vonala folyamatosan fut: felül ::before, alul
-   ::after (1px, a gomb felső/alsó éle), és a bal oldali vonal a
-   .cal-btn--line-l inset árnyéka (csak ha a gomb nem az 1. oszlopban
-   ül — a bal szélen nincs vonal). Csak dísz, nem fog. */
+   ::after (1px, a gomb felső/alsó éle); a bal oldali vonal a gomb
+   margin-left:1px-e miatt a cella ::after-je (nem a gomb alatt).
+   Csak dísz, nem fog. */
 .cal-btn--sq::before,
 .cal-btn--sq::after {
     content: "";
@@ -600,7 +618,10 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
    gombnak nincs ::after-ja (különben 1px-cel feljebb, dupla vonal lenne). */
 .cal-btn--sq::after { display: none; }
 .cal-btn--down.cal-btn--sq::after { display: block; bottom: 0; }
-.cal-btn--sq.cal-btn--line-l { box-shadow: inset 1px 0 0 var(--grid-line); }
+/* A bal oldali rács-vonal a gomb bal szélén: a gomb 1px-cel jobbra
+   kezdődik (margin-left), így a vonal a cella ::after-jából látszik —
+   a gomb nem nyeli el. (col > 1; az 1. oszlopban nincs bal vonal.) */
+.cal-btn--sq.cal-btn--line-l { margin-left: 1px; }
 /* A fél-cellás (1 cella magas, nem négyzetes) gombok: a felső vonal a
    cella ::before-ja alatt lenne, ezért a gomb saját ::before-ja húzza. */
 .cal-btn--half:not(.cal-btn--head)::before {
@@ -614,7 +635,7 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     z-index: 5;
     pointer-events: none;
 }
-.cal-btn--half.cal-btn--line-l { box-shadow: inset 1px 0 0 var(--grid-line); }
+.cal-btn--half.cal-btn--line-l { margin-left: 1px; }
 .cal-btn--up.cal-btn--sq .cal-btn-arrow { bottom: 0; background: var(--ink); color: var(--bg); z-index: 2; }
 
 .cal-btn--up.cal-btn--sq:hover .cal-btn-text,
@@ -632,7 +653,8 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 
 .cal-btn-text {
     padding: 0 6px;
-    font-weight: 400;
+    /* a fejléc menü-címkéihez hasonló súly (700), egy szavas feliratok */
+    font-weight: 700;
     font-size: min(calc(var(--row-h) * 0.21), 8.35cqw);
     line-height: 1;
     letter-spacing: -0.01em;
@@ -1109,7 +1131,14 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 
     /* A kép LEfelé olvad a lap színébe: az alsó fél cellányi sáv a
        háttér (vanília) színébe fut, nem hard cut. (Nem jobbra, mint az
-       asztalin — ez a keskeny nézet sajátja.) */
+       asztalin — ez a keskeny nézet sajátja.)
+       A görbe NEM lineáris: felül gyorsan indul (a kép felső harmadában
+       már félig a lap színe), lefelé egyre lassul, és az utolsó ~harmad
+       szinte már teljesen vanília — így a kép széle nem „pattan” a
+       lap színére. Az átlátszóság monoton nő; a sáv 86%-ától (a felső
+       széltől, azaz az utolsó ~8px-ban 390-en / ~17px-ben 768-on) már
+       teljesen --bg (color-mix a --bg-ből, hogy token-váltásnál is
+       követi). (rgba(244,237,223,·) = --bg). */
     .m-page-photo::after {
         content: "";
         position: absolute;
@@ -1117,7 +1146,15 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
         right: 0;
         bottom: 0;
         height: calc(var(--m-cell-h, calc((100vw / 4) * 1.25)) * 0.5);
-        background: linear-gradient(to bottom, rgba(244, 237, 223, 0), var(--bg));
+        background: linear-gradient(to bottom,
+            rgba(244, 237, 223, 0) 0%,
+            rgba(244, 237, 223, 0.16) 11%,
+            rgba(244, 237, 223, 0.42) 26%,
+            rgba(244, 237, 223, 0.68) 43%,
+            rgba(244, 237, 223, 0.86) 60%,
+            color-mix(in srgb, var(--bg) 95%, transparent) 76%,
+            var(--bg) 86%,
+            var(--bg) 100%);
         pointer-events: none;
     }
 

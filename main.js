@@ -818,8 +818,8 @@
             wdLong: ["hétfő", "kedd", "szerda", "csütörtök", "péntek", "szombat", "vasárnap"],
             months: ["január", "február", "március", "április", "május", "június",
                      "július", "augusztus", "szeptember", "október", "november", "december"],
-            past: "Korábbi koncertek",
-            next: "Következő koncertek",
+            past: "Korábbi",
+            next: "Következő",
             pastAria: "Korábbi koncertek megjelenítése",
             nextAria: "Következő koncertek megjelenítése",
             concert: "koncert"
@@ -829,8 +829,8 @@
             wdLong: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
             months: ["January", "February", "March", "April", "May", "June",
                      "July", "August", "September", "October", "November", "December"],
-            past: "Past concerts",
-            next: "Next concerts",
+            past: "Past",
+            next: "Next",
             pastAria: "Show past concerts",
             nextAria: "Show next concerts",
             concert: "concert"
@@ -1011,6 +1011,42 @@
             }
         }
         cal.rowsEl.replaceChildren(frag);
+        calPlaceWeekdays();
+    }
+
+    // Hosszú hónapnév (szeptember, február…) mellett a naprövidítés nem fér el
+    // a sorban: a .cal-wd a cella jobb széléhez van tűzve (abszolút, jobbról
+    // var(--cell-x)), ezért a dátum sorától NEM vesz el helyet — a hónapnév
+    // pedig .cal-mon flex: 0 1 auto, és a flex-sor a rendelkezésre álló
+    // szélességig zsugorítja a hónapnevet, amíg a .cal-wd alapból (statikus
+    // flex-tagként) mellette ül. A helyes kérdés: a hónapnév (a szám után)
+    // természetes szélessége belefér-e a cella jobb paddingjával levágott
+    // sávba? A .cal-wd saját jobb paddingját (--cell-x) nem a szöveg mérete
+    // adja, és a friss cellán a layout még nem mérhető, ezért a .cal-wd a
+    // sorban statikus, a valódi helyét a jobb szélig mérjük: a szám + hónap
+    // jobb széle <= a cella jobb széle mínusz a nap jelölés sávja (2 × --cell-x
+    // fél helyett a --cell-x-en). Legbiztosabb: a hónap jobb széle + a nap
+    // rövidítés természetes szélessége + jobb padding <= a cella szélessége.
+    // Ehhez az abszolút helyzetű .cal-wd a soron KÍVÜL van, a szélessége a
+    // cal-wd--low nélküli (statikus) állapotban olvasható. A friss cellán a
+    // padding-es abszolút elem mérete még a :hover/szín nélkül is pontos.
+    function calPlaceWeekdays() {
+        var cells = cal.rowsEl.querySelectorAll(".cal-cell");
+        for (var i = 0; i < cells.length; i++) {
+            var cell = cells[i];
+            var num = cell.querySelector(".cal-num");
+            var wd = cell.querySelector(".cal-wd");
+            if (!num || !wd) continue;
+            cell.classList.remove("cal-wd--low");
+            var mon = cell.querySelector(".cal-mon");
+            var right = num.getBoundingClientRect().right;
+            if (mon) right = mon.getBoundingClientRect().right;
+            var cr = cell.getBoundingClientRect();
+            var room = cr.right - right;                    // a dátum jobb szélétől a cella jobb széléig
+            var wdW = wd.getBoundingClientRect().width;     // a jelölés természetes szélessége (padding nélkül)
+            var padR = parseFloat(getComputedStyle(wd).paddingRight) || 0;
+            cell.classList.toggle("cal-wd--low", wdW + padR > room + 0.5);
+        }
     }
 
     function applyShiftTransform(animate) {
