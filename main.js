@@ -178,8 +178,8 @@
     function replayActiveStaff() {
         window.clearTimeout(replayTimer);
         if (!menuPanel) return;
-        Array.prototype.forEach.call(menuPanel.querySelectorAll(".m-row.is-replay"), function (r) {
-            r.classList.remove("is-replay");
+        Array.prototype.forEach.call(menuPanel.querySelectorAll(".m-row.is-replay, .m-row.is-unarming"), function (r) {
+            r.classList.remove("is-replay", "is-unarming");
         });
         var row = menuPanel.querySelector(".m-row[aria-current]");
         if (!row || prefersReducedMotion()) return;
@@ -259,9 +259,21 @@
             setMenu(false);
         }
 
+        // Bezárás a menü gombjával vagy Esc-cel: az aktuális oldal stáblapja
+        // is visszahúzódik, amíg a menü kicsúszik (ha épp nem fut rajta
+        // animáció).
+        function deselectActive() {
+            var cur = menuPanel.querySelector(".m-row[aria-current]");
+            if (!cur) return;
+            if (cur.classList.contains("is-unarming") || cur.classList.contains("is-arming")) return;
+            window.clearTimeout(replayTimer);
+            rowRetract(cur, SEQ_TAIL);
+        }
+
         menuBtn.addEventListener("click", function () {
             cancelBusy();
             var next = !menuOpen;
+            if (!next) deselectActive();
             setMenu(next);
             if (next) {
                 // A fókuszt a lapra tesszük (a keretre nem rajzolunk), hogy a
@@ -322,6 +334,7 @@
             if (event.key === "Escape") {
                 event.preventDefault();
                 cancelBusy();
+                deselectActive();
                 setMenu(false);
                 if (menuBtn) menuBtn.focus();
                 return;
