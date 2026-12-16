@@ -2409,7 +2409,6 @@
         var lines = staveCells(slug);
         if (!lines || !lines.length || prefersReducedMotion()) return;
         var cell = lines[0].closest(".nav-cell");
-        var w = cell.clientWidth;
         var starts = [];
         for (var k = 0; k < lines.length; k++) {
             var cur = getComputedStyle(lines[k]).transform;
@@ -2427,11 +2426,13 @@
             var el = lines[i];
             if (el.getAnimations) el.getAnimations().forEach(function (a) { if (a.transitionProperty) try { a.cancel(); } catch (e) {} });
             el.style.transform = "";
+            // HELYBEN húzódik vissza a jobb szél felé (jobb horgonnyal, csak
+            // scaleX) — nem csúszik ki a következő menüpont cellájába.
             el.style.transformOrigin = "right center";
             try {
                 el.animate(
-                    [{ transform: "translateX(0px) scaleX(" + starts[i].toFixed(4) + ")" },
-                     { transform: "translateX(" + w + "px) scaleX(0)" }],
+                    [{ transform: "scaleX(" + starts[i].toFixed(4) + ")" },
+                     { transform: "scaleX(0)" }],
                     { duration: STAVE_DUR, delay: i * STAVE_STEP, easing: "cubic-bezier(0.16, 0.66, 0.24, 1)", fill: "both" }
                 );
             } catch (err) { /* ignore */ }
