@@ -381,6 +381,9 @@ main.page-koncert {
     min-height: 0;
     overflow: hidden;
 }
+/* A megosztott fejléc-helyzet nyíl-gombja a fejléc alsó felébe lóg fel:
+   a <main> nem vághatja le, csak a saját rácsai. */
+main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 
 .cal-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 
@@ -591,6 +594,69 @@ main.page-koncert {
     stroke-linejoin: round;
 }
 
+/* ── Ritka eset: mindkét hét tele van — a fejléc Ház-cellája két félre esik:
+   felső fele vanilla Ház (a szokásos ház-ikon), alsó fele a Korábbi
+   koncertek nyíl (fehér vonal a fekete mezőn). A nyíl a fejléc tetejére
+   kerül, a Ház ikon felfelé húzódik a felső félbe. ─────────────────────── */
+.home-btn { position: relative; }
+.home-btn.is-split {
+    background: var(--bg);
+    color: var(--ink);
+    align-items: flex-start;
+    padding-bottom: calc(var(--header-h) / 2);
+}
+.home-btn.is-split .home-icon {
+    transform: translateY(-18%);
+    transition: transform 280ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.home-btn.is-split:hover,
+.home-btn.is-split:focus-visible {
+    background: var(--bg);
+    color: var(--ink);
+}
+.home-btn.is-split::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 50%;
+    background: var(--ink);
+    pointer-events: none;
+}
+/* A fejléc-nyíl a controls rétegben ül; a fekete alsó fél a Ház ::after-je,
+   ezért a gomb transzparens, a nyíl a fejléc alsó felében középen. */
+.cal-controls .cal-btn--head {
+    background: transparent;
+    color: var(--bg);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    overflow: visible;
+    /* a fejlécbe lóg fel: a nyíl a fejléc alsó felében ül */
+    margin-top: calc(var(--header-h) * -1);
+    height: calc(var(--header-h) + var(--row-h) - 1px);
+    /* a nyíl gombja a fejléc alsó felében van: a görgetett sor ne takarja */
+    transform: translateY(0);
+}
+.cal-controls .cal-btn--head .cal-btn-arrow {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(var(--header-h) / 2);
+    height: calc(var(--header-h) / 2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+.cal-btn--head .cal-btn-arrow svg {
+    height: calc(var(--header-h) * 0.25);
+    width: auto;
+    color: var(--bg);
+}
+.cal-btn--head:hover,
+.cal-btn--head:focus-visible { background: transparent; color: var(--bg); }
+.cal-btn--head:focus-visible { outline: 2px solid var(--bg); outline-offset: -3px; }
+
 /* ── Leszálló / keskeny képernyő: egyelőre csak asztali nézet van ───────── */
 .narrow-note { display: none; }
 
@@ -638,6 +704,7 @@ main.page-koncert {
     .cal-btn-half,
     .cal-btn--half,
     .cal-wd,
+    .home-btn.is-split .home-icon,
     .page { transition: none; }
     .nav-cell:hover .nav-staff i,
     .nav-cell:focus-visible .nav-staff i,

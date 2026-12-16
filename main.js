@@ -480,13 +480,17 @@
             return { col: pickCalColumn(cols) + 1, row: 1, span: 1, square: false };
         }
 
-        // 4. A 2. hét szabad oszlopa, különben G1.
+        // 4. A 2. hét szabad oszlopa.
         cols = [];
         for (c = 0; c < 7; c++) if (!w2[c]) cols.push(c);
         if (cols.length) {
             return { col: pickCalColumn(cols) + 1, row: 2, span: 1, square: false };
         }
-        return { col: 7, row: 1, span: 1, square: false };
+
+        // 5. Mindkét hét tele van: a fejléc Ház-celláját kettéosztjuk — felső
+        //    fele a Ház (vanilla alapon), alsó fele a Korábbi koncertek nyíl.
+        //    Egyetlen tulipán sem tűnik el.
+        return { col: 1, row: 1, span: 1, square: false, inHeader: true };
     }
 
     function computeDownPlacement() {
@@ -503,6 +507,7 @@
         var btn = document.createElement("button");
         btn.type = "button";
         btn.className = "cal-btn cal-btn--" + dir + (place.square ? " cal-btn--sq" : " cal-btn--half");
+        if (place.inHeader) btn.classList.add("cal-btn--head");
         btn.style.gridColumn = String(place.col);
         btn.style.gridRow = place.row + " / span " + place.span;
 
@@ -533,13 +538,38 @@
         var controls = cal.controlsEl;
         if (!controls) return;
         var frag = document.createDocumentFragment();
+        var upPlace = null;
         if (cal.shift > -1) {
             var topMon = addDays(cal.startMonday, cal.shift * (cal.N - 1) * 7);
-            frag.appendChild(makeCalButton("up", computeUpPlacement(topMon)));
+            upPlace = computeUpPlacement(topMon);
+            frag.appendChild(makeCalButton("up", upPlace));
         }
         if (cal.shift < 1) frag.appendChild(makeCalButton("down", computeDownPlacement()));
         controls.replaceChildren(frag);
+        var headBtn = document.querySelector(".site-header .home-btn");
+        if (headBtn) {
+            headBtn.classList.toggle("is-split", !!(upPlace && upPlace.inHeader));
+        }
     }
+
+    // A Ház gomb (a fejléc első cellája) egyébként a lap tetejére visz; a
+    // megosztott fejléc-helyzetben a felső fele marad Ház, az alsó a nyíl.
+    (function () {
+        var homeBtn = document.querySelector(".site-header .home-btn");
+        if (!homeBtn) return;
+        homeBtn.addEventListener("click", function (event) {
+            if (!homeBtn.classList.contains("is-split")) return;
+            var r = homeBtn.getBoundingClientRect();
+            if (event.clientY < r.top + r.height / 2) return;
+            event.preventDefault();
+            event.stopPropagation();
+            if (cal.shift > -1 && cal.main && cal.main.isConnected) {
+                cal.shift = Math.max(-1, cal.shift - 1);
+                applyShiftTransform(true);
+                renderCalControls();
+            }
+        }, true);
+    })();
 
     function rebuildCal() {
         if (!cal.main || !cal.main.isConnected) return;
@@ -606,6 +636,8 @@
         cal.controlsEl = null;
         cal.shift = 0;
         document.documentElement.classList.remove("page-lock");
+        var headBtn = document.querySelector(".site-header .home-btn");
+        if (headBtn) headBtn.classList.remove("is-split");
     }
 
     function calOnResize() {
