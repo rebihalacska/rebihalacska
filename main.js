@@ -161,24 +161,44 @@
         else menuPanel.setAttribute("inert", "");
         document.documentElement.classList.toggle("m-menu-open", menuOpen);
         syncMenuLabel();
+        // Nyitáskor az aktuális oldal stáblapja balról jobbra, fentről lefelé
+        // fut ki (ha van ilyen sor: aloldalon állunk); a főoldalon nincs.
+        if (menuOpen) replayActiveStaff();
+    }
+
+    function prefersReducedMotion() {
+        return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    }
+
+    // Az aria-current sor stáblapjának újrajátszása nyitáskor: a .is-replay
+    // kulcskocka-animáció 0-ról indítja a vonalakat, majd levesszük, és az
+    // aria-current szabály tartja kirajzolva.
+    var replayTimer = 0;
+
+    function replayActiveStaff() {
+        window.clearTimeout(replayTimer);
+        if (!menuPanel) return;
+        Array.prototype.forEach.call(menuPanel.querySelectorAll(".m-row.is-replay"), function (r) {
+            r.classList.remove("is-replay");
+        });
+        var row = menuPanel.querySelector(".m-row[aria-current]");
+        if (!row || prefersReducedMotion()) return;
+        void row.offsetWidth;
+        row.classList.add("is-replay");
+        replayTimer = window.setTimeout(function () { row.classList.remove("is-replay"); }, 1400);
     }
 
     if (menuBtn && menuPanel) {
         syncMenuLabel();
         setMenu(false);
 
-        // ── Menüpont: előbb a stáblap fut ki balról jobbra, csak utána
-        // zárul a lap. A kattintás alapértelmezését és a document szintű
-        // oldalváltást is itt fogjuk meg, és a kirajzolás végén magunk
-        // hívjuk a swapContent-et. A ház és a nyelvváltó azonnal zár.
+        // ── Menüpont: a kattintott sor stáblapja balról jobbra fut ki, ÉS
+        // MIKÖZBEN az új oldal beúszik (a swap azonnal indul); a lap csak
+        // a stáblap kifutása után zárul. A régi aktív sor stáblapja ezalatt
+        // húzódik vissza. A ház és a nyelvváltó azonnal zár.
         var armRow = null;
-        var armUrl = null;
         var armTimer = 0;
         var armEndHandler = null;
-
-        function prefersReducedMotion() {
-            return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-        }
 
         function cancelArm() {
             if (!armRow) return;
@@ -187,28 +207,32 @@
             if (last && armEndHandler) last.removeEventListener("transitionend", armEndHandler);
             armRow.classList.remove("is-arming");
             armRow = null;
-            armUrl = null;
             armEndHandler = null;
         }
 
         function finishArm() {
             if (!armRow) return;
             var row = armRow;
-            var url = armUrl;
             cancelArm();
             // A kirajzolt stáblap a sorral együtt úszik ki; a zárás után
             // vesszük le, amikor a sor már a képernyőn kívül van.
             row.classList.add("is-arming");
             window.setTimeout(function () { row.classList.remove("is-arming"); }, 980);
             setMenu(false);
-            if (url) swapContent(url, true);
         }
 
         function startArm(row, url) {
             cancelArm();
             armRow = row;
-            armUrl = url;
             row.classList.add("is-arming");
+
+            // A régi aktív sor stáblapja visszahúzódik (ha másik sor).
+            var old = menuPanel.querySelector(".m-row[aria-current]");
+            if (old && old !== row) {
+                old.classList.add("is-unarming");
+                window.setTimeout(function () { old.classList.remove("is-unarming"); }, 900);
+            }
+
             var last = row.querySelector(".nav-staff i:last-child");
             armEndHandler = function (e) {
                 if (e && e.propertyName && e.propertyName !== "transform") return;
@@ -218,6 +242,10 @@
             // Biztonsági időzítő, ha a transitionend valamiért elmaradna
             // (a stáblap 4×68 ms lépéssel, 760 ms alatt fut ki, ~1032 ms).
             armTimer = window.setTimeout(finishArm, 1250);
+
+            // Az oldalváltás MOST indul: az új tartalom a stáblap kifutása
+            // közben úszik be a (még teljesen letakart) lap mögött.
+            if (url) swapContent(url, true);
         }
 
         menuBtn.addEventListener("click", function () {
