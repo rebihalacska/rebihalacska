@@ -192,12 +192,13 @@
         syncMenuLabel();
         setMenu(false);
 
-        // ── Menüpont kiválasztása: háromfázisú stáblap-koreográfia.
-        // 1) a régi kijelölés stáblapja eltűnik (jobbra húzódik vissza),
-        // 2) a kiválasztott sor stáblapja kifut balról jobbra,
-        // 3) az is visszahúzódik, ÉS ekkor a menü záródni kezd.
-        // A kiválasztott oldal a háttérben már az elején átvált. Egy fázis:
-        // 4×68 ms lépés + 560 ms vonal = 752 ms (CSS: --st-dur a .is-seq-en).
+        // ── Menüpont kiválasztása: a kijelölés és a kijelölés megszűnése
+        // EGY IDŐBEN fut. A kattintott sor stáblapja kifut balról jobbra, a
+        // régi aktív soré jobbról visszahúzódik (és az új oldal is most
+        // kezd beúszni a háttérben); amikor a kifutás véget ér (752 ms),
+        // a kiválasztott stáblapja is visszahúzódik, és a menü záródni
+        // kezd. Egy fázis: 4×68 ms lépés + 560 ms vonal = 752 ms
+        // (CSS: --st-dur a .is-seq-en). A ház azonnal zár.
         var busyRow = null;
         var seqTimer = 0;
         var SEQ_PHASE = 752;
@@ -221,31 +222,25 @@
         function startArm(row, url) {
             cancelBusy();
             busyRow = row;
+            if (url) swapContent(url, true);
 
+            // Régi kijelölés eltűnése ÉS az új kifutása egyszerre. Az oldal
+            // osztálya a zárás végéig rajta marad: a swap után lekerül róla
+            // az aria-current, és korábban levéve egy pillanatra újra
+            // kirajzolódna.
             var old = menuPanel.querySelector(".m-row[aria-current]");
-            var wait = 0;
             if (old && old !== row) {
-                // 1) a régi kijelölés eltűnése. Az osztály a zárás végéig
-                // rajta marad: a swap után az aria-current lekerül róla, és
-                // ha korábban vennénk le, egy pillanatra újra kirajzolódna.
                 window.clearTimeout(replayTimer);
                 rowRetract(old, SEQ_PHASE * 2 + 1050);
-                wait = SEQ_PHASE;
             }
+            row.classList.add("is-seq", "is-arming");
 
             seqTimer = window.setTimeout(function () {
-                // 2) a kiválasztott stáblapja kifut — az új oldal is most
-                // kezd beúszni (a swap a háttérben fut, a menü letakarja);
-                // az aria-current csak most kerül a sorra.
-                if (url) swapContent(url, true);
-                row.classList.add("is-seq", "is-arming");
-                seqTimer = window.setTimeout(function () {
-                    busyRow = null;
-                    // 3) visszahúzódik, és a menü is záródni kezd
-                    rowRetract(row, SEQ_TAIL);
-                    setMenu(false);
-                }, SEQ_PHASE);
-            }, wait);
+                busyRow = null;
+                // a kiválasztott stáblapja visszahúzódik, és a menü zárul
+                rowRetract(row, SEQ_TAIL);
+                setMenu(false);
+            }, SEQ_PHASE);
         }
 
         // Az aktuális oldal saját sorát újra kiválasztva: a stáblap 0-ról
