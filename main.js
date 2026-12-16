@@ -177,11 +177,14 @@
             }
         });
 
-        // Menüpont (vagy ház) választásakor a lap bezárul; az oldalváltást
-        // a document szintű delegálás végzi. A nyelvváltó gomb nyitva hagyja.
+        // A menü minden gombja (ház, az öt menüpont és a nyelvváltó is)
+        // ugyanazzal a kifelé vízeséssel zárja a lapot; az oldalváltást a
+        // document szintű delegálás végzi, a nyelvet a .lang-btn kezelője.
         menuPanel.addEventListener("click", function (event) {
-            var link = event.target && event.target.closest ? event.target.closest("a[href]") : null;
-            if (link) setMenu(false);
+            var hit = event.target && event.target.closest
+                ? event.target.closest("a[href], button.m-lang")
+                : null;
+            if (hit) setMenu(false);
         });
 
         document.addEventListener("keydown", function (event) {
