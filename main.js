@@ -645,6 +645,15 @@
                 if (hit.classList.contains("m-home")) {
                     event.preventDefault();
                     event.stopPropagation();
+                    var here = window.location.pathname;
+                    if (here === "/" || here === "/index.html") {
+                        // we are already on home: just close with the exit
+                        // waterfall instead of an instant hide
+                        deselectActive();
+                        setMenu(false);
+                        return;
+                    }
+                    deselectActive();
                     setMenu(false);
                     swapContent("/", true);
                     return;
@@ -684,11 +693,51 @@
         }
     }
 
+    // ── Keskeny (≤960px) lap rács: 4 oszlopos cellák, a lap
+    //    szélességéhez mérve. A cellák .m-page-grid belsejében vannak,
+    //    statikusak (A1…D5), itt csak a magasságukhoz igazítunk semmit:
+    //    az aspect-ratio 1:1 a CSS-ben van. ──────────────────────────────
+    function buildMobileGrid(host) {
+        var grid = host.querySelector(".m-page-grid");
+        if (!grid) return;
+        var width = grid.clientWidth;
+        if (!width) return;
+        var cells = grid.querySelectorAll(".m-cell");
+        var cols = 4;
+        var rows = Math.ceil(cells.length / cols);
+        for (var i = 0; i < cells.length; i++) {
+            var lastRow = i >= cells.length - cols;
+            cells[i].classList.toggle("m-last-row", lastRow);
+        }
+        // A cella magassága: a kép/rács alatti maradék a lap aljáig,
+        // legalább 0.55 × a cella szélessége (nem lapos), és egész
+        // sorokkal osztva. Ha a maradék pixelek nem oszthatók, a
+        // legnagyobb cellyel töltünk, hogy a lap alja pontosan záródjon.
+        var cellW = width / cols;
+        var top = grid.getBoundingClientRect().top + window.scrollY;
+        var vh = window.innerHeight;
+        var avail = vh - top;
+        if (avail <= 0) avail = cellW * rows;
+        var maxH = cellW * 1.35;
+        var minH = cellW * 0.55;
+        var h = avail / rows;
+        if (h < minH) h = minH;
+        if (h > maxH) h = maxH;
+        grid.style.setProperty("--m-cell-h", h.toFixed(2) + "px");
+    }
+
     // ── Ideiglenes tervezőrács (minden <main>-ben, váltás után is) ───────
     function buildGrid(grid) {
         var host = grid.parentElement;
         var width = grid.clientWidth;
         if (!width) return;
+
+        // Keskeny nézet: a 4 oszlopos mobil rács (a .m-page-grid) az
+        // elsődleges; a temp-grid rejtve. A szélesítésnél újraépül.
+        if (window.matchMedia && window.matchMedia("(max-width: 960px)").matches) {
+            buildMobileGrid(host);
+            return;
+        }
 
         // Minden aloldal (és a főoldal) rácsa 10 soros, függőlegesen
         // görgethető: A1…G10, minden cella 1:1 (a cella = az oszlop szélessége).
@@ -1294,7 +1343,7 @@
                 // (desktop) main-nél kell; keskeny nézetben a main
                 // display:none, így fölösleges layout-flush lenne épp a
                 // záró animáció közben.
-                if (!reduceMotion && !window.matchMedia("(max-width: 960px)").matches) {
+                if (!reduceMotion) {
                     imported.classList.add("is-entering");
                     void imported.offsetWidth;
                     imported.classList.remove("is-entering");
