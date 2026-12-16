@@ -103,43 +103,23 @@
         return currentLang() === "en" ? pathname + "?lang=en" : pathname;
     }
 
-    // ── Nyelvváltás: tinta-ülepedés kaszkád (morph) ─────────────────────
-    // A látható [data-en] elemek kifakulnak, a szöveg a láthatatlan
-    // pillanatban cserélődik, majd az új szöveg alulról felfelé ülepedve
-    // jelenik meg. A rövid (≤12 szó) elemek szavanként lépkednek, a hosszú
-    // próza egy blokként mozog. Az elemek fentről lefelé 68 ms lépésben
-    // követik egymást — ugyanaz a lüktetés, mint a stáblapoké. Minden WAAPI
-    // (csak transform/opacity), a végén a DOM teljesen visszaáll: nincs
-    // wrapper span, nincs osztály, nincs will-change.
+    // ── Nyelvváltás: tinta-ülepedés hullám (morph) ──────────────────────
+    // Egyetlen WAAPI-animáció elemenként: a szöveg kiemelkedve kifakul
+    // (opacity 0), a láthatatlan ablakban cserélődik, majd alulról
+    // beülepedik. Az animáció fill:"both"-tal VÉGIG az opacity-t tartja,
+    // ezért nincs olyan képkocka, ahol a régi vagy az új szöveg villanna.
+    // Az elemek fentről lefelé 68 ms lépésben követik egymást — ugyanaz a
+    // lüktetés, mint a stáblapoké. Nincs DOM-wrapper, nincs osztály; a
+    // will-change csak a futás alatt él (inline style).
     var morphRun = null;
-    var MORPH_STEP = 68;        // elemek közti lépés (ms)
-    var MORPH_WORD_OUT = 14;    // szavak közti lépés kifelé (ms)
-    var MORPH_WORD_IN = 20;     // szavak közti lépés befelé (ms)
-    var MORPH_OUT = 150;
-    var MORPH_BEAT = 20;        // "levegő" a csere előtt
-    var MORPH_IN = 270;
+    var MORPH_STAGGER = 68;       // elemek közti lépés (ms)
+    var MORPH_DUR = 510;          // egy elem teljes hulláma
+    var MORPH_HOLD_START = 0.25;  // eddig fut ki (opacity 0)
+    var MORPH_HOLD_END = 0.55;    // innen ülepedik be
+    var MORPH_SWAP = 0.40;        // a szövegcsere a láthatatlan ablak közepén
     var MORPH_EASE_OUT = "cubic-bezier(0.45, 0, 0.9, 0.55)";
     var MORPH_EASE_IN = "cubic-bezier(0.16, 0.8, 0.24, 1)";
-    var MORPH_MAX_WORDS = 12;
-
-    function wrapWords(el) {
-        var parts = el.textContent.split(/(\s+)/);
-        var frag = document.createDocumentFragment();
-        var words = [];
-        parts.forEach(function (p) {
-            if (!p) return;
-            if (/^\s+$/.test(p)) { frag.appendChild(document.createTextNode(p)); return; }
-            var s = document.createElement("span");
-            s.className = "lm-w";
-            s.textContent = p;
-            frag.appendChild(s);
-            words.push(s);
-        });
-        el.textContent = "";
-        el.appendChild(frag);
-        el.classList.add("lm-on");
-        return words;
-    }
+    var MORPH_MAX_DELAY = 6;
 
     // Csak a látható, levél [data-en] elemek: a rejtett (zárt mobil menü,
     // display:none asztali menü), az off-screen és az sr-only elemeket az
@@ -163,15 +143,14 @@
             var r = el.getBoundingClientRect();
             if (r.width < 2 && r.height < 2) return;
             if (r.bottom <= 0 || r.top >= vh || r.right <= 0 || r.left >= vw) return;
-            var hu = el.dataset.hu || "";
             out.push({
                 el: el,
                 final: next,
-                hu: hu,
                 top: r.top,
                 left: r.left,
                 inlineHost: cs.display === "inline",
-                anims: []
+                anim: null,
+                timer: 0
             });
         });
         out.sort(function (a, b) { return (a.top - b.top) || (a.left - b.left); });
@@ -180,20 +159,19 @@
     }
 
     function finishMorphItem(it) {
-        it.anims.forEach(function (a) { try { a.cancel(); } catch (err) { /* ignore */ } });
-        it.anims = [];
+        if (it.timer) { window.clearTimeout(it.timer); it.timer = 0; }
+        if (it.anim) { try { it.anim.cancel(); } catch (err) { /* ignore */ } it.anim = null; }
         if (it.el && it.el.isConnected) it.el.textContent = it.final;
-        it.el.classList.remove("lm-on", "lm-block");
+        if (it.el) it.el.style.willChange = "";
     }
 
     // Bármelyik folyamat (újabb kattintás, oldalváltás, reduced-motion)
-    // átveszi: az épp futó morph azonnal a végállapotára ugrik, DOM tiszta.
+    // átveszi: az épp futó morph azonnal a végállapotára ugrik.
     function finishMorph() {
         if (!morphRun) return;
         var run = morphRun;
         morphRun = null;
         run.items.forEach(function (it) { it.__lm = 0; finishMorphItem(it); });
-        run.timers.forEach(function (t) { window.clearTimeout(t); });
     }
 
     function morphSwap(lang, items) {
@@ -204,72 +182,50 @@
         applyLanguage(lang, true);
         items.forEach(function (it) { it.el.__lm = 0; });
 
-        var run = { items: items, timers: [] };
+        var run = { items: items };
         morphRun = run;
 
         items.forEach(function (it) {
             var el = it.el;
-            var words = (it.hu.trim() ? it.hu.trim().split(/\s+/) : []).length;
-            var useWords = words > 0 && words <= MORPH_MAX_WORDS;
-            var move = useWords || !it.inlineHost;
-            if (!useWords) el.classList.add("lm-block");
-            it.move = move;
-            it.useWords = useWords;
-            var eDelay = Math.min(it.order, 6) * MORPH_STEP;
-
-            var units = useWords ? wrapWords(el) : [el];
-            if (!useWords) el.classList.add("lm-on");
-            var outs = [];
-            units.forEach(function (u, wi) {
-                var kf = move
-                    ? [{ opacity: 1, transform: "translateY(0)" }, { opacity: 0, transform: "translateY(-0.34em)" }]
-                    : [{ opacity: 1 }, { opacity: 0 }];
-                var a = u.animate(kf, {
-                    duration: MORPH_OUT,
-                    delay: eDelay + Math.min(wi, 4) * MORPH_WORD_OUT,
-                    easing: MORPH_EASE_OUT,
-                    fill: "both"
-                });
-                outs.push(a);
-                it.anims.push(a);
-            });
-
-            var last = outs[outs.length - 1];
-            last.onfinish = function () {
+            var move = !it.inlineHost;
+            el.style.willChange = move ? "transform, opacity" : "opacity";
+            var kf;
+            if (move) {
+                kf = [
+                    { opacity: 1, transform: "translateY(0)", offset: 0, easing: MORPH_EASE_OUT },
+                    { opacity: 0, transform: "translateY(-0.34em)", offset: MORPH_HOLD_START },
+                    { opacity: 0, transform: "translateY(0.42em)", offset: MORPH_HOLD_END, easing: MORPH_EASE_IN },
+                    { opacity: 1, transform: "translateY(0)", offset: 1 }
+                ];
+            } else {
+                kf = [
+                    { opacity: 1, offset: 0, easing: MORPH_EASE_OUT },
+                    { opacity: 0, offset: MORPH_HOLD_START },
+                    { opacity: 0, offset: MORPH_HOLD_END, easing: MORPH_EASE_IN },
+                    { opacity: 1, offset: 1 }
+                ];
+            }
+            var delay = Math.min(it.order, MORPH_MAX_DELAY) * MORPH_STAGGER;
+            var anim = el.animate(kf, { duration: MORPH_DUR, delay: delay, fill: "both" });
+            it.anim = anim;
+            it.timer = window.setTimeout(function () {
+                it.timer = 0;
                 if (morphRun !== run) return;
-                outs.forEach(function (a) { try { a.cancel(); } catch (err) { /* ignore */ } });
-                it.anims = it.anims.filter(function (a) { return outs.indexOf(a) === -1; });
-                var swap = function () {
-                    if (morphRun !== run) return;
+                el.textContent = it.final;
+            }, delay + Math.round(MORPH_DUR * MORPH_SWAP));
+            anim.onfinish = function () {
+                if (morphRun !== run) return;
+                if (it.timer) {
+                    window.clearTimeout(it.timer);
+                    it.timer = 0;
                     el.textContent = it.final;
-                    var inUnits = useWords ? wrapWords(el) : [el];
-                    inUnits.forEach(function (u, wi) {
-                        var kf2 = move
-                            ? [{ opacity: 0, transform: "translateY(0.42em)" }, { opacity: 1, transform: "translateY(0)" }]
-                            : [{ opacity: 0 }, { opacity: 1 }];
-                        var a2 = u.animate(kf2, {
-                            duration: MORPH_IN,
-                            delay: eDelay + Math.min(wi, 4) * MORPH_WORD_IN,
-                            easing: MORPH_EASE_IN,
-                            fill: "both"
-                        });
-                        it.anims.push(a2);
-                        if (wi === inUnits.length - 1) {
-                            a2.onfinish = function () {
-                                if (morphRun !== run) return;
-                                finishMorphItem(it);
-                                if (run.items.every(function (x) { return !x.anims.length; })) {
-                                    morphRun = null;
-                                }
-                            };
-                        }
-                    });
-                };
-                if (MORPH_BEAT > 0) {
-                    run.timers.push(window.setTimeout(swap, MORPH_BEAT));
-                } else {
-                    swap();
                 }
+                it.anim = null;
+                // A végállapot (= statikus stílus) után levesszük az
+                // animációt, hogy ne maradjon kitöltő (fill) animáció a DOM-on.
+                try { anim.cancel(); } catch (err) { /* ignore */ }
+                el.style.willChange = "";
+                if (run.items.every(function (x) { return !x.anim && !x.timer; })) morphRun = null;
             };
         });
     }

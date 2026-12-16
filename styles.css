@@ -1038,9 +1038,4 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     .site-header[data-menu="open"] .m-move > * { transition: none; transition-delay: 0ms; }
 }
 
-/* ── Nyelvváltás morph (main.js): a szavak kifakuláskor / beülepedéskor
-   inline-blockok, hogy a translateY érvényesüljön rajtuk; a will-change
-   csak az aktív morph alatt él (az osztály a végén lekerül). ─────────── */
-.lm-w { display: inline-block; }
-.lm-on .lm-w,
-.lm-on.lm-block { will-change: transform, opacity; }
+
