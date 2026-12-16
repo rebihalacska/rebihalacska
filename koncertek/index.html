@@ -2,7 +2,7 @@
 <html lang="hu">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title data-en="Concerts — Pethő Rebeka">Koncertek — Pethő Rebeka</title>
     <meta name="description" content="Pethő Rebeka — koncertek.">
     <meta name="robots" content="noindex">
@@ -61,6 +61,73 @@
         <span class="lang-thumb" aria-hidden="true"></span>
         <button type="button" class="lang-btn" data-lang="hu" aria-pressed="true">HU</button>
         <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
+    </div>
+
+    <!-- Mobil menü (≤960px): a nap gomb jobb fent nyit és zár; a lap a
+         fejléc hét cellájának megfelelője. A tetején a ház (sötét tinta a
+         világoson) és a nyelvváltó (világos a sötéten, egy darab) áll, az
+         öt menüpont függőlegesen szellősen, a stáblapokkal. -->
+    <button type="button" class="m-sun" aria-expanded="false" aria-controls="m-menu" aria-label="Menü megnyitása">
+        <svg class="m-sun-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+            <circle class="m-sun-core" cx="16" cy="16" r="4"/>
+            <path class="m-sun-rays" d="M22.90 16.00L26.70 16.00 M20.88 20.88L23.57 23.57 M16.00 22.90L16.00 26.70 M11.12 20.88L8.43 23.57 M9.10 16.00L5.30 16.00 M11.12 11.12L8.43 8.43 M16.00 9.10L16.00 5.30 M20.88 11.12L23.57 8.43"/>
+            <path class="m-sun-cross" d="M8.8 8.8L23.2 23.2 M23.2 8.8L8.8 23.2"/>
+        </svg>
+    </button>
+
+    <div class="m-menu" id="m-menu" role="dialog" aria-modal="true" aria-label="Menü" data-en-aria-label="Menu" tabindex="-1" inert>
+        <div class="m-move m-move--top" style="--i:0">
+            <div class="m-top-in">
+                <a class="home-btn m-home" href="/" aria-label="Főoldal" data-en-aria-label="Home">
+                    <svg class="home-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <path d="M3.5 11.2 12 4l8.5 7.2"/>
+                        <path d="M5.8 9.8v9.7h12.4V9.8"/>
+                        <path d="M10 19.5v-5.2h4v5.2"/>
+                    </svg>
+                </a>
+                <button type="button" class="lang-btn m-lang" data-lang="en" aria-pressed="false" aria-label="Váltás angolra">EN</button>
+            </div>
+        </div>
+        <div class="m-move" style="--i:1">
+            <a class="nav-cell m-row" href="/koncertek/" data-nav="koncertek">
+                <span class="cell-in">
+                    <span class="nav-label" data-en="Concerts">Koncertek</span>
+                    <span class="nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                </span>
+            </a>
+        </div>
+        <div class="m-move" style="--i:2">
+            <a class="nav-cell m-row" href="/projektek/" data-nav="projektek">
+                <span class="cell-in">
+                    <span class="nav-label" data-en="Projects">Projektek</span>
+                    <span class="nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                </span>
+            </a>
+        </div>
+        <div class="m-move" style="--i:3">
+            <a class="nav-cell m-row" href="/felvetelek/" data-nav="felvetelek">
+                <span class="cell-in">
+                    <span class="nav-label" data-en="Recordings">Felvételek</span>
+                    <span class="nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                </span>
+            </a>
+        </div>
+        <div class="m-move" style="--i:4">
+            <a class="nav-cell m-row" href="/eletrajz/" data-nav="eletrajz">
+                <span class="cell-in">
+                    <span class="nav-label" data-en="Biography">Életrajz</span>
+                    <span class="nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                </span>
+            </a>
+        </div>
+        <div class="m-move" style="--i:5">
+            <a class="nav-cell m-row" href="/elerhetoseg/" data-nav="elerhetoseg">
+                <span class="cell-in">
+                    <span class="nav-label" data-en="Contact">Elérhetőség</span>
+                    <span class="nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                </span>
+            </a>
+        </div>
     </div>
 </header>
 

@@ -80,6 +80,8 @@
             else el.removeAttribute("lang");
         });
 
+        syncMenuLabel();
+
         if (persist) {
             try { window.localStorage.setItem(STORAGE_KEY, lang); } catch (err) { /* ignore */ }
             // A cím legyen önmagát leíró: EN mellett ?lang=en, magyarul tiszta út.
@@ -109,6 +111,107 @@
     });
 
     applyLanguage(readLang(), false);
+
+    // ── Mobil menü (≤960px) ──────────────────────────────────────────────
+    // A nap gomb jobb fent nyit és zár; a lap a <header>-ben ül, így
+    // oldalváltáskor sem épül újra. A ház a bal, a nyelvváltó a jobb
+    // felén: utóbbi egyetlen gomb, és mindig a MÁSIK nyelvet mutatja
+    // (magyar nézetben EN, angolban HU). A menüpontok a fejléc .nav-cell
+    // elemei, ezért az aria-current és az oldalváltás ugyanúgy működik.
+    var menuBtn = header ? header.querySelector(".m-sun") : null;
+    var menuPanel = header ? header.querySelector(".m-menu") : null;
+    var mLangBtn = header ? header.querySelector(".m-lang") : null;
+    var menuOpen = false;
+
+    function syncMenuLabel() {
+        if (!menuBtn) return;
+        var en = document.documentElement.getAttribute("data-lang") === "en";
+        menuBtn.setAttribute(
+            "aria-label",
+            en ? (menuOpen ? "Close menu" : "Open menu")
+               : (menuOpen ? "Menü bezárása" : "Menü megnyitása")
+        );
+        if (mLangBtn) {
+            var target = en ? "hu" : "en";
+            mLangBtn.setAttribute("data-lang", target);
+            mLangBtn.setAttribute("aria-pressed", "false");
+            mLangBtn.textContent = target.toUpperCase();
+            mLangBtn.setAttribute("aria-label", en ? "Switch to Hungarian" : "Váltás angolra");
+        }
+    }
+
+    function menuFocusables() {
+        var list = [];
+        if (menuBtn) list.push(menuBtn);
+        if (menuPanel) {
+            Array.prototype.forEach.call(
+                menuPanel.querySelectorAll("a[href], button:not([disabled])"),
+                function (el) { list.push(el); }
+            );
+        }
+        return list;
+    }
+
+    function setMenu(open) {
+        if (!header || !menuBtn || !menuPanel) return;
+        menuOpen = !!open;
+        header.setAttribute("data-menu", menuOpen ? "open" : "closed");
+        menuBtn.setAttribute("aria-expanded", menuOpen ? "true" : "false");
+        if (menuOpen) menuPanel.removeAttribute("inert");
+        else menuPanel.setAttribute("inert", "");
+        document.documentElement.classList.toggle("m-menu-open", menuOpen);
+        syncMenuLabel();
+    }
+
+    if (menuBtn && menuPanel) {
+        syncMenuLabel();
+        setMenu(false);
+
+        menuBtn.addEventListener("click", function () {
+            var next = !menuOpen;
+            setMenu(next);
+            if (next) {
+                // A fókuszt a lapra tesszük (a keretre nem rajzolunk), hogy a
+                // képernyőolvasó bemondja a dialógust; a Tab a gombokra lép.
+                try { menuPanel.focus({ preventScroll: true }); } catch (err) { menuPanel.focus(); }
+            }
+        });
+
+        // Menüpont (vagy ház) választásakor a lap bezárul; az oldalváltást
+        // a document szintű delegálás végzi. A nyelvváltó gomb nyitva hagyja.
+        menuPanel.addEventListener("click", function (event) {
+            var link = event.target && event.target.closest ? event.target.closest("a[href]") : null;
+            if (link) setMenu(false);
+        });
+
+        document.addEventListener("keydown", function (event) {
+            if (!menuOpen) return;
+            if (event.key === "Escape") {
+                event.preventDefault();
+                setMenu(false);
+                if (menuBtn) menuBtn.focus();
+                return;
+            }
+            if (event.key !== "Tab") return;
+            var items = menuFocusables();
+            if (!items.length) return;
+            var idx = items.indexOf(document.activeElement);
+            var next;
+            if (event.shiftKey) next = idx <= 0 ? items[items.length - 1] : items[idx - 1];
+            else next = (idx === -1 || idx === items.length - 1) ? items[0] : items[idx + 1];
+            event.preventDefault();
+            next.focus();
+        });
+
+        // Széles nézetre váltva (forgatás, ablak szélesítés) a menü bezárul,
+        // hogy a keskeny nézetbe visszatérve ne nyitva várja a látogatót.
+        if (window.matchMedia) {
+            var wideQuery = window.matchMedia("(min-width: 961px)");
+            var onWide = function (mq) { if (mq.matches) setMenu(false); };
+            if (wideQuery.addEventListener) wideQuery.addEventListener("change", onWide);
+            else if (wideQuery.addListener) wideQuery.addListener(onWide);
+        }
+    }
 
     // ── Ideiglenes tervezőrács (minden <main>-ben, váltás után is) ───────
     function buildGrid(grid) {
