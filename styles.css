@@ -861,6 +861,15 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
         height: 20px;
     }
 
+    /* Menüpontra kattintva előbb a stáblap öt vonala fut ki balról jobbra
+       (ugyanaz a lépés, mint a fejlécben: 68 ms / 760 ms), és csak utána
+       indul a kifelé vízesés (a main.js a transitionend után zár). */
+    .m-row.is-arming .nav-staff i {
+        transform: scaleX(1);
+        transition: transform 760ms cubic-bezier(0.16, 0.66, 0.24, 1);
+        transition-delay: calc(var(--i, 0) * 68ms);
+    }
+
     /* Fekvő telefon (alacsony nézet): a fejléc és a stáblap összébb húz,
        hogy mind az öt menüpont kiférjen. */
     @media (max-height: 560px) {

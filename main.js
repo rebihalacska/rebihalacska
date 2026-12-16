@@ -167,7 +167,61 @@
         syncMenuLabel();
         setMenu(false);
 
+        // ── Menüpont: előbb a stáblap fut ki balról jobbra, csak utána
+        // zárul a lap. A kattintás alapértelmezését és a document szintű
+        // oldalváltást is itt fogjuk meg, és a kirajzolás végén magunk
+        // hívjuk a swapContent-et. A ház és a nyelvváltó azonnal zár.
+        var armRow = null;
+        var armUrl = null;
+        var armTimer = 0;
+        var armEndHandler = null;
+
+        function prefersReducedMotion() {
+            return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+        }
+
+        function cancelArm() {
+            if (!armRow) return;
+            window.clearTimeout(armTimer);
+            var last = armRow.querySelector(".nav-staff i:last-child");
+            if (last && armEndHandler) last.removeEventListener("transitionend", armEndHandler);
+            armRow.classList.remove("is-arming");
+            armRow = null;
+            armUrl = null;
+            armEndHandler = null;
+        }
+
+        function finishArm() {
+            if (!armRow) return;
+            var row = armRow;
+            var url = armUrl;
+            cancelArm();
+            // A kirajzolt stáblap a sorral együtt úszik ki; a zárás után
+            // vesszük le, amikor a sor már a képernyőn kívül van.
+            row.classList.add("is-arming");
+            window.setTimeout(function () { row.classList.remove("is-arming"); }, 980);
+            setMenu(false);
+            if (url) swapContent(url, true);
+        }
+
+        function startArm(row, url) {
+            cancelArm();
+            armRow = row;
+            armUrl = url;
+            row.classList.add("is-arming");
+            var last = row.querySelector(".nav-staff i:last-child");
+            armEndHandler = function (e) {
+                if (e && e.propertyName && e.propertyName !== "transform") return;
+                finishArm();
+            };
+            if (last) last.addEventListener("transitionend", armEndHandler);
+            // Biztonsági időzítő, ha a transitionend valamiért elmaradna
+            // (a stáblap 4×68 ms lépéssel, 760 ms alatt fut ki, ~1032 ms).
+            armTimer = window.setTimeout(finishArm, 1250);
+        }
+
         menuBtn.addEventListener("click", function () {
+            cancelArm();
             var next = !menuOpen;
             setMenu(next);
             if (next) {
@@ -177,13 +231,39 @@
             }
         });
 
-        // A menü minden gombja (ház, az öt menüpont és a nyelvváltó is)
-        // ugyanazzal a kifelé vízeséssel zárja a lapot; az oldalváltást a
-        // document szintű delegálás végzi, a nyelvet a .lang-btn kezelője.
+        // A menü minden gombja ugyanazzal a kifelé vízeséssel zárja a lapot.
+        // A menüpontoknál (ha még nincs kirajzolt stáblapjuk) előbb a
+        // stáblap fut ki; a ház és a nyelvváltó azonnal zár. Az oldalváltást
+        // a document szintű delegálás végzi, a nyelvet a .lang-btn kezelője.
         menuPanel.addEventListener("click", function (event) {
-            var hit = event.target && event.target.closest
-                ? event.target.closest("a[href], button.m-lang")
-                : null;
+            if (event.defaultPrevented || event.button !== 0 ||
+                event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+            var target = event.target && event.target.closest ? event.target : null;
+            if (!target) return;
+
+            // Amíg a stáblap fut, más gombra kattintás nem indít új folyamatot.
+            if (armRow) {
+                event.preventDefault();
+                event.stopPropagation();
+                return;
+            }
+
+            var row = target.closest("a.m-row[href]");
+            if (row && menuOpen && !row.hasAttribute("aria-current") && !prefersReducedMotion()) {
+                var href = row.getAttribute("href");
+                if (href && href.charAt(0) === "/") {
+                    var url = new URL(href, window.location.href);
+                    if (url.origin === window.location.origin) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        startArm(row, url.pathname);
+                        return;
+                    }
+                }
+            }
+
+            var hit = target.closest("a[href], button.m-lang");
             if (hit) setMenu(false);
         });
 
@@ -191,6 +271,7 @@
             if (!menuOpen) return;
             if (event.key === "Escape") {
                 event.preventDefault();
+                cancelArm();
                 setMenu(false);
                 if (menuBtn) menuBtn.focus();
                 return;
