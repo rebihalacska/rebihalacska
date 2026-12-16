@@ -587,24 +587,46 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     pointer-events: none;
 }
 
-.cal-tulip-btn {
+.cal-event {
     position: absolute;
     left: 50%;
     top: calc(var(--row-h) * 0.43);
+    display: flex;
+    align-items: center;
+    gap: calc(var(--row-h) * 0.09);
+    transform: translateX(-50%);
+    z-index: 2;
+}
+
+/* A koncert ideje a tulipán bal oldalán; a csoport a cella közepére ül,
+   ezért a tulipán egy kicsit jobbra kerül, ha van időpont. */
+.cal-time {
+    font-family: var(--font-text);
+    font-weight: 400;
+    font-size: max(11px, calc(var(--row-h) * 0.17));
+    line-height: 1;
+    letter-spacing: 0.04em;
+    font-variant-numeric: lining-nums tabular-nums;
+    color: var(--ink-2);
+    white-space: nowrap;
+}
+.cal-cell.is-past .cal-time { opacity: 0.62; }
+
+.cal-tulip-btn {
+    position: relative;
     width: calc(var(--row-h) * 0.5);
     height: calc(var(--row-h) * 0.5);
     margin: 0;
     padding: 0;
     border: 0;
     background: none;
-    transform: translateX(-50%);
+    flex: 0 0 auto;
     cursor: pointer;
-    z-index: 2;
     -webkit-tap-highlight-color: transparent;
     transition: transform 160ms ease;
 }
-.cal-tulip-btn:hover { transform: translateX(-50%) scale(1.06); }
-.cal-tulip-btn:active { transform: translateX(-50%) scale(0.94); }
+.cal-tulip-btn:hover { transform: scale(1.06); }
+.cal-tulip-btn:active { transform: scale(0.94); }
 .cal-tulip-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .cal-tulip-btn:focus-visible .cal-tulip { fill: var(--ink); }
 

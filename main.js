@@ -1032,6 +1032,15 @@
                     : date.getFullYear() + ". " + t.months[date.getMonth()] + " " + date.getDate() + "., " + t.wdLong[c];
 
                 if (concert) {
+                    var cTime = (concertItem && concertItem.time) ? String(concertItem.time) : "";
+                    var calEvent = document.createElement("div");
+                    calEvent.className = "cal-event";
+                    if (cTime) {
+                        var timeEl = document.createElement("span");
+                        timeEl.className = "cal-time";
+                        timeEl.textContent = cTime;
+                        calEvent.appendChild(timeEl);
+                    }
                     var tulipBtn = document.createElement("button");
                     tulipBtn.type = "button";
                     tulipBtn.className = "cal-tulip-btn";
@@ -1039,7 +1048,8 @@
                     var cTitle = (concertItem && concertItem.title) ? String(concertItem.title) : "";
                     tulipBtn.setAttribute("aria-label",
                         (lang === "en" ? "Concert" : "Koncert") +
-                        (cTitle ? ": " + cTitle : "") + " — " + label);
+                        (cTitle ? ": " + cTitle : "") +
+                        (cTime ? ", " + cTime : "") + " — " + label);
                     var tulip = document.createElementNS(SVG_NS, "svg");
                     tulip.setAttribute("class", "cal-tulip");
                     tulip.setAttribute("viewBox", "0 0 100 100");
@@ -1049,7 +1059,8 @@
                     use.setAttribute("href", "#m-tulip");
                     tulip.appendChild(use);
                     tulipBtn.appendChild(tulip);
-                    cell.appendChild(tulipBtn);
+                    calEvent.appendChild(tulipBtn);
+                    cell.appendChild(calEvent);
                 }
 
                 if (concert) label += ", " + t.concert;
