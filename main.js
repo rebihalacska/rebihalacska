@@ -2069,12 +2069,8 @@
 
             var body = document.createElement("div");
             body.className = "k-body";
-            if (title) {
-                var h3 = document.createElement("h3");
-                h3.className = "k-panel-title";
-                h3.textContent = title;
-                body.appendChild(h3);
-            }
+            // A panel nem ismétli meg a koncert címét — az a sorban már ott
+            // van (a kinyílt panel a sor ALATT folytatódik).
             var metaParts = [];
             if (cTime) metaParts.push(displayTime(cTime, lang));
             var placeText = [locField(item, "city", lang), locField(item, "place", lang)]

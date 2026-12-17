@@ -1682,7 +1682,6 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
         object-position: var(--k-focus, 50% 20%);
     }
     .k-body { display: grid; gap: 10px; padding: 16px 18px 24px; }
-    .k-panel-title { margin: 0; font-weight: 700; font-size: 1.26rem; line-height: 1.2; }
     .k-meta {
         display: flex;
         flex-wrap: wrap;
