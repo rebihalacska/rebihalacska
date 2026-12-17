@@ -1076,7 +1076,7 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
         background: var(--cream);
         visibility: hidden;
         opacity: 0;
-        transition: opacity 340ms ease 520ms, visibility 0s linear 880ms;
+        transition: opacity 420ms ease 80ms, visibility 0s linear 520ms;
         will-change: opacity;
         overscroll-behavior: contain;
         -webkit-tap-highlight-color: transparent;
