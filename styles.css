@@ -45,6 +45,28 @@
     .site-header > .lang { display: block; }
 }
 
+/* A fejléc-sáv alsó 1px-es vonala (asztali naptár-nézet): állandó, a rács
+   vonalának színével. Nyugalomban pontosan egybeesik a látható első sor
+   celláinak ::before vonalával (nem duplázódik); amikor a naptár a fejléc
+   alatt tovább csúszik (shift), a rács saját felső vonala elmozdul, ezt a
+   vonalat a fejléc adja, így a fejléc alsó éle végig zárt marad. A split-
+   állapotú fejléc-gomb fekete mezője fölött/alatt is végigfut. Csak a
+   koncert-naptár lapon (a többi lapon nincs végleges fejléc-aljvonal) és
+   keskeny nézetben rejtve. */
+@media (min-width: 961px) {
+    body:has(main.page-koncert) .site-header::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: -1px;
+        height: 1px;
+        background: var(--grid-line);
+        pointer-events: none;
+        z-index: 3;
+    }
+}
+
 /* A scrollbar elrejtve (nem szélesség-gutterrel): így minden oldal
    (naptár és aloldal) ugyanolyan teljes szélességű, nincs 15px-es ugrás
    oldalváltáskor. A görgetés természetes marad. */
@@ -643,6 +665,15 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
    csak a halványítás különbözteti meg (a 0.5-ös opacity a 3:1 floor). */
 .cal-cell.is-concert .cal-num { font-weight: 700; opacity: var(--num-op); }
 
+/* Hónapkezdő (1-je): a napszám és a hónapnév hover nélkül is látszik a
+   saját állapot-erősségével (no-concert nap: halvány szám; koncert: félkövér
+   szám; múlt: 0.62). Csak a hónap 1-jén: a többi koncert-napon a hónapnév
+   marad hover/fókusz mögött (András: „hover only month abbreviation on
+   concert days, except on first days where it's always visible”).
+   A hónapnév nem félkövér — a koncert-stílust a szám hordozza. */
+.cal-cell.cal-fom .cal-num { opacity: var(--num-op); }
+.cal-cell.cal-fom .cal-mon { opacity: var(--mon-op); }
+
 /* Hover / fókusz: a napszám és a hónapnév előbukik (a .cal-wd-vel együtt),
    az állapot szerinti erősséggel. A mai nap kivétel — az mindig látszik. */
 .cal-cell:hover .cal-num,
@@ -856,6 +887,10 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     letter-spacing: -0.01em;
     white-space: nowrap;
 }
+/* A szöveg-fél a DOM-ban marad akkor is, amikor a gomb nem négyzetes
+   (half/head): a .cal-btn-half display:flex-je miatt a [hidden]-t itt kell
+   érvényesíteni. */
+.cal-btn-text[hidden] { display: none; }
 
 .cal-btn--sq { container-type: inline-size; }
 
@@ -936,6 +971,11 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     margin-top: calc(var(--header-h) * -1);
     height: var(--header-h);
     transform: translateY(0);
+    /* A .cal-btn--half szín-átmenete a fejléc-be érkezéskor ne interpoláljon
+       vanília→átlátszó háttérrel és tinta→vanília nyíllal (az villanás volt):
+       a fejléc-mező geometriáját a --ink-top/--ink-h írja, a színek azonnal
+       állnak. */
+    transition: none;
 }
 /* A fekete mező a Ház ALJÁHOZ kötött: top: --ink-top; height: --ink-h
    (a JS állítja képkockánként). A végállapot: Ház 0..H/2, mező H/2..5H/6 —

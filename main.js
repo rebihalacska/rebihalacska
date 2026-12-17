@@ -1109,7 +1109,9 @@
         splitV: 0,           // a split-morph ív menti állapota (0..1) — ebből indul a visszafordulás
         splitRaf: 0,         // futó split-morph rAF (0 = nincs)
         arrowRaf: 0,         // a split-ből kilépő nyíl saját csúszása (rAF)
-        arrowEl: null        // az éppen animált nyíl-fél
+        arrowEl: null,       // az éppen animált nyíl-fél
+        shiftPending: 0,     // a futó shift-transition alatt várakozó lépés (±1, 0 = nincs)
+        shiftFlushTimer: 0   // a várakozó lépés indítására őrködő időzítő
     };
 
     function calLang() {
@@ -1285,6 +1287,7 @@
                 if (isPast) cell.classList.add("is-past");
                 if (isToday) cell.classList.add("is-today");
                 if (isToday || isMonthStart) cell.classList.add("is-month-start");
+                if (isMonthStart) cell.classList.add("cal-fom");
                 if (concert) cell.classList.add("is-concert");
 
                 var num = document.createElement("time");
@@ -1554,14 +1557,15 @@
         btn.setAttribute("data-hu-aria-label", hu[ariaKey]);
         btn.setAttribute("data-en-aria-label", en[ariaKey]);
 
-        if (place.square) {
-            var text = document.createElement("span");
-            text.className = "cal-btn-half cal-btn-text";
-            text.setAttribute("data-hu", hu[dir === "up" ? "past" : "next"]);
-            text.setAttribute("data-en", en[dir === "up" ? "past" : "next"]);
-            text.textContent = t[dir === "up" ? "past" : "next"];
-            btn.appendChild(text);
-        }
+        var text = document.createElement("span");
+        text.className = "cal-btn-half cal-btn-text";
+        text.setAttribute("data-hu", hu[dir === "up" ? "past" : "next"]);
+        text.setAttribute("data-en", en[dir === "up" ? "past" : "next"]);
+        text.textContent = t[dir === "up" ? "past" : "next"];
+        // A szöveg-fél mindig a DOM-ban marad (half/head gombon rejtve): a
+        // típusváltás így csak osztály/hidden váltás, nincs DOM-csere.
+        if (!place.square) text.hidden = true;
+        btn.appendChild(text);
 
         var arrow = document.createElement("span");
         arrow.className = place.square ? "cal-btn-half cal-btn-arrow" : "cal-btn-arrow";
@@ -1669,7 +1673,11 @@
     }
 
     // ha a gomb tartalma típusvált (sq <-> half), a fél-elemek nem illenek:
-    // ilyenkor újraépítjük a belsejét (a szöveg-fél csak a square gombon van).
+    // a szöveg-fél megjelenik/elrejtődik (a nyíl-elem marad, lásd lent).
+    // A gomb tartalmát NEM építjük újra (nincs innerHTML csere, nincs elem-
+    // be-/kivétel): a nyíl-elem (és az SVG-je) a helyén marad, csak az
+    // osztálya vált; a szöveg-fél hidden-t kap/buklik. A split-be lépés így
+    // nem "tölti újra" a gombot — tiszta CSS geometria-váltás.
     function ensureButtonShape(btn, dir, place) {
         var wantSq = !!place.square;
         var isSq = btn.classList.contains("cal-btn--sq");
@@ -1680,21 +1688,27 @@
         btn.setAttribute("aria-label", t[ariaKey]);
         btn.setAttribute("data-hu-aria-label", I18N.hu[ariaKey]);
         btn.setAttribute("data-en-aria-label", I18N.en[ariaKey]);
-        btn.innerHTML = "";
-        if (wantSq) {
-            var text = document.createElement("span");
+        var text = btn.querySelector(".cal-btn-text");
+        var arrow = btn.querySelector(".cal-btn-arrow");
+        if (!text) {
+            text = document.createElement("span");
             text.className = "cal-btn-half cal-btn-text";
             text.setAttribute("data-hu", I18N.hu[dir === "up" ? "past" : "next"]);
             text.setAttribute("data-en", I18N.en[dir === "up" ? "past" : "next"]);
             text.textContent = t[dir === "up" ? "past" : "next"];
-            btn.appendChild(text);
+            btn.insertBefore(text, arrow || null);
+        } else if (wantSq && text.textContent !== t[dir === "up" ? "past" : "next"]) {
+            text.textContent = t[dir === "up" ? "past" : "next"];
         }
-        var arrow = document.createElement("span");
+        text.hidden = !wantSq;
+        if (!arrow) {
+            arrow = document.createElement("span");
+            arrow.setAttribute("aria-hidden", "true");
+            arrow.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' +
+                (dir === "up" ? ARROW_UP : ARROW_DOWN) + '"/></svg>';
+            btn.appendChild(arrow);
+        }
         arrow.className = wantSq ? "cal-btn-half cal-btn-arrow" : "cal-btn-arrow";
-        arrow.setAttribute("aria-hidden", "true");
-        arrow.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' +
-            (dir === "up" ? ARROW_UP : ARROW_DOWN) + '"/></svg>';
-        btn.appendChild(arrow);
     }
 
     function moveCalButton(btn, dir, place, animated) {
@@ -1924,9 +1938,7 @@
             event.preventDefault();
             event.stopPropagation();
             if (cal.shift > -1 && cal.main && cal.main.isConnected) {
-                cal.shift = Math.max(-1, cal.shift - 1);
-                applyShiftTransform(true);
-                renderCalControls();
+                requestShiftStep(-1);
             }
         }, true);
     })();
@@ -2250,8 +2262,100 @@
         cal.controlsEl.style.gridTemplateRows = "repeat(" + m.N + ", " + m.rowH + "px)";
 
         buildCalCells(m.N);
+        // a rebuild nem animál: a várakozó lépés elavul, a transition leáll
+        cal.shiftPending = 0;
+        if (cal.shiftFlushTimer) { window.clearTimeout(cal.shiftFlushTimer); cal.shiftFlushTimer = 0; }
         applyShiftTransform(false);
         renderCalControls(false);
+    }
+
+    // ── Shift-lépés ütemező (nincs féltávon fordulás) ───────────────────
+    // Amíg a sorok 420ms-es transform-transition-je fut, NEM írjuk át a
+    // transformot (az a futó lépést fékezné és visszafordítaná). A beérkező
+    // szándék (ellentétes vagy azonos irányú) legfeljebb EGY lépésként
+    // várakozik, és a transition vége után normál animált lépésként indul a
+    // nyugalmi állapotból — így lépésenként egyetlen tiszta, monoton görbe
+    // lesz. Csökkentett mozgásnál nincs transition: azonnal lépünk, nincs sor.
+    function shiftTransitionMs() {
+        var rows = cal.rowsEl;
+        if (!rows || prefersReducedMotion()) return 0;
+        var raw = (getComputedStyle(rows).transitionDuration || "0s");
+        var parts = raw.split(",");
+        var ms = 0;
+        for (var i = 0; i < parts.length; i++) {
+            var s = parts[i].trim();
+            var v = parseFloat(s);
+            if (!isFinite(v)) continue;
+            var val = /ms$/.test(s) ? v : v * 1000;
+            if (val > ms) ms = val;
+        }
+        return ms;
+    }
+
+    function calShiftBusy() {
+        var rows = cal.rowsEl;
+        if (!rows || prefersReducedMotion()) return false;
+        if (rows.getAnimations) {
+            var anims = rows.getAnimations();
+            for (var i = 0; i < anims.length; i++) {
+                var a = anims[i];
+                if (a.playState === "running" && a.transitionProperty === "transform") return true;
+            }
+        }
+        return false;
+    }
+
+    function applyShiftStep(dir) {
+        if (!dir) return false;
+        var next = cal.shift + dir;
+        if (next < -1 || next > 1 || next === cal.shift) return false;
+        cal.shift = next;
+        applyShiftTransform(true);
+        renderCalControls();
+        return true;
+    }
+
+    function flushShiftQueue() {
+        if (!cal.shiftPending) return;
+        if (!cal.main || !cal.main.isConnected) { cal.shiftPending = 0; return; }
+        if (calShiftBusy()) { armShiftFlush(); return; }
+        var dir = cal.shiftPending;
+        cal.shiftPending = 0;
+        applyShiftStep(dir);
+    }
+
+    function armShiftFlush() {
+        if (cal.shiftFlushTimer) { window.clearTimeout(cal.shiftFlushTimer); cal.shiftFlushTimer = 0; }
+        if (!cal.shiftPending) return;
+        var ms = shiftTransitionMs();
+        if (!ms) { flushShiftQueue(); return; }
+        cal.shiftFlushTimer = window.setTimeout(function () {
+            cal.shiftFlushTimer = 0;
+            if (calShiftBusy()) { armShiftFlush(); return; }
+            flushShiftQueue();
+        }, ms + 20);
+    }
+
+    // Egy lépés kérése (kerék, gomb, fejléc-nyíl). Ha épp transition fut,
+    // a lépés várakozik (max. 1; a legfrissebb szándék számít), különben
+    // azonnal, animálva lépünk.
+    function requestShiftStep(dir) {
+        if (!dir || !cal.main || !cal.main.isConnected) return false;
+        if (calShiftBusy()) {
+            var next = cal.shift + dir;
+            if (next < -1 || next > 1 || next === cal.shift) return false;
+            cal.shiftPending = dir;
+            armShiftFlush();
+            return false;
+        }
+        var stepped = applyShiftStep(dir);
+        if (stepped) armShiftFlush();
+        return stepped;
+    }
+
+    function onCalRowsTransitionEnd(event) {
+        if (event.target !== cal.rowsEl || event.propertyName !== "transform") return;
+        if (cal.shiftPending) flushShiftQueue();
     }
 
     function onCalControlsClick(event) {
@@ -2272,11 +2376,8 @@
         }
         var wasUp = btn.classList.contains("cal-btn--up");
         var wasDown = btn.classList.contains("cal-btn--down");
-        if (wasDown) cal.shift = Math.min(1, cal.shift + 1);
-        else if (wasUp) cal.shift = Math.max(-1, cal.shift - 1);
-
-        applyShiftTransform(true);
-        renderCalControls();
+        if (wasDown) requestShiftStep(1);
+        else if (wasUp) requestShiftStep(-1);
 
         // Fókusz: ha a megnyomott gomb még létezik, maradjon rajta; különben
         // az ellenkező gombra, végső esetben a <main>-ra kerül.
@@ -2328,12 +2429,7 @@
             wheelDir = dir;
             wheelPrevAbs = 0;
             wheelDecay = 0;
-            var next = cal.shift + dir;
-            if (next >= -1 && next <= 1 && next !== cal.shift) {
-                cal.shift = next;
-                applyShiftTransform(true);
-                renderCalControls();
-            }
+            requestShiftStep(dir);
         }
         var decaying = wheelPrevAbs > 0 && abs <= wheelPrevAbs * 0.98;
         wheelDecay = decaying ? wheelDecay + 1 : 0;
@@ -2361,9 +2457,12 @@
 
         cal.controlsEl.addEventListener("click", onCalControlsClick);
         cal.rowsEl.addEventListener("click", onCalRowsClick);
+        cal.rowsEl.addEventListener("transitionend", onCalRowsTransitionEnd);
         // a page-lock-ot a rebuildCal adja fel (desktop naptár); keskeny
         // nézetben a lista görgetése természetes marad.
 
+        cal.shiftPending = 0;
+        if (cal.shiftFlushTimer) { window.clearTimeout(cal.shiftFlushTimer); cal.shiftFlushTimer = 0; }
         if (cal.concertKeys === null) cal.concertKeys = {};
         rebuildCal();
         loadConcerts();
@@ -2380,6 +2479,8 @@
         if (calWheelTimer) { window.clearTimeout(calWheelTimer); calWheelTimer = 0; }
         cal.upOpen = null;
         cal.shift = 0;
+        cal.shiftPending = 0;
+        if (cal.shiftFlushTimer) { window.clearTimeout(cal.shiftFlushTimer); cal.shiftFlushTimer = 0; }
         document.documentElement.classList.remove("page-lock");
         stopSplitAnim();
         stopArrowAnim();
