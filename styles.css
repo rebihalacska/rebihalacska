@@ -842,7 +842,7 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 
 .cal-panel-in {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) clamp(150px, 31%, 200px);
+    grid-template-columns: minmax(0, 1fr) clamp(160px, 34%, 220px);
     column-gap: var(--cp-pad);
     align-items: start;
     padding: var(--cp-pad) var(--cp-pad) calc(var(--cp-pad) + 10px);
@@ -864,11 +864,14 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 .cal-panel-photo {
     margin: 0;
     width: 100%;
-    height: var(--cp-photo-h, 220px);
+    /* Arány: a kép tájolása dönt — fekvő (és kép nélkül a default) 4:3,
+       álló 3:4. A kép így nem "képkeret-nyújtó", a kivágás előre tudható. */
+    aspect-ratio: 4 / 3;
     overflow: hidden;
     background: var(--cream);
     position: relative;
 }
+.cal-panel-photo[data-ratio="tall"] { aspect-ratio: 3 / 4; }
 .cal-panel-photo--empty {
     display: flex;
     align-items: center;

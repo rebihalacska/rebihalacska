@@ -2568,23 +2568,7 @@
         }
         panel.classList.remove("is-scroll");
         panel.style.height = "";
-        // A természetes magasságot a bal hasáb adja: a kép 0-val indul, majd
-        // a végső magasságból számoljuk (ne fújja fel a panelt).
-        panel.style.setProperty("--cp-photo-h", "0px");
         var h = panel.getBoundingClientRect().height;
-        var setPhotoH = function () {
-            var mainCol = panel.querySelector(".cal-panel-main");
-            var innerEl = panel.querySelector(".cal-panel-in");
-            if (!mainCol || !innerEl) return;
-            var ics = getComputedStyle(innerEl);
-            var padTop = parseFloat(ics.paddingTop) || 0;
-            var padBot = parseFloat(ics.paddingBottom) || 0;
-            var avail = panel.clientHeight - padTop - padBot;
-            var mh = mainCol.offsetHeight;
-            if (avail > 0 && mh > avail) mh = avail;
-            panel.style.setProperty("--cp-photo-h", Math.max(0, Math.round(mh)) + "px");
-        };
-        setPhotoH();
         // A magasság mindig EGÉSZ cellára ugrik (a rács vízszintes vonalára
         // ül az alsó keret; 1..5 sor, a 2. sor tetejétől a 6. sor aljáig).
         var rowH = cal.rowH || 0;
@@ -2597,7 +2581,6 @@
             } else {
                 panel.style.height = Math.min(snapped, panel._maxH) + "px";
             }
-            setPhotoH();
         } else if (h > panel._maxH + 0.5) {
             panel.classList.add("is-scroll");
             panel.style.height = panel._maxH + "px";
@@ -2743,8 +2726,18 @@
             img.alt = "";
             img.loading = "lazy";
             img.decoding = "async";
+            // Az arány a kép tájolásából: álló kép 3:4, fekvő 4:3; amíg nem
+            // töltődött be (vagy nincs kép), a széles a default.
+            fig.setAttribute("data-ratio", "wide");
+            img.addEventListener("load", function () {
+                if (img.naturalWidth && img.naturalHeight) {
+                    fig.setAttribute("data-ratio", img.naturalWidth > img.naturalHeight ? "wide" : "tall");
+                    if (panel && panel.isConnected) layoutCalPanel(panel);
+                }
+            });
             fig.appendChild(img);
         } else {
+            fig.setAttribute("data-ratio", "wide");
             fig.classList.add("cal-panel-photo--empty");
             fig.setAttribute("aria-hidden", "true");
             var phSvg = document.createElementNS(SVG_NS, "svg");
