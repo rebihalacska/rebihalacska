@@ -1031,6 +1031,16 @@
     }
 
     function buildAllGrids() {
+        // Asztali projektek-sávok: a rácssor magassága a /felvetelek/ grid
+        // sormagassága (= a fejléc mért offsetHeight-e, a .temp-grid is ebből
+        // épül); a --p-row-h-t a .p-page kapja meg.
+        var headEl = document.querySelector(".site-header");
+        var pRowH = headEl ? headEl.offsetHeight : 0;
+        if (pRowH > 0) {
+            document.querySelectorAll(".p-page").forEach(function (pp) {
+                pp.style.setProperty("--p-row-h", pRowH + "px");
+            });
+        }
         document.querySelectorAll("[data-temp-grid]").forEach(function (grid) {
             buildGrid(grid);
             if (gridObserver) {

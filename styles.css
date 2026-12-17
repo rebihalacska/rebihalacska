@@ -1280,18 +1280,23 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
    akkordeon (.m-page). */
 .p-page { position: relative; z-index: 1; }
 .p-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
-.p-list { list-style: none; margin: 0; padding: 0; }
+.p-list { list-style: none; margin: 0; padding: 0; position: relative; }
 
+/* A sáv két rácssora a /felvetelek/ rácsának sormagasságával (--p-row-h,
+   amit a main.js mér a fejlécről — ugyanaz a szám, amiből a .temp-grid
+   cellasora épül; CSS-tartalék a --header-h). */
 .p-item {
     position: relative;
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
-    grid-template-rows: repeat(2, var(--header-h));
+    grid-template-rows: repeat(2, var(--p-row-h, var(--header-h)));
 }
 
-/* A sáv felső vonala (az első a fejléc alatt) és az utolsó sáv záró vonala. */
+/* Sáv felső vonala, a két sor közti vonal (minden sávban) és a lap alján a
+   záró vonal — ugyanaz a 7 × N cellás rács, mint a /felvetelek/-en. */
 .p-item::before,
-.p-item:last-child::after {
+.p-item::after,
+.p-list::after {
     content: "";
     position: absolute;
     left: 0;
@@ -1302,7 +1307,8 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     pointer-events: none;
 }
 .p-item::before { top: 0; }
-.p-item:last-child::after { bottom: 0; }
+.p-item::after { top: var(--p-row-h, var(--header-h)); }
+.p-list::after { bottom: 0; }
 
 /* A 6 belső oszlop függőleges vonala: a 2–7. oszlop bal széle (mint a fejléc
    celláinak border-left-je), a sáv teljes magasságában. */
