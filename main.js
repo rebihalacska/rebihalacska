@@ -1910,16 +1910,22 @@
             return;
         }
 
-        // A dátum-oszlop a leghosszabb hónapnévhez (szeptember) van
+        // A dátum-oszlop a leghosszabb hónapnévhez (szept.) van
         // méretezve, hogy a címek minden sorban ugyanazon az x-en kezdődjenek.
-        var narrowMon = host.clientWidth > 0 && host.clientWidth < 360;
+        // A hónapnevek a keskeny nézetben mindig rövidítettek.
+        var narrowMon = true;
         var probe = document.createElement("span");
         probe.style.position = "absolute";
         probe.style.visibility = "hidden";
         probe.style.whiteSpace = "nowrap";
         probe.style.pointerEvents = "none";
         probe.className = "k-mon";
-        probe.textContent = narrowMon ? t.monthsAbbr[8] : t.months[8];
+        // A leghosszabb lehetséges felirat: ha vált az év, a második évvel jelölt
+        // hónap ("2027. szept." / "Sept 2027") a legszélesebb.
+        var nextYear = items.some(function (rec) { return rec.date.getFullYear() !== todayYear; }) ? todayYear + 1 : null;
+        probe.textContent = lang === "en"
+            ? t.monthsAbbr[8] + (nextYear ? " " + nextYear : "")
+            : (nextYear ? nextYear + ". " : "") + t.monthsAbbr[8];
         host.appendChild(probe);
         var monW = probe.getBoundingClientRect().width;
         probe.className = "k-day";

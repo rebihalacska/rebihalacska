@@ -133,27 +133,39 @@
 </header>
 
 <main class="page subpage" tabindex="-1">
-    <!-- Keskeny nézet (≤960px): a 4 oszlopos rács (kép nélkül — az csak a főoldalé). -->
+    <!-- Keskeny nézet (≤960px): a lap címe a menü gomb sorában, balra. -->
+    <div class="m-topbar">
+        <h1 class="m-top-title" data-en="Projects">Projektek</h1>
+    </div>
+
+    <!-- Keskeny nézet (≤960px): a 4 oszlopos rács (kép nélkül — az csak a főoldalé).
+         Az első projekt: cím A1–B1, kép C1–D1, szöveg A2–D2 (teljes szélesség). -->
     <div class="m-page">
-        <div class="m-page-grid">
-            <div class="m-cell m-title"><h2 class="m-page-name" data-en="Projects">Projektek</h2></div>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">A1</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">B1</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">C1</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">D1</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">A2</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">B2</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">C2</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">D2</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">A3</span></span>
+        <div class="m-page-grid m-proj-grid">
+            <article class="m-project">
+                <h2 class="m-proj-title">Egyszerűségben rejlő teljesség</h2>
+                <figure class="m-proj-photo">
+                    <img src="/assets/photos/0328.jpg" alt="" loading="lazy">
+                </figure>
+                <div class="m-proj-body">
+                    <p class="m-proj-desc">A 20. századi magyar fuvolapedagógiai repertoár koncertéleti újrafelfedezését célzó művészeti-kutatási projekt, amely a pedagógiai céllal írt darabok önálló művészi értékét vizsgálja. Koncertprogramok, professzionális hangfelvételek és tudományos munka révén kapcsolja össze az előadóművészetet, a kutatást és a pedagógiát. A projekt elnyerte az Egyetemi Kutatói Ösztöndíj Program támogatását.</p>
+                    <p class="m-proj-members-label">Tagjai:</p>
+                    <ul class="m-proj-members">
+                        <li>Pethő Rebeka – fuvola</li>
+                        <li>Csapó Boglárka – fuvola</li>
+                        <li>Robotka Bertalan – zongora</li>
+                    </ul>
+                </div>
+            </article>
+            <span class="m-cell m-col-a"><span class="m-cell-label" aria-hidden="true">A3</span></span>
             <span class="m-cell"><span class="m-cell-label" aria-hidden="true">B3</span></span>
             <span class="m-cell"><span class="m-cell-label" aria-hidden="true">C3</span></span>
             <span class="m-cell"><span class="m-cell-label" aria-hidden="true">D3</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">A4</span></span>
+            <span class="m-cell m-col-a"><span class="m-cell-label" aria-hidden="true">A4</span></span>
             <span class="m-cell"><span class="m-cell-label" aria-hidden="true">B4</span></span>
             <span class="m-cell"><span class="m-cell-label" aria-hidden="true">C4</span></span>
             <span class="m-cell"><span class="m-cell-label" aria-hidden="true">D4</span></span>
-            <span class="m-cell m-last-row"><span class="m-cell-label" aria-hidden="true">A5</span></span>
+            <span class="m-cell m-col-a m-last-row"><span class="m-cell-label" aria-hidden="true">A5</span></span>
             <span class="m-cell m-last-row"><span class="m-cell-label" aria-hidden="true">B5</span></span>
             <span class="m-cell m-last-row"><span class="m-cell-label" aria-hidden="true">C5</span></span>
             <span class="m-cell m-last-row"><span class="m-cell-label" aria-hidden="true">D5</span></span>
