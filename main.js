@@ -2312,6 +2312,7 @@
             var dld = parseISO(dl);
             var dlLi = dld ? ul.querySelector('.k-item[data-key="' + String(dkey(dld)) + '"]') : null;
             if (dlLi && !dlLi.classList.contains("is-open")) setOpenUpcoming(dlLi, true, true);
+            revealPage();
         }
     }
 
@@ -2379,11 +2380,12 @@
         // Deep link: ?concert=YYYY-MM-DD → a panel kinyílik (újratöltés,
         // megosztott link). Mobilon a lista-sor nyílik (buildUpcomingList).
         var dl = concertParamIso();
-        if (dl && cal.concertKeys) {
+        if (dl && cal.loaded) {
             var dd = parseISO(dl);
-            if (dd && hasConcert(cal.concertKeys, dd)) {
+            if (dd && cal.concertKeys && hasConcert(cal.concertKeys, dd)) {
                 openCalPanel(dd, cal.concertKeys[dkey(dd)], null);
             }
+            revealPage();
         }
     }
 
@@ -2546,6 +2548,20 @@
             else u.searchParams.delete("concert");
             window.history.replaceState(window.history.state, "", u.pathname + u.search + u.hash);
         } catch (err) { /* ignore */ }
+    }
+    // A betöltési belépő (html.is-loading) levétele: a fejléc lecsúszik, a
+    // tartalom beúszik. ?concert= deep linknél csak a panel (vagy mobil sor)
+    // megnyílása után indul, különben a lap félig kész állapotban villanna.
+    var pageRevealed = false;
+    function revealPage() {
+        if (pageRevealed) return;
+        pageRevealed = true;
+        var de = document.documentElement;
+        window.requestAnimationFrame(function () {
+            window.requestAnimationFrame(function () {
+                de.classList.remove("is-loading");
+            });
+        });
     }
     var CAL_PANEL_TITLE_ID = "cal-panel-title";
     var CAL_PANEL_MS = 520;
@@ -3299,6 +3315,15 @@
 
     var initialMain = document.querySelector("main.page-koncert");
     if (initialMain) attachCal(initialMain);
+
+    // Betöltési belépő: normál látogatásnál azonnal; ?concert= deep linknél
+    // a naptár adatának megérkezése után (a fenti hookok), biztonsági
+    // időzítővel, ha a háló elakadna.
+    if (concertParamIso() && /koncertek/.test(window.location.pathname)) {
+        window.setTimeout(revealPage, 1500);
+    } else {
+        revealPage();
+    }
 
     // ── Oldalváltás: csak a <main> cserélődik, a fejléc helyben marad ─────
     var SLUGS = ["koncertek", "projektek", "felvetelek", "eletrajz", "elerhetoseg"];

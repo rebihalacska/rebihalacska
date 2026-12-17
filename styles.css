@@ -322,6 +322,23 @@ html.no-lang-anim .lang-opt { transition: none !important; }
     transition: none;
 }
 
+/* ── Betöltés: a lap belépő animációja (site-wide) ───────────────────────
+   Ugyanaz, mint az oldalváltás belépője: a tartalom alulról úszik be
+   (a .page belépő transitionje), asztali nézeten a fejléc felülről
+   érkezik, mobil nézeten a nap-ikon beforog. A html.is-loading-ot a lap
+   <head>-jében lévő inline script teszi fel az első festés előtt, a
+   main.js veszi le (a ?concert= deep linknél csak a panel megnyílása
+   után, hogy ne villanjon a félig kész lap). */
+@media (min-width: 961px) {
+    .site-header { transition: transform 560ms cubic-bezier(0.22, 1, 0.36, 1); }
+    html.is-loading .site-header { transform: translateY(-101%); }
+}
+html.is-loading main.page { opacity: 0; transform: translateY(14px); }
+@media (max-width: 960px) {
+    .m-sun { transition: opacity 320ms ease, transform 620ms cubic-bezier(0.22, 1, 0.36, 1); }
+    html.is-loading .m-sun { opacity: 0; transform: rotate(-140deg) scale(0.4); }
+}
+
 /* A <main> programmatikus fókuszpont oldalváltáskor — ne kapjon keretet. */
 .page:focus,
 .page:focus-visible { outline: none; }
@@ -2002,7 +2019,9 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     .k-panel,
     .m-proj-panel,
     .home-btn.is-split .home-icon,
-    .page { transition: none; }
+    .page,
+    .site-header,
+    .m-sun { transition: none; }
     .nav-cell:hover .nav-staff i,
     .nav-cell:focus-visible .nav-staff i,
     .nav-cell[aria-current="page"] .nav-staff i { transition: none; transition-delay: 0ms; }
