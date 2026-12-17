@@ -575,6 +575,24 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     transition: opacity 300ms ease 180ms, text-shadow 260ms ease 160ms;
 }
 
+/* Mai nap jelölő („ma” / „today”): csendes, dőlt, ritkított kis címke a nap
+   száma és a hónapnév között, a mai nap akcentpiros színében (mindig látszik;
+   a cella saját aria-labelje mondja a teljes dátumot). */
+.cal-today {
+    flex: 0 0 auto;
+    margin-left: 0.4em;
+    font-family: var(--font-text);
+    font-style: italic;
+    font-weight: 700;
+    font-size: max(10px, calc(var(--row-h) * 0.17));
+    line-height: 1;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    opacity: 0.8;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
 .cal-wd {
     flex: 0 0 auto;
     align-self: baseline;
@@ -754,7 +772,7 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     translate: 0 -50%;
     font-family: var(--font-text);
     font-weight: 400;
-    font-size: max(11px, calc(var(--row-h) * 0.17));
+    font-size: max(12px, calc(var(--row-h) * 0.19));
     line-height: 1;
     letter-spacing: 0.04em;
     font-variant-numeric: lining-nums tabular-nums;
@@ -763,12 +781,206 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     pointer-events: none;
     text-shadow: 0 0 0 transparent, 0 0 0 transparent;
     /* Optikai emelés: a tulipán súlypontja a virágfej (a doboz felső fele),
-       ezért az idő 0,5px-cel feljebb ül (2px-cel lejjebb, mint korábban),
-       hogy együtt legyenek "rajzolva". */
-    transform: translateY(-0.5px);
+       ezért az idő a tulipánhoz igazítva ül; 1px-cel lejjebb, mint korábban
+       (transform: translateY(0.5px) a translate: 0 -50% fölött). */
+    transform: translateY(0.5px);
     transition: text-shadow 260ms ease 160ms;
 }
 .cal-cell.is-past .cal-time { opacity: 0.62; }
+
+/* ── Koncert-nyitó panel (asztali) ─────────────────────────────────────────
+   C–E oszlopok, a 2. sor tetejétől a 6. sor aljáig (legfeljebb). Abszolút a
+   <main>-ben, nem a .cal-rows gyereke: a sorok csúsztatásakor nem mozdul.
+   A keret 1px vonalai a naptár rács-vonalaira ülnek (a JS a mérhető
+   colW/rowH-ból állítja a bal/felső/szélesség/max-magasság értékeket; a
+   +1px szélesség miatt a jobb oldali keret a C/E határ vonalára esik).
+   Nyitás/zárás: clip-path felülről lefelé, a tartalom helyben marad. ── */
+.cal-panel {
+    --cp-pad: clamp(22px, 2.2vw, 32px);
+    --cp-close: clamp(38px, calc(var(--row-h, 108px) * 0.4), 44px);
+    position: absolute;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--grid-line);
+    background: var(--dim);
+    color: var(--ink);
+    font-family: var(--font-text);
+    font-weight: 400;
+    box-sizing: border-box;
+    overflow: hidden;
+    outline: none;
+    clip-path: inset(0 0 100% 0);
+    transition: clip-path 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.cal-panel.is-open { clip-path: inset(0 0 0 0); }
+.cal-panel:focus,
+.cal-panel:focus-visible { outline: none; }
+
+/* A C/D és D/E oszlophatárok 1px vonalai a panelen át (a padding-box a
+   kereten belül kezdődik, ezért -1px). A tartalom fölött áttetsző, halvány
+   folytatása a naptár rácsának. */
+.cal-panel-lines {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+}
+.cal-panel-lines span {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--grid-line);
+}
+.cal-panel-lines span:nth-child(1) { left: calc(var(--cp-colw, 0px) - 1px); }
+.cal-panel-lines span:nth-child(2) { left: calc(var(--cp-colw, 0px) * 2 - 1px); }
+
+.cal-panel-scroll {
+    position: relative;
+    z-index: 1;
+    flex: 0 0 auto;
+    min-height: 0;
+    width: 100%;
+    overscroll-behavior: contain;
+}
+/* Hosszú tartalom: a panel max. magassága fix, a törzs belsőleg gördül —
+   soha nem látható scrollbar. */
+.cal-panel.is-scroll .cal-panel-scroll {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    scrollbar-width: none;
+}
+.cal-panel.is-scroll .cal-panel-scroll::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+.cal-panel-in {
+    padding: var(--cp-pad) var(--cp-pad) calc(var(--cp-pad) + 2px);
+}
+
+.cal-panel-title {
+    margin: 0;
+    padding-right: calc(var(--cp-close) + 14px);
+    font-family: var(--font-text);
+    font-weight: 700;
+    font-size: clamp(1.4rem, 2vw, 2rem);
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+}
+
+.cal-panel-photo {
+    margin: 16px 0 0;
+    width: 100%;
+    /* Széles, visszafogott sáv: a cím és az adatok maradjanak a főszereplők. */
+    aspect-ratio: 5 / 2;
+    max-height: 32vh;
+    overflow: hidden;
+    background: var(--cream);
+}
+.cal-panel-photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: var(--focus, 50% 20%);
+}
+
+.cal-panel-info {
+    margin-top: 18px;
+    display: grid;
+    gap: 4px;
+}
+.cal-panel-when {
+    font-weight: 400;
+    font-size: clamp(0.98rem, 1.1vw, 1.06rem);
+    line-height: 1.4;
+    letter-spacing: -0.005em;
+    color: var(--ink);
+}
+.cal-panel-where {
+    font-weight: 400;
+    font-size: 0.92rem;
+    line-height: 1.4;
+    color: var(--ink-2);
+}
+
+.cal-panel-sec {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--grid-line);
+}
+.cal-panel-prog {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 3px;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    color: var(--ink);
+}
+.cal-panel-work { font-style: italic; }
+.cal-panel-coll-label { color: var(--ink-2); }
+.cal-panel-coll {
+    margin: 0;
+    font-size: 0.93rem;
+    line-height: 1.55;
+    color: var(--ink);
+}
+.cal-panel-coll + .cal-panel-text { margin-top: 10px; }
+.cal-panel-text {
+    margin: 0;
+    font-size: 0.93rem;
+    line-height: 1.65;
+    color: var(--ink-2);
+}
+.cal-panel-text + .cal-panel-text { margin-top: 10px; }
+.cal-panel-link {
+    display: inline-block;
+    font-weight: 700;
+    font-size: 0.93rem;
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+}
+.cal-panel-link:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* Bezárás: fekete négyzet krémes ×-szel (a fejléc Ház-gombjának invertált
+   párja); hoverre/fókuszra krémes négyzet tinta ×-szel. */
+.cal-panel-close {
+    position: absolute;
+    top: var(--cp-pad);
+    right: var(--cp-pad);
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--cp-close);
+    height: var(--cp-close);
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--ink);
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 180ms ease, color 180ms ease;
+}
+.cal-panel-close:hover { background: var(--ink); color: var(--bg); }
+.cal-panel-close:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.cal-panel-close-icon {
+    display: block;
+    width: 42%;
+    height: auto;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+}
 
 /* ── Naptár gombok (Korábbi / Következő koncertek) ────────────────────── */
 .cal-controls {
@@ -796,6 +1008,8 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 }
 
 .cal-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+/* A múlt-oldalra lépő Korábbi gomb (kifelé animál): már nem fog, nem kattintható. */
+.cal-btn--ghost { pointer-events: none; }
 .cal-btn--sq:focus-visible .cal-btn-arrow { box-shadow: inset 0 0 0 2px var(--bg); }
 
 /* Négyzetes gomb: két fél (szöveg + nyíl), hoverre/fókuszra helyet cserél.
@@ -1046,6 +1260,7 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     main.page { display: block; position: relative; min-height: 100vh; min-height: 100svh; }
     main.page.page-koncert { display: block !important; height: auto; min-height: 100svh; overflow: visible; }
     main.page.page-koncert > .cal { display: none; }
+    main.page.page-koncert > .cal-panel { display: none !important; }
 
     .m-page-grid { display: grid; }
 
@@ -1377,6 +1592,7 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     main.page { display: block; position: relative; min-height: 100vh; min-height: 100svh; margin: 0; }
     main.page.page-koncert { display: block !important; height: auto; min-height: 100svh; overflow: visible; }
     main.page.page-koncert > .cal { display: none; }
+    main.page.page-koncert > .cal-panel { display: none !important; }
 
     .m-page { display: block; width: 100%; }
 
@@ -1773,6 +1989,8 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     .cal-mon,
     .cal-time,
     .cal-tulip,
+    .cal-panel,
+    .cal-panel-close,
     .k-panel,
     .m-proj-panel,
     .home-btn.is-split .home-icon,

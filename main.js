@@ -1061,9 +1061,11 @@
             pastAria: "Korábbi koncertek megjelenítése",
             nextAria: "Következő koncertek megjelenítése",
             concert: "koncert",
+            today: "ma",
             upcomingEmpty: "Hamarosan új koncertek.",
             contact: "Kapcsolat",
-            tickets: "Jegyek"
+            tickets: "Jegyek",
+            close: "Bezárás"
         },
         en: {
             wdShort: ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"],
@@ -1077,9 +1079,11 @@
             pastAria: "Show past concerts",
             nextAria: "Show next concerts",
             concert: "concert",
+            today: "today",
             upcomingEmpty: "New concerts coming soon.",
             contact: "Contact",
-            tickets: "Tickets"
+            tickets: "Tickets",
+            close: "Close"
         }
     };
 
@@ -1111,7 +1115,13 @@
         arrowRaf: 0,         // a split-ből kilépő nyíl saját csúszása (rAF)
         arrowEl: null,       // az éppen animált nyíl-fél
         shiftPending: 0,     // a futó shift-transition alatt várakozó lépés (±1, 0 = nincs)
-        shiftFlushTimer: 0   // a várakozó lépés indítására őrködő időzítő
+        shiftFlushTimer: 0,  // a várakozó lépés indítására őrködő időzítő
+        panelEl: null,       // a nyitott (vagy záródó) koncert-panel eleme
+        panelOpen: false,
+        panelItem: null,     // a panelben mutatott koncert rekord
+        panelDate: null,     // Date
+        panelButton: null,   // az indító tulipán-gomb (fókusz visszaadása)
+        panelRemoveTimer: 0
     };
 
     function calLang() {
@@ -1295,6 +1305,19 @@
                 num.setAttribute("datetime", isoDate(date));
                 num.textContent = String(date.getDate());
                 cell.appendChild(num);
+
+                // Mai nap jelölő: „ma” / „today” — csendes, dőlt kis címke a
+                // nap száma és a hónapnév között (a cella aria-labelje adja a
+                // teljes dátumot, a jelölő képernyőolvasónak rejtett).
+                if (isToday) {
+                    var mark = document.createElement("span");
+                    mark.className = "cal-today";
+                    mark.setAttribute("aria-hidden", "true");
+                    mark.setAttribute("data-hu", I18N.hu.today);
+                    mark.setAttribute("data-en", I18N.en.today);
+                    mark.textContent = t.today;
+                    cell.appendChild(mark);
+                }
 
                 if (isToday || isMonthStart) {
                     var mon = document.createElement("span");
@@ -1589,8 +1612,13 @@
         var inHeader = !!(upPlace && upPlace.inHeader);
         var wasHead = !!cal.head;
 
-        var oldUp = controls.querySelector(".cal-btn--up");
-        var oldDown = controls.querySelector(".cal-btn--down");
+        var oldUp = controls.querySelector(".cal-btn--up:not(.cal-btn--ghost)");
+        var oldDown = controls.querySelector(".cal-btn--down:not(.cal-btn--ghost)");
+        if (!doAnim) {
+            var staleGhosts = controls.querySelectorAll(".cal-btn--ghost");
+            for (var sg = staleGhosts.length - 1; sg >= 0; sg--) staleGhosts[sg].remove();
+        }
+        var prevShift = controls.dataset.calShift;
         // A gombot NEM cseréljük le: a régi elem a helyén marad és animál a
         // saját helyéről az új helyére (a sor-shift 420ms-es görgetéséhez
         // igazítva) — nem ugrik a fejlécbe. Csak a class/pozíció frissül.
@@ -1598,8 +1626,6 @@
         var down = oldDown || (downPlace ? makeCalButton("down", downPlace) : null);
         if (up && !oldUp) controls.appendChild(up);
         if (down && !oldDown) controls.appendChild(down);
-        if (oldUp && !upPlace) oldUp.remove();
-        if (oldDown && !downPlace) oldDown.remove();
 
         var headBtn = document.querySelector(".site-header .home-btn");
         // A split-morph (a fejléc-cellába kerülő fel-gomb) csak akkor animál,
@@ -1613,6 +1639,18 @@
 
         var exiting = !!(splitChange && !inHeader && canAnim && up);
         if (!exiting) stopArrowAnim();
+
+        // A Korábbi gomb a múlt-oldalra lépve a sorokkal együtt, ugyanazzal a
+        // 420ms-es görbével csúszik ki (lefelé) és fakul el, majd eltűnik;
+        // visszatérve alulról csúszik be ugyanígy. A fejléc-split morph útja
+        // érintetlen marad (wasHead esetén marad az azonnali csere).
+        var addUpNew = !!(up && !oldUp && upPlace);
+        var slideInUp = addUpNew && doAnim && !prefersReducedMotion() && !inHeader && prevShift === "-1";
+        if (oldUp && !upPlace) {
+            if (canAnim && !prefersReducedMotion() && !wasHead) slideCalButtonOut(oldUp);
+            else oldUp.remove();
+        }
+        if (oldDown && !downPlace) oldDown.remove();
 
         if (up && upPlace) {
             if (splitChange && inHeader && canAnim && headBtn) {
@@ -1656,8 +1694,45 @@
                 }
             }
         }
+        if (slideInUp && up) slideCalButtonIn(up);
         if (down && downPlace) moveCalButton(down, "down", downPlace, canAnim);
         controls.dataset.calShift = String(cal.shift);
+    }
+
+    // A Korábbi gomb ki-/be-csúszása a sorok 420ms-es görbéjével és
+    // ugyanakkora úttal: a sorok egy lépésnél (N-1)·rowH-t tesznek meg, a
+    // gomb a saját sorával együtt csúszik (kifelé lefelé, befelé alulról).
+    function calSlideDistance() {
+        return (cal.N - 1) * cal.rowH;
+    }
+    function slideCalButtonOut(btn) {
+        var dist = calSlideDistance();
+        btn.classList.add("cal-btn--ghost");
+        btn.setAttribute("aria-hidden", "true");
+        btn.tabIndex = -1;
+        if (btn.getAnimations) {
+            btn.getAnimations().forEach(function (a) { try { a.cancel(); } catch (err) {} });
+        }
+        var anim = btn.animate([
+            { transform: "translateY(0)", opacity: 1 },
+            { transform: "translateY(" + dist + "px)", opacity: 0 }
+        ], { duration: 420, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" });
+        var done = function () {
+            if (btn.parentNode) btn.parentNode.removeChild(btn);
+        };
+        if (anim.finished && anim.finished.then) anim.finished.then(done, done);
+        else anim.onfinish = done;
+    }
+    function slideCalButtonIn(btn) {
+        var dist = calSlideDistance();
+        if (btn.getAnimations) {
+            btn.getAnimations().forEach(function (a) { try { a.cancel(); } catch (err) {} });
+        }
+        var anim = btn.animate([
+            { transform: "translateY(" + dist + "px)", opacity: 0 },
+            { transform: "translateY(0)", opacity: 1 }
+        ], { duration: 420, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+        anim.onfinish = function () { try { anim.cancel(); } catch (err) {} };
     }
 
     // Gomb pozíció + (ha kell) FLIP animáció a régi és az új helye között.
@@ -2215,6 +2290,9 @@
 
     function rebuildCal() {
         if (!cal.main || !cal.main.isConnected) return;
+        // Átméretezéskor / újraépítéskor a nyitott panel bezárul (a geometria
+        // és a rács is változik) — azonnal, animáció nélkül.
+        destroyCalPanel();
         var main = cal.main;
         if (isNarrow()) {
             // Keskeny nézet: a naptár nem épül, a közelgő-lista igen; a
@@ -2381,8 +2459,8 @@
 
         // Fókusz: ha a megnyomott gomb még létezik, maradjon rajta; különben
         // az ellenkező gombra, végső esetben a <main>-ra kerül.
-        var same = cal.controlsEl.querySelector(wasUp ? ".cal-btn--up" : ".cal-btn--down");
-        var other = cal.controlsEl.querySelector(wasUp ? ".cal-btn--down" : ".cal-btn--up");
+        var same = cal.controlsEl.querySelector((wasUp ? ".cal-btn--up" : ".cal-btn--down") + ":not(.cal-btn--ghost)");
+        var other = cal.controlsEl.querySelector((wasUp ? ".cal-btn--down" : ".cal-btn--up") + ":not(.cal-btn--ghost)");
         var target = same || other || cal.main;
         try { target.focus({ preventScroll: true }); } catch (err) { target.focus(); }
     }
@@ -2398,37 +2476,446 @@
         }));
     }
 
-    // Görgetés asztali gépen: EGY gesztus = EGY lépés (mint a SETREN-en).
-    // A gesztus akkumulált szándék + szünet, nem időzár: amíg a kerék-
-    // események folyamatosan jönnek (trackpad-glide, pörgetés, lendület),
-    // az egyetlen gesztus és pontosan egy lépést tesz; csak a bemenet
-    // elhallgatása után számít a következő esemény új gesztusnak (újabb
-    // lépés). A csökkenő deltájú farok (lendület) hosszabb csendet kap.
+    // ── Koncert-nyitó panel (asztali): C–E oszlopok, a 2. sor tetejétől ───
+    // A .cal-rows testvére a <main>-ben, abszolút pozícióval a mérhető
+    // rács-geometriából (colW, rowH): bal = 2·colW, jobb = 5·colW (+1px,
+    // hogy a jobb oldali 1px keret a C/E határ vonalára essen), felső =
+    // 1·rowH (a 2. sor teteje a <main>-en belül), alsó maximum = 6·rowH
+    // (a 6. sor alja). A magasság a tartalomhoz igazodik; a maximum felett
+    // a .cal-panel-scroll belsőleg gördül, láthatatlan scrollbarral.
+    var CAL_PANEL_TITLE_ID = "cal-panel-title";
+    var CAL_PANEL_MS = 520;
+
+    function calPanelMetrics() {
+        if (!cal.main || !cal.main.isConnected) return null;
+        var m = calMeasure(cal.main);
+        if (!m) return null;
+        var colW = cal.main.clientWidth / 7;
+        if (!(colW > 0)) return null;
+        var maxH = Math.min(5 * m.rowH + 1, cal.main.clientHeight - m.rowH);
+        if (!(maxH > 0)) maxH = 5 * m.rowH + 1;
+        return { left: 2 * colW, top: m.rowH, width: 3 * colW + 1, colW: colW, maxH: maxH };
+    }
+
+    function calPanelCloseIcon() {
+        var svg = document.createElementNS(SVG_NS, "svg");
+        svg.setAttribute("class", "cal-panel-close-icon");
+        svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("aria-hidden", "true");
+        svg.setAttribute("focusable", "false");
+        var p1 = document.createElementNS(SVG_NS, "path");
+        p1.setAttribute("d", "M5.5 5.5 18.5 18.5");
+        var p2 = document.createElementNS(SVG_NS, "path");
+        p2.setAttribute("d", "M18.5 5.5 5.5 18.5");
+        svg.appendChild(p1);
+        svg.appendChild(p2);
+        return svg;
+    }
+
+    function buildCalPanelEl() {
+        var panel = document.createElement("aside");
+        panel.className = "cal-panel";
+        panel.setAttribute("role", "dialog");
+        panel.setAttribute("aria-labelledby", CAL_PANEL_TITLE_ID);
+        panel.setAttribute("tabindex", "-1");
+
+        var lines = document.createElement("div");
+        lines.className = "cal-panel-lines";
+        lines.setAttribute("aria-hidden", "true");
+        lines.appendChild(document.createElement("span"));
+        lines.appendChild(document.createElement("span"));
+
+        var scroll = document.createElement("div");
+        scroll.className = "cal-panel-scroll";
+        var inner = document.createElement("div");
+        inner.className = "cal-panel-in";
+        scroll.appendChild(inner);
+
+        var closeBtn = document.createElement("button");
+        closeBtn.type = "button";
+        closeBtn.className = "cal-panel-close";
+        closeBtn.appendChild(calPanelCloseIcon());
+        closeBtn.addEventListener("click", function (event) {
+            event.preventDefault();
+            event.stopPropagation();
+            closeCalPanel(true);
+        });
+
+        panel.appendChild(lines);
+        panel.appendChild(scroll);
+        panel.appendChild(closeBtn);
+        return panel;
+    }
+
+    function placeCalPanel(panel) {
+        var m = calPanelMetrics();
+        if (!m) return false;
+        panel.style.left = m.left + "px";
+        panel.style.top = m.top + "px";
+        panel.style.width = m.width + "px";
+        panel.style.setProperty("--cp-colw", m.colW + "px");
+        panel._maxH = m.maxH;
+        return true;
+    }
+
+    function layoutCalPanel(panel) {
+        if (!panel) return;
+        if (!panel._maxH) {
+            var m = calPanelMetrics();
+            panel._maxH = m ? m.maxH : Infinity;
+        }
+        panel.classList.remove("is-scroll");
+        panel.style.height = "";
+        var h = panel.getBoundingClientRect().height;
+        // A magasság mindig EGÉSZ cellára ugrik (a rács vízszintes vonalára
+        // ül az alsó keret; 1..5 sor, a 2. sor tetejétől a 6. sor aljáig).
+        var rowH = cal.rowH || 0;
+        if (rowH > 0) {
+            var rows = Math.max(1, Math.ceil((h - 1) / rowH - 0.001));
+            var snapped = rows * rowH + 1;
+            if (h > panel._maxH + 0.5) {
+                panel.classList.add("is-scroll");
+                panel.style.height = panel._maxH + "px";
+            } else {
+                panel.style.height = Math.min(snapped, panel._maxH) + "px";
+            }
+        } else if (h > panel._maxH + 0.5) {
+            panel.classList.add("is-scroll");
+            panel.style.height = panel._maxH + "px";
+        }
+    }
+
+    function renderCalPanel(panel, date, item, lang) {
+        var t = I18N[lang];
+        var inner = panel.querySelector(".cal-panel-in");
+        if (!inner) return;
+        var closeBtn = panel.querySelector(".cal-panel-close");
+        if (closeBtn) closeBtn.setAttribute("aria-label", t.close);
+
+        inner.replaceChildren();
+
+        var wdIdx = (date.getDay() + 6) % 7;
+        var dateLabel = calDateLabel(date, wdIdx, lang);
+        var titleText = locField(item, "title", lang).trim() || dateLabel;
+
+        var h2 = document.createElement("h2");
+        h2.className = "cal-panel-title";
+        h2.id = CAL_PANEL_TITLE_ID;
+        h2.textContent = titleText;
+        inner.appendChild(h2);
+
+        if (item.photo && String(item.photo).trim()) {
+            var focus = item.photoFocus && String(item.photoFocus).trim();
+            var fig = document.createElement("figure");
+            fig.className = "cal-panel-photo";
+            fig.style.setProperty("--focus", focus || "50% 20%");
+            var img = document.createElement("img");
+            img.src = String(item.photo).trim();
+            img.alt = "";
+            img.loading = "lazy";
+            img.decoding = "async";
+            fig.appendChild(img);
+            inner.appendChild(fig);
+        }
+
+        var cTime = item.time != null ? String(item.time).trim() : "";
+        var whenText = dateLabel + (cTime ? " · " + displayTime(cTime, lang) : "");
+        var placeText = [locField(item, "city", lang), locField(item, "place", lang)]
+            .map(function (s) { return s.trim(); })
+            .filter(function (s) { return s; })
+            .join(", ");
+
+        if (whenText || placeText) {
+            var info = document.createElement("div");
+            info.className = "cal-panel-info";
+            var when = document.createElement("div");
+            when.className = "cal-panel-when";
+            when.textContent = whenText;
+            info.appendChild(when);
+            if (placeText) {
+                var where = document.createElement("div");
+                where.className = "cal-panel-where";
+                where.textContent = placeText;
+                info.appendChild(where);
+            }
+            inner.appendChild(info);
+        }
+
+        var progItems = [];
+        if (Array.isArray(item.programme)) {
+            item.programme.forEach(function (p) {
+                if (!p) return;
+                if (typeof p === "string") {
+                    if (p.trim()) progItems.push({ composer: "", work: p.trim() });
+                } else {
+                    var comp = locField(p, "composer", lang).trim();
+                    var work = locField(p, "work", lang).trim();
+                    if (comp || work) progItems.push({ composer: comp, work: work });
+                }
+            });
+        }
+        if (progItems.length) {
+            var sec = document.createElement("section");
+            sec.className = "cal-panel-sec";
+            var ul = document.createElement("ul");
+            ul.className = "cal-panel-prog";
+            progItems.forEach(function (p) {
+                var li = document.createElement("li");
+                if (p.composer) {
+                    var cs = document.createElement("span");
+                    cs.className = "cal-panel-composer";
+                    cs.textContent = p.composer;
+                    li.appendChild(cs);
+                }
+                if (p.composer && p.work) li.appendChild(document.createTextNode(" — "));
+                if (p.work) {
+                    var ws = document.createElement("span");
+                    ws.className = "cal-panel-work";
+                    ws.textContent = p.work;
+                    li.appendChild(ws);
+                }
+                ul.appendChild(li);
+            });
+            sec.appendChild(ul);
+            inner.appendChild(sec);
+        }
+
+        var collText = locField(item, "collaborators", lang).trim();
+        var bodyText = locField(item, "text", lang).trim();
+        if (collText || bodyText) {
+            var sec2 = document.createElement("section");
+            sec2.className = "cal-panel-sec";
+            if (collText) {
+                var cp = document.createElement("p");
+                cp.className = "cal-panel-coll";
+                var cpl = document.createElement("span");
+                cpl.className = "cal-panel-coll-label";
+                cpl.textContent = lang === "en" ? "With: " : "Közreműködik: ";
+                cp.appendChild(cpl);
+                cp.appendChild(document.createTextNode(collText));
+                sec2.appendChild(cp);
+            }
+            if (bodyText) {
+                bodyText.split(/\n\s*\n/).forEach(function (para) {
+                    var trimmed = para.trim();
+                    if (!trimmed) return;
+                    var tp = document.createElement("p");
+                    tp.className = "cal-panel-text";
+                    tp.textContent = trimmed;
+                    sec2.appendChild(tp);
+                });
+            }
+            inner.appendChild(sec2);
+        }
+
+        var ticket = item.ticketUrl || item.url;
+        if (ticket && String(ticket).trim()) {
+            var sec3 = document.createElement("section");
+            sec3.className = "cal-panel-sec";
+            var link = document.createElement("a");
+            link.className = "cal-panel-link";
+            link.href = String(ticket).trim();
+            link.target = "_blank";
+            link.rel = "noopener";
+            link.textContent = t.tickets;
+            sec3.appendChild(link);
+            inner.appendChild(sec3);
+        }
+    }
+
+    function openCalPanel(date, item, button) {
+        if (!cal.main || !cal.main.isConnected || isNarrow() || !date || !item) return;
+        var panel = cal.panelEl && cal.panelEl.isConnected ? cal.panelEl : null;
+        var fresh = false;
+        if (!panel) {
+            panel = buildCalPanelEl();
+            cal.panelEl = panel;
+            fresh = true;
+        }
+        if (cal.panelRemoveTimer) {
+            window.clearTimeout(cal.panelRemoveTimer);
+            cal.panelRemoveTimer = 0;
+        }
+        if (panel._onEnd) {
+            panel.removeEventListener("transitionend", panel._onEnd);
+            panel._onEnd = null;
+        }
+        cal.panelItem = item;
+        cal.panelDate = date;
+        if (button) cal.panelButton = button;
+        cal.panelOpen = true;
+
+        if (!placeCalPanel(panel)) { destroyCalPanel(); return; }
+        if (fresh) cal.main.appendChild(panel);
+        renderCalPanel(panel, date, item, calLang());
+        layoutCalPanel(panel);
+        var scrollEl = panel.querySelector(".cal-panel-scroll");
+        if (fresh) {
+            panel.classList.remove("is-open");
+            void panel.offsetWidth;
+            panel.classList.add("is-open");
+        } else {
+            panel.classList.add("is-open");
+        }
+        if (scrollEl) scrollEl.scrollTop = 0;
+        try { panel.focus({ preventScroll: true }); } catch (err) { panel.focus(); }
+    }
+
+    function closeCalPanel(returnFocus) {
+        var panel = cal.panelEl;
+        if (!panel) { cal.panelOpen = false; return; }
+        var wasOpen = cal.panelOpen;
+        cal.panelOpen = false;
+        cal.panelItem = null;
+        cal.panelDate = null;
+        if (!wasOpen) return;
+        panel.classList.remove("is-open");
+        var btn = cal.panelButton;
+        if (cal.panelRemoveTimer) {
+            window.clearTimeout(cal.panelRemoveTimer);
+            cal.panelRemoveTimer = 0;
+        }
+        if (panel._onEnd) {
+            panel.removeEventListener("transitionend", panel._onEnd);
+            panel._onEnd = null;
+        }
+        var finish = function () {
+            if (cal.panelRemoveTimer) {
+                window.clearTimeout(cal.panelRemoveTimer);
+                cal.panelRemoveTimer = 0;
+            }
+            if (panel._onEnd) {
+                panel.removeEventListener("transitionend", panel._onEnd);
+                panel._onEnd = null;
+            }
+            if (cal.panelEl === panel) cal.panelEl = null;
+            if (panel.parentNode) panel.parentNode.removeChild(panel);
+        };
+        if (prefersReducedMotion()) {
+            finish();
+        } else {
+            panel._onEnd = function (event) {
+                if (event.target !== panel || event.propertyName !== "clip-path") return;
+                finish();
+            };
+            panel.addEventListener("transitionend", panel._onEnd);
+            cal.panelRemoveTimer = window.setTimeout(finish, CAL_PANEL_MS + 120);
+        }
+        if (returnFocus !== false) {
+            var fb = btn && btn.isConnected && btn.offsetParent !== null ? btn : null;
+            if (fb) {
+                try { fb.focus({ preventScroll: true }); } catch (err) { fb.focus(); }
+            }
+        }
+        document.dispatchEvent(new CustomEvent("concert:close", { detail: { button: btn } }));
+    }
+
+    function destroyCalPanel() {
+        if (cal.panelRemoveTimer) {
+            window.clearTimeout(cal.panelRemoveTimer);
+            cal.panelRemoveTimer = 0;
+        }
+        var panel = cal.panelEl;
+        if (panel) {
+            if (panel._onEnd) {
+                panel.removeEventListener("transitionend", panel._onEnd);
+                panel._onEnd = null;
+            }
+            if (panel.parentNode) panel.parentNode.removeChild(panel);
+        }
+        cal.panelEl = null;
+        cal.panelOpen = false;
+        cal.panelItem = null;
+        cal.panelDate = null;
+        cal.panelButton = null;
+    }
+
+    function onConcertOpen(event) {
+        var d = (event && event.detail) || {};
+        if (!cal.main || !cal.main.isConnected || isNarrow()) return;
+        var date = parseISO(d.date);
+        if (!date || !d.concert) return;
+        openCalPanel(date, d.concert, d.button || null);
+    }
+    document.addEventListener("concert:open", onConcertOpen);
+
+    // Kattintás a panelen kívül: zár. Másik tulipánra kattintva nem itt zárunk
+    // (a concert:open esemény cseréli a tartalmat), és a panelen belüli
+    // kattintás sem zár (a Bezárás gomb saját kezelője).
+    document.addEventListener("click", function (event) {
+        if (!cal.panelOpen || !cal.panelEl) return;
+        var target = event.target;
+        if (target && target.closest && (target.closest(".cal-panel") || target.closest(".cal-tulip-btn"))) return;
+        closeCalPanel(true);
+    }, true);
+
+    document.addEventListener("keydown", function (event) {
+        if (!cal.panelOpen || !cal.panelEl) return;
+        if (event.key === "Escape" || event.key === "Esc") {
+            event.preventDefault();
+            event.stopPropagation();
+            closeCalPanel(true);
+        }
+    });
+
+    // Görgetés asztali gépen: a gesztus deltaY-ja összegyűlik, és csak a
+    // "egy kattanás" küszöbének (WHEEL_STOP) elérésekor lépünk egyet. Így a
+    // valódi egér-notch (100–120 px) azonnal lép, a trackpad apró léptei
+    // (2–10 px) nem, amíg össze nem gyűlnek. A bemenet elhallgatása új
+    // gesztust indít (a csökkenő deltájú farok hosszabb csendet kap).
     var WHEEL_GAP = 160;
     var WHEEL_GAP_DECAY = 280;
+    // Egy "kattanás" küszöbe: valódi egér-notch deltaY ≈ 100–120 (egy lépés),
+    // trackpad mikro-delták (2–10) csak akkor lépnek, amikor összegyűlnek.
+    var WHEEL_STOP = 80;
     var calWheelTimer = 0;
     var wheelPrevAbs = 0;
     var wheelDecay = 0;
     var wheelDir = 0;
+    var wheelAccum = 0;
+    function resetWheelGesture() {
+        cal.wheelGesture = false;
+        wheelDir = 0;
+        wheelAccum = 0;
+        wheelPrevAbs = 0;
+        wheelDecay = 0;
+    }
     function onCalWheel(event) {
         if (!cal.main || !cal.main.isConnected) return;
         if (isNarrow()) return;
+        // Nyitott koncert-panel: a panel fölötti görgetés a panel (belső)
+        // görgetése marad, a kívülről érkező görgetést elnyeljük — a naptár
+        // nem lép. A panel bezárása után a kerék újra a naptárt mozgatja.
+        if (cal.panelEl && event.target && event.target.closest && event.target.closest(".cal-panel")) return;
+        if (cal.panelOpen) {
+            event.preventDefault();
+            return;
+        }
         if (event.ctrlKey) return;
         var dy = event.deltaY;
         if (!dy) return;
-        event.preventDefault();
         var abs = Math.abs(dy);
         var dir = dy > 0 ? 1 : -1;
-        var active = cal.wheelGesture;
-        if (active && dir !== wheelDir) active = false; // irányváltás: új döntés
-        // Újabb "lökés" a csillapodó farokban: ha a delta visszanő, az új
-        // szándék (mint a SETREN-en) — egy újabb lépés a cél felé.
-        if (active && wheelDecay >= 2 && abs > wheelPrevAbs * 1.25 + 6) active = false;
-        if (!active) {
+        if (!cal.wheelGesture) {
             cal.wheelGesture = true;
             wheelDir = dir;
+            wheelAccum = 0;
             wheelPrevAbs = 0;
             wheelDecay = 0;
+        } else if (dir !== wheelDir) {
+            // Irányváltás: új akkumuláció indul az új irányba; a lépés csak az
+            // ellenkező irány küszöbének elérésével következik be.
+            wheelDir = dir;
+            wheelAccum = 0;
+            wheelPrevAbs = 0;
+            wheelDecay = 0;
+        }
+        wheelAccum += abs;
+        // Csak a küszöb elérésekor lépünk (és csak akkor nyomjuk el a
+        // böngésző görgetését); a küszöb alatti mikro-delták nem lépnek.
+        if (wheelAccum >= WHEEL_STOP) {
+            wheelAccum = 0;
+            event.preventDefault();
             requestShiftStep(dir);
         }
         var decaying = wheelPrevAbs > 0 && abs <= wheelPrevAbs * 0.98;
@@ -2437,12 +2924,13 @@
         if (calWheelTimer) window.clearTimeout(calWheelTimer);
         calWheelTimer = window.setTimeout(function () {
             calWheelTimer = 0;
-            cal.wheelGesture = false;
+            resetWheelGesture();
         }, wheelDecay >= 2 ? WHEEL_GAP_DECAY : WHEEL_GAP);
     }
     window.addEventListener("wheel", onCalWheel, { passive: false });
 
     function attachCal(main) {
+        destroyCalPanel();
         cal.main = main;
         cal.shift = 0;
         cal.head = false;
@@ -2469,14 +2957,15 @@
     }
 
     function calDetach() {
+        destroyCalPanel();
         cal.main = null;
         cal.rowsEl = null;
         cal.viewportEl = null;
         cal.controlsEl = null;
         cal.fadeEl = null;
         cal.wheelBusy = false;
-        cal.wheelGesture = false;
         if (calWheelTimer) { window.clearTimeout(calWheelTimer); calWheelTimer = 0; }
+        resetWheelGesture();
         cal.upOpen = null;
         cal.shift = 0;
         cal.shiftPending = 0;
@@ -2505,7 +2994,25 @@
     // az időket a displayTime() adja (a cellákban a .cal-time data-hu/ data-en).
     function calOnLanguage() {
         if (!cal.main || !cal.main.isConnected) return;
-        if (isNarrow()) { buildUpcomingList(); return; }
+        if (isNarrow()) {
+            destroyCalPanel();
+            buildUpcomingList();
+            return;
+        }
+        // Nyitott panel: a tartalmat az új nyelven újraépítjük (nincs elavult
+        // nyelvű szöveg), a görgetési pozíció megmarad; a záródó panelt
+        // azonnal eltávolítjuk.
+        if (cal.panelEl && cal.panelOpen && cal.panelDate && cal.panelItem) {
+            var panel = cal.panelEl;
+            var scrollEl = panel.querySelector(".cal-panel-scroll");
+            var st = scrollEl ? scrollEl.scrollTop : 0;
+            placeCalPanel(panel);
+            renderCalPanel(panel, cal.panelDate, cal.panelItem, calLang());
+            layoutCalPanel(panel);
+            if (scrollEl) scrollEl.scrollTop = st;
+        } else if (cal.panelEl) {
+            destroyCalPanel();
+        }
         updateCalendarLanguage();
     }
 
@@ -2546,6 +3053,11 @@
         for (var k = 0; k < wds.length; k++) {
             var wd = wds[k];
             morphText(wd, wd.getAttribute(en ? "data-en" : "data-hu"), k);
+        }
+        var todays = cal.rowsEl.querySelectorAll(".cal-today");
+        for (var n = 0; n < todays.length; n++) {
+            var tm = todays[n];
+            morphText(tm, tm.getAttribute(en ? "data-en" : "data-hu"), n);
         }
         var btnTexts = cal.controlsEl ? cal.controlsEl.querySelectorAll(".cal-btn-text") : [];
         for (var b = 0; b < btnTexts.length; b++) {
