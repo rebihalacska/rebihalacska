@@ -797,7 +797,7 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
    Nyitás/zárás: clip-path felülről lefelé, a tartalom helyben marad. ── */
 .cal-panel {
     --cp-pad: clamp(22px, 2.2vw, 32px);
-    --cp-close: clamp(38px, calc(var(--row-h, 108px) * 0.4), 44px);
+    --cp-close: var(--cp-pad);
     position: absolute;
     z-index: 20;
     display: flex;
@@ -956,9 +956,12 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 /* Bezárás: fekete négyzet krémes ×-szel (a fejléc Ház-gombjának invertált
    párja); hoverre/fókuszra krémes négyzet tinta ×-szel. */
 .cal-panel-close {
+    /* A modal saját jobb felső sarkában ül (nem a kép sarkában): a gomb
+       pontosan a padding-sávot tölti ki, így az alsó-bal sarka a kép
+       felső-jobb sarkához ér. */
     position: absolute;
-    top: var(--cp-pad);
-    right: var(--cp-pad);
+    top: 0;
+    right: 0;
     z-index: 3;
     display: flex;
     align-items: center;

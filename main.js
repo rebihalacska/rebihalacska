@@ -2057,8 +2057,15 @@
             }
         }
         var key = li.getAttribute("data-key");
-        if (open) cal.upOpen = key;
-        else if (cal.upOpen === key) cal.upOpen = null;
+        if (open) {
+            cal.upOpen = key;
+            if (key && String(key).length === 8) {
+                setConcertParam(String(key).slice(0, 4) + "-" + String(key).slice(4, 6) + "-" + String(key).slice(6, 8));
+            }
+        } else {
+            if (cal.upOpen === key) { cal.upOpen = null; setConcertParam(null); }
+            else if (!cal.upOpen) setConcertParam(null);
+        }
         if (!open) { li.classList.remove("is-open"); return; }
 
         // Nyitáskor a kép betöltése (data-src → src), majd ha a kép kész,
@@ -2296,6 +2303,13 @@
             if (openLi) setOpenUpcoming(openLi, true, false);
             else cal.upOpen = null;
         }
+        // Deep link mobilon: ?concert= → a megfelelő sor kinyílik.
+        var dl = concertParamIso();
+        if (dl) {
+            var dld = parseISO(dl);
+            var dlLi = dld ? ul.querySelector('.k-item[data-key="' + String(dkey(dld)) + '"]') : null;
+            if (dlLi && !dlLi.classList.contains("is-open")) setOpenUpcoming(dlLi, true, true);
+        }
     }
 
     function rebuildCal() {
@@ -2355,6 +2369,16 @@
         if (cal.shiftFlushTimer) { window.clearTimeout(cal.shiftFlushTimer); cal.shiftFlushTimer = 0; }
         applyShiftTransform(false);
         renderCalControls(false);
+
+        // Deep link: ?concert=YYYY-MM-DD → a panel kinyílik (újratöltés,
+        // megosztott link). Mobilon a lista-sor nyílik (buildUpcomingList).
+        var dl = concertParamIso();
+        if (dl && cal.concertKeys) {
+            var dd = parseISO(dl);
+            if (dd && hasConcert(cal.concertKeys, dd)) {
+                openCalPanel(dd, cal.concertKeys[dkey(dd)], null);
+            }
+        }
     }
 
     // ── Shift-lépés ütemező (nincs féltávon fordulás) ───────────────────
@@ -2493,6 +2517,24 @@
     // 1·rowH (a 2. sor teteje a <main>-en belül), alsó maximum = 6·rowH
     // (a 6. sor alja). A magasság a tartalomhoz igazodik; a maximum felett
     // a .cal-panel-scroll belsőleg gördül, láthatatlan scrollbarral.
+    // A nyitott koncert a címben: ?concert=YYYY-MM-DD — újratöltéskor,
+    // megosztott linken (mobilon is) ugyanaz a koncert nyílik.
+    function concertParamIso() {
+        try {
+            var q = new URLSearchParams(window.location.search).get("concert");
+            if (!q) return null;
+            var pd = parseISO(q);
+            return pd ? isoDate(pd) : null;
+        } catch (err) { return null; }
+    }
+    function setConcertParam(iso) {
+        try {
+            var u = new URL(window.location.href);
+            if (iso) u.searchParams.set("concert", iso);
+            else u.searchParams.delete("concert");
+            window.history.replaceState(window.history.state, "", u.pathname + u.search + u.hash);
+        } catch (err) { /* ignore */ }
+    }
     var CAL_PANEL_TITLE_ID = "cal-panel-title";
     var CAL_PANEL_MS = 520;
 
@@ -2778,6 +2820,7 @@
         cal.panelPendingOpen = null;
 
         if (!placeCalPanel(panel)) { destroyCalPanel(); return; }
+        setConcertParam(isoDate(date));
         if (fresh) cal.main.appendChild(panel);
         renderCalPanel(panel, date, item, calLang());
         layoutCalPanel(panel);
@@ -2896,6 +2939,7 @@
             panel.addEventListener("transitionend", panel._onEnd);
             cal.panelRemoveTimer = window.setTimeout(finish, CAL_PANEL_MS + 120);
         }
+        if (!cal.panelPendingOpen) setConcertParam(null);
         if (returnFocus !== false) {
             var fb = btn && btn.isConnected && btn.offsetParent !== null ? btn : null;
             if (fb) {
