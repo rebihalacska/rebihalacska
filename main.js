@@ -1041,6 +1041,7 @@
                 pp.style.setProperty("--p-row-h", pRowH + "px");
             });
         }
+        layoutProjectBands();
         document.querySelectorAll("[data-temp-grid]").forEach(function (grid) {
             buildGrid(grid);
             if (gridObserver) {
@@ -1059,7 +1060,68 @@
         if (narrowQuery.addEventListener) narrowQuery.addEventListener("change", scheduleGrids);
         else if (narrowQuery.addListener) narrowQuery.addListener(scheduleGrids);
     }
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(scheduleGrids);
     buildAllGrids();
+
+    // ── /projektek/ asztali sávok: text-aware sorok és betűméret ──────────
+    // Minden sáv annyi rácssort kap, ahány a szövegblokk tartalmának kell
+    // (min 2, max 4), majd a --p-scale a szabad helyhez méretezi a szöveget
+    // (0.88–1.18), hogy a blokk kitöltse a cellát. A mérést a valódi
+    // offsetHeight-ek adják, sakálás: előbb kicsinyít, ha nem fér, majd
+    // felfelé skáláz, amíg van hely.
+    function projectTextHeight(text) {
+        var h = 0;
+        for (var i = 0; i < text.children.length; i++) {
+            var el = text.children[i];
+            var cs = window.getComputedStyle(el);
+            h += el.offsetHeight + (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0);
+        }
+        return h;
+    }
+
+    function layoutProjectBands() {
+        var pages = document.querySelectorAll(".p-page");
+        if (!pages.length) return;
+        pages.forEach(function (page) {
+            if (!page.clientWidth) return; // keskeny nézet: rejtve, marad a mobil akkordeon
+            var rowH = parseFloat(page.style.getPropertyValue("--p-row-h")) || 0;
+            if (!rowH) return;
+            var items = page.querySelectorAll(".p-item");
+            for (var k = 0; k < items.length; k++) {
+                var item = items[k];
+                var text = item.querySelector(".p-text");
+                if (!text) continue;
+                var tcs = window.getComputedStyle(text);
+                var padY = (parseFloat(tcs.paddingTop) || 0) + (parseFloat(tcs.paddingBottom) || 0);
+                var MIN_ROWS = 2, MAX_ROWS = 4;
+                var MIN_S = 0.88, MAX_S = 1.18;
+                var rows = MIN_ROWS, scale = 1;
+                item.style.setProperty("--p-rows", String(rows));
+                item.style.setProperty("--p-scale", "1");
+                var h = projectTextHeight(text);
+                if (h <= 0) continue;
+                rows = Math.min(MAX_ROWS, Math.max(MIN_ROWS, Math.ceil((h + padY) / rowH)));
+                for (var pass = 0; pass < 5; pass++) {
+                    item.style.setProperty("--p-rows", String(rows));
+                    item.style.setProperty("--p-scale", scale.toFixed(3));
+                    h = projectTextHeight(text);
+                    if (h <= 0) break;
+                    var avail = rows * rowH - padY;
+                    if (h > avail) {
+                        var down = scale * (avail / h) * 0.98;
+                        if (down >= MIN_S) { scale = down; continue; }
+                        if (rows < MAX_ROWS) { rows += 1; scale = 1; continue; }
+                        scale = MIN_S;
+                        item.style.setProperty("--p-scale", scale.toFixed(3));
+                        break;
+                    }
+                    var up = Math.min(MAX_S, scale * ((avail * 0.94) / h));
+                    if (up > scale + 0.01) { scale = up; continue; }
+                    break;
+                }
+            }
+        });
+    }
 
     // ── /koncertek/: félmagas naptár ────────────────────────────────────
     // Rács: 7 oszlop (a fejléc hét cellája) × N látható sor, a sor magassága
