@@ -207,6 +207,13 @@
     var MORPH_EASE_IN = "cubic-bezier(0.16, 0.8, 0.24, 1)";
     var MORPH_MAX_DELAY = 6;
 
+    // A morph iránya: asztali gépen a régi szöveg lefelé úszik ki, az új
+    // felülről érkezik (a "lecsúszó" hullám); keskeny nézeten marad a régi
+    // irány (felfelé ki, alulról be).
+    function morphDirY() {
+        return isNarrow() ? { out: -0.34, into: 0.42 } : { out: 0.34, into: -0.42 };
+    }
+
     // Csak a látható, levél [data-en] elemek: a rejtett (zárt mobil menü,
     // display:none asztali menü), az off-screen és az sr-only elemeket az
     // applyLanguage azonnal átírja. A naptár vezérlőit a calOnLanguage()
@@ -288,12 +295,13 @@
             var el = it.el;
             var move = !it.inlineHost;
             el.style.willChange = move ? "transform, opacity" : "opacity";
+            var dy = morphDirY();
             var kf;
             if (move) {
                 kf = [
                     { opacity: 1, transform: "translateY(0)", offset: 0, easing: MORPH_EASE_OUT },
-                    { opacity: 0, transform: "translateY(-0.34em)", offset: MORPH_HOLD_START },
-                    { opacity: 0, transform: "translateY(0.42em)", offset: MORPH_HOLD_END, easing: MORPH_EASE_IN },
+                    { opacity: 0, transform: "translateY(" + dy.out + "em)", offset: MORPH_HOLD_START },
+                    { opacity: 0, transform: "translateY(" + dy.into + "em)", offset: MORPH_HOLD_END, easing: MORPH_EASE_IN },
                     { opacity: 1, transform: "translateY(0)", offset: 1 }
                 ];
             } else {
@@ -3087,10 +3095,11 @@
         var delay = Math.min(order % (MORPH_MAX_DELAY + 1), MORPH_MAX_DELAY) * MORPH_STAGGER;
         var baseOp = parseFloat(getComputedStyle(el).opacity);
         if (!isFinite(baseOp)) baseOp = 1;
+        var dy = morphDirY();
         var anim = el.animate([
             { opacity: baseOp, transform: "translateY(0)", offset: 0, easing: MORPH_EASE_OUT },
-            { opacity: 0, transform: "translateY(-0.34em)", offset: MORPH_HOLD_START },
-            { opacity: 0, transform: "translateY(0.42em)", offset: MORPH_HOLD_END, easing: MORPH_EASE_IN },
+            { opacity: 0, transform: "translateY(" + dy.out + "em)", offset: MORPH_HOLD_START },
+            { opacity: 0, transform: "translateY(" + dy.into + "em)", offset: MORPH_HOLD_END, easing: MORPH_EASE_IN },
             { opacity: baseOp, transform: "translateY(0)", offset: 1 }
         ], { duration: MORPH_DUR, delay: delay, fill: "both" });
         window.setTimeout(function () {
