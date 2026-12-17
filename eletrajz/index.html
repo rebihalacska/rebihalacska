@@ -6,6 +6,19 @@
     <title data-en="Biography — Pethő Rebeka">Életrajz — Pethő Rebeka</title>
     <meta name="description" content="Pethő Rebeka — életrajz.">
     <meta name="robots" content="noindex">
+    <style>
+        /* Kritikus első festés: a styles.css megérkezése előtt (és széles,
+           ~980px-es reload-igazítás alatt) ne villanjon fel sem az asztali
+           menüsor, sem a mobil menü panelje. 961–1024px között a styles.css
+           állítja vissza az asztali fejlécet. */
+        html { background: #f4eddf; }
+        @media (max-width: 1024px) {
+            .site-header > .home-btn,
+            .site-header > .nav,
+            .site-header > .lang { display: none; }
+            .m-menu { display: none; }
+        }
+    </style>
     <link rel="stylesheet" href="/styles.css">
     <link rel="preload" href="/fonts/librebaskerville-400.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/fonts/librebaskerville-700.woff2" as="font" type="font/woff2" crossorigin>

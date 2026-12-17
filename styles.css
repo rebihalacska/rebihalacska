@@ -37,6 +37,14 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 
+/* 961–1024px: az asztali fejléc visszaállítása, mert a lap <head>-jében lévő
+   kritikus stílus ≤1024px-en a reload-igazítás alatt elrejti (Safari). */
+@media (min-width: 961px) {
+    .site-header > .home-btn { display: flex; }
+    .site-header > .nav { display: grid; }
+    .site-header > .lang { display: block; }
+}
+
 /* A scrollbar elrejtve (nem szélesség-gutterrel): így minden oldal
    (naptár és aloldal) ugyanolyan teljes szélességű, nincs 15px-es ugrás
    oldalváltáskor. A görgetés természetes marad. */
