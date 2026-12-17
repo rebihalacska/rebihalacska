@@ -2463,7 +2463,12 @@
             // így a mozgás nem áll meg és nem vár 420 ms-ot. Ellentétes
             // irányban a futó lépés befejeződik, és a másik után jön
             // (nincs féltávon fordulás).
+            // ...de a középső (mai) oldalt nem lehet átlépni: ha a futó lépés
+            // épp oda tart (cal.shift === 0), a további ugyanilyen irányú
+            // szándék elvész — a középső oldalon meg kell állni, és új
+            // görgetéssel lehet továbbmenni.
             if (cal.shiftDir === dir) {
+                if (cal.shift === 0) return false;
                 if (cal.shiftFlushTimer) { window.clearTimeout(cal.shiftFlushTimer); cal.shiftFlushTimer = 0; }
                 cal.shiftPending = 0;
                 return applyShiftStep(dir);
