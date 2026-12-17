@@ -804,7 +804,7 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     flex-direction: column;
     margin: 0;
     padding: 0;
-    border: 1px solid var(--grid-line);
+    border: 0;
     background: var(--dim);
     color: var(--ink);
     font-family: var(--font-text);
@@ -819,24 +819,6 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 .cal-panel:focus,
 .cal-panel:focus-visible { outline: none; }
 
-/* A C/D és D/E oszlophatárok 1px vonalai a panelen át (a padding-box a
-   kereten belül kezdődik, ezért -1px). A tartalom fölött áttetsző, halvány
-   folytatása a naptár rácsának. */
-.cal-panel-lines {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-}
-.cal-panel-lines span {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    width: 1px;
-    background: var(--grid-line);
-}
-.cal-panel-lines span:nth-child(1) { left: calc(var(--cp-colw, 0px) - 1px); }
-.cal-panel-lines span:nth-child(2) { left: calc(var(--cp-colw, 0px) * 2 - 1px); }
 
 .cal-panel-scroll {
     position: relative;
@@ -856,7 +838,7 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 .cal-panel.is-scroll .cal-panel-scroll::-webkit-scrollbar { display: none; width: 0; height: 0; }
 
 .cal-panel-in {
-    padding: var(--cp-pad) var(--cp-pad) calc(var(--cp-pad) + 2px);
+    padding: var(--cp-pad) var(--cp-pad) calc(var(--cp-pad) + 10px);
 }
 
 .cal-panel-title {
@@ -879,6 +861,19 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     max-height: 32vh;
     overflow: hidden;
     background: var(--cream);
+}
+.cal-panel-photo--empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--cream);
+}
+.cal-panel-photo--empty svg {
+    display: block;
+    width: 40px;
+    height: 40px;
+    fill: var(--accent);
+    opacity: 0.32;
 }
 .cal-panel-photo img {
     display: block;
@@ -908,9 +903,7 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 }
 
 .cal-panel-sec {
-    margin-top: 16px;
-    padding-top: 14px;
-    border-top: 1px solid var(--grid-line);
+    margin-top: 22px;
 }
 .cal-panel-prog {
     list-style: none;

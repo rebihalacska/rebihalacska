@@ -207,11 +207,12 @@
     var MORPH_EASE_IN = "cubic-bezier(0.16, 0.8, 0.24, 1)";
     var MORPH_MAX_DELAY = 6;
 
-    // A morph iránya: asztali gépen a régi szöveg lefelé úszik ki, az új
-    // felülről érkezik (a "lecsúszó" hullám); keskeny nézeten marad a régi
-    // irány (felfelé ki, alulról be).
-    function morphDirY() {
-        return isNarrow() ? { out: -0.34, into: 0.42 } : { out: 0.34, into: -0.42 };
+    // A morph iránya: asztali gépen a HUrÓL EN-re váltás a nyelvváltó
+    // csúszásának irányát követi (a régi szöveg lefelé úszik ki, az új
+    // felülről érkezik); az EN→HU és a keskeny nézet marad a régi irány
+    // (felfelé ki, alulról be).
+    function morphDirY(lang) {
+        return (!isNarrow() && lang === "en") ? { out: 0.34, into: -0.42 } : { out: -0.34, into: 0.42 };
     }
 
     // Csak a látható, levél [data-en] elemek: a rejtett (zárt mobil menü,
@@ -295,7 +296,7 @@
             var el = it.el;
             var move = !it.inlineHost;
             el.style.willChange = move ? "transform, opacity" : "opacity";
-            var dy = morphDirY();
+            var dy = morphDirY(lang);
             var kf;
             if (move) {
                 kf = [
@@ -2500,9 +2501,9 @@
         if (!m) return null;
         var colW = cal.main.clientWidth / 7;
         if (!(colW > 0)) return null;
-        var maxH = Math.min(5 * m.rowH + 1, cal.main.clientHeight - m.rowH);
-        if (!(maxH > 0)) maxH = 5 * m.rowH + 1;
-        return { left: 2 * colW, top: m.rowH, width: 3 * colW + 1, colW: colW, maxH: maxH };
+        var maxH = Math.min(5 * m.rowH, cal.main.clientHeight - m.rowH);
+        if (!(maxH > 0)) maxH = 5 * m.rowH;
+        return { left: 2 * colW, top: m.rowH, width: 3 * colW, colW: colW, maxH: maxH };
     }
 
     function calPanelCloseIcon() {
@@ -2527,12 +2528,6 @@
         panel.setAttribute("aria-labelledby", CAL_PANEL_TITLE_ID);
         panel.setAttribute("tabindex", "-1");
 
-        var lines = document.createElement("div");
-        lines.className = "cal-panel-lines";
-        lines.setAttribute("aria-hidden", "true");
-        lines.appendChild(document.createElement("span"));
-        lines.appendChild(document.createElement("span"));
-
         var scroll = document.createElement("div");
         scroll.className = "cal-panel-scroll";
         var inner = document.createElement("div");
@@ -2549,7 +2544,6 @@
             closeCalPanel(true);
         });
 
-        panel.appendChild(lines);
         panel.appendChild(scroll);
         panel.appendChild(closeBtn);
         return panel;
@@ -2579,8 +2573,8 @@
         // ül az alsó keret; 1..5 sor, a 2. sor tetejétől a 6. sor aljáig).
         var rowH = cal.rowH || 0;
         if (rowH > 0) {
-            var rows = Math.max(1, Math.ceil((h - 1) / rowH - 0.001));
-            var snapped = rows * rowH + 1;
+            var rows = Math.max(1, Math.ceil(h / rowH - 0.001));
+            var snapped = rows * rowH;
             if (h > panel._maxH + 0.5) {
                 panel.classList.add("is-scroll");
                 panel.style.height = panel._maxH + "px";
@@ -2624,6 +2618,23 @@
             img.decoding = "async";
             fig.appendChild(img);
             inner.appendChild(fig);
+        }
+        // Kép helye: ha a koncerthez még nincs fotó, a sáv helye marad (a
+        // koncert tulipánjával) — a panel szerkezete nem változik meg attól,
+        // hogy a kép később kerül bele.
+        else {
+            var ph = document.createElement("figure");
+            ph.className = "cal-panel-photo cal-panel-photo--empty";
+            ph.setAttribute("aria-hidden", "true");
+            var phSvg = document.createElementNS(SVG_NS, "svg");
+            phSvg.setAttribute("viewBox", "0 0 100 100");
+            phSvg.setAttribute("aria-hidden", "true");
+            phSvg.setAttribute("focusable", "false");
+            var phUse = document.createElementNS(SVG_NS, "use");
+            phUse.setAttribute("href", "#m-tulip");
+            phSvg.appendChild(phUse);
+            ph.appendChild(phSvg);
+            inner.appendChild(ph);
         }
 
         var cTime = item.time != null ? String(item.time).trim() : "";
@@ -2725,7 +2736,7 @@
             link.href = String(ticket).trim();
             link.target = "_blank";
             link.rel = "noopener";
-            link.textContent = t.tickets;
+            link.textContent = locField(item, "linkText", lang).trim() || t.tickets;
             sec3.appendChild(link);
             inner.appendChild(sec3);
         }
@@ -3095,7 +3106,7 @@
         var delay = Math.min(order % (MORPH_MAX_DELAY + 1), MORPH_MAX_DELAY) * MORPH_STAGGER;
         var baseOp = parseFloat(getComputedStyle(el).opacity);
         if (!isFinite(baseOp)) baseOp = 1;
-        var dy = morphDirY();
+        var dy = morphDirY(calLang());
         var anim = el.animate([
             { opacity: baseOp, transform: "translateY(0)", offset: 0, easing: MORPH_EASE_OUT },
             { opacity: 0, transform: "translateY(" + dy.out + "em)", offset: MORPH_HOLD_START },
