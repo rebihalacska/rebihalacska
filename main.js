@@ -2501,9 +2501,9 @@
         if (!m) return null;
         var colW = cal.main.clientWidth / 7;
         if (!(colW > 0)) return null;
-        var maxH = Math.min(5 * m.rowH, cal.main.clientHeight - m.rowH);
-        if (!(maxH > 0)) maxH = 5 * m.rowH;
-        return { left: 2 * colW, top: m.rowH, width: 3 * colW, colW: colW, maxH: maxH };
+        var maxH = Math.min(5 * m.rowH + 1, cal.main.clientHeight - m.rowH);
+        if (!(maxH > 0)) maxH = 5 * m.rowH + 1;
+        return { left: 2 * colW, top: m.rowH, width: 3 * colW + 1, colW: colW, maxH: maxH };
     }
 
     function calPanelCloseIcon() {
@@ -2568,19 +2568,36 @@
         }
         panel.classList.remove("is-scroll");
         panel.style.height = "";
+        // A természetes magasságot a bal hasáb adja: a kép 0-val indul, majd
+        // a végső magasságból számoljuk (ne fújja fel a panelt).
+        panel.style.setProperty("--cp-photo-h", "0px");
         var h = panel.getBoundingClientRect().height;
+        var setPhotoH = function () {
+            var mainCol = panel.querySelector(".cal-panel-main");
+            var innerEl = panel.querySelector(".cal-panel-in");
+            if (!mainCol || !innerEl) return;
+            var ics = getComputedStyle(innerEl);
+            var padTop = parseFloat(ics.paddingTop) || 0;
+            var padBot = parseFloat(ics.paddingBottom) || 0;
+            var avail = panel.clientHeight - padTop - padBot;
+            var mh = mainCol.offsetHeight;
+            if (avail > 0 && mh > avail) mh = avail;
+            panel.style.setProperty("--cp-photo-h", Math.max(0, Math.round(mh)) + "px");
+        };
+        setPhotoH();
         // A magasság mindig EGÉSZ cellára ugrik (a rács vízszintes vonalára
         // ül az alsó keret; 1..5 sor, a 2. sor tetejétől a 6. sor aljáig).
         var rowH = cal.rowH || 0;
         if (rowH > 0) {
-            var rows = Math.max(1, Math.ceil(h / rowH - 0.001));
-            var snapped = rows * rowH;
+            var rows = Math.max(1, Math.ceil((h - 1) / rowH - 0.001));
+            var snapped = rows * rowH + 1;
             if (h > panel._maxH + 0.5) {
                 panel.classList.add("is-scroll");
                 panel.style.height = panel._maxH + "px";
             } else {
                 panel.style.height = Math.min(snapped, panel._maxH) + "px";
             }
+            setPhotoH();
         } else if (h > panel._maxH + 0.5) {
             panel.classList.add("is-scroll");
             panel.style.height = panel._maxH + "px";
@@ -2595,6 +2612,10 @@
         if (closeBtn) closeBtn.setAttribute("aria-label", t.close);
 
         inner.replaceChildren();
+        // A panel két hasábra bomlik: balra a szöveg, jobbra a (kivágott) kép.
+        var mainCol = document.createElement("div");
+        mainCol.className = "cal-panel-main";
+        inner.appendChild(mainCol);
 
         var wdIdx = (date.getDay() + 6) % 7;
         var dateLabel = calDateLabel(date, wdIdx, lang);
@@ -2604,38 +2625,7 @@
         h2.className = "cal-panel-title";
         h2.id = CAL_PANEL_TITLE_ID;
         h2.textContent = titleText;
-        inner.appendChild(h2);
-
-        if (item.photo && String(item.photo).trim()) {
-            var focus = item.photoFocus && String(item.photoFocus).trim();
-            var fig = document.createElement("figure");
-            fig.className = "cal-panel-photo";
-            fig.style.setProperty("--focus", focus || "50% 20%");
-            var img = document.createElement("img");
-            img.src = String(item.photo).trim();
-            img.alt = "";
-            img.loading = "lazy";
-            img.decoding = "async";
-            fig.appendChild(img);
-            inner.appendChild(fig);
-        }
-        // Kép helye: ha a koncerthez még nincs fotó, a sáv helye marad (a
-        // koncert tulipánjával) — a panel szerkezete nem változik meg attól,
-        // hogy a kép később kerül bele.
-        else {
-            var ph = document.createElement("figure");
-            ph.className = "cal-panel-photo cal-panel-photo--empty";
-            ph.setAttribute("aria-hidden", "true");
-            var phSvg = document.createElementNS(SVG_NS, "svg");
-            phSvg.setAttribute("viewBox", "0 0 100 100");
-            phSvg.setAttribute("aria-hidden", "true");
-            phSvg.setAttribute("focusable", "false");
-            var phUse = document.createElementNS(SVG_NS, "use");
-            phUse.setAttribute("href", "#m-tulip");
-            phSvg.appendChild(phUse);
-            ph.appendChild(phSvg);
-            inner.appendChild(ph);
-        }
+        mainCol.appendChild(h2);
 
         var cTime = item.time != null ? String(item.time).trim() : "";
         var whenText = dateLabel + (cTime ? " · " + displayTime(cTime, lang) : "");
@@ -2657,7 +2647,7 @@
                 where.textContent = placeText;
                 info.appendChild(where);
             }
-            inner.appendChild(info);
+            mainCol.appendChild(info);
         }
 
         var progItems = [];
@@ -2696,7 +2686,7 @@
                 ul.appendChild(li);
             });
             sec.appendChild(ul);
-            inner.appendChild(sec);
+            mainCol.appendChild(sec);
         }
 
         var collText = locField(item, "collaborators", lang).trim();
@@ -2724,7 +2714,7 @@
                     sec2.appendChild(tp);
                 });
             }
-            inner.appendChild(sec2);
+            mainCol.appendChild(sec2);
         }
 
         var ticket = item.ticketUrl || item.url;
@@ -2738,9 +2728,37 @@
             link.rel = "noopener";
             link.textContent = locField(item, "linkText", lang).trim() || t.tickets;
             sec3.appendChild(link);
-            inner.appendChild(sec3);
+            mainCol.appendChild(sec3);
         }
+        // Kép jobbra: a magassága a bal hasáb magasságához igazodik (a
+        // layoutCalPanel állítja a --cp-photo-h változót), a kép object-fit:
+        // cover-rel van kivágva. Ha nincs fotó, a tulipános kép-hely marad.
+        var fig = document.createElement("figure");
+        fig.className = "cal-panel-photo";
+        if (item.photo && String(item.photo).trim()) {
+            var focus = item.photoFocus && String(item.photoFocus).trim();
+            fig.style.setProperty("--focus", focus || "50% 20%");
+            var img = document.createElement("img");
+            img.src = String(item.photo).trim();
+            img.alt = "";
+            img.loading = "lazy";
+            img.decoding = "async";
+            fig.appendChild(img);
+        } else {
+            fig.classList.add("cal-panel-photo--empty");
+            fig.setAttribute("aria-hidden", "true");
+            var phSvg = document.createElementNS(SVG_NS, "svg");
+            phSvg.setAttribute("viewBox", "0 0 100 100");
+            phSvg.setAttribute("aria-hidden", "true");
+            phSvg.setAttribute("focusable", "false");
+            var phUse = document.createElementNS(SVG_NS, "use");
+            phUse.setAttribute("href", "#m-tulip");
+            phSvg.appendChild(phUse);
+            fig.appendChild(phSvg);
+        }
+        inner.appendChild(fig);
     }
+
 
     function openCalPanel(date, item, button) {
         if (!cal.main || !cal.main.isConnected || isNarrow() || !date || !item) return;

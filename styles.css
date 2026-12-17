@@ -804,7 +804,10 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     flex-direction: column;
     margin: 0;
     padding: 0;
-    border: 0;
+    /* A négy él a rács saját 1px-es vonalára ül (a JS a szélességet/magasságot
+       ±1px-cel a vonalhoz igazítja): a panel pontosan ugyanazt a vonalat
+       rajzolja, mint a környező cellák. */
+    border: 1px solid var(--grid-line);
     background: var(--dim);
     color: var(--ink);
     font-family: var(--font-text);
@@ -838,12 +841,17 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 .cal-panel.is-scroll .cal-panel-scroll::-webkit-scrollbar { display: none; width: 0; height: 0; }
 
 .cal-panel-in {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(150px, 31%, 200px);
+    column-gap: var(--cp-pad);
+    align-items: start;
     padding: var(--cp-pad) var(--cp-pad) calc(var(--cp-pad) + 10px);
 }
+.cal-panel-main { min-width: 0; }
 
 .cal-panel-title {
     margin: 0;
-    padding-right: calc(var(--cp-close) + 14px);
+    padding-right: 0;
     font-family: var(--font-text);
     font-weight: 700;
     font-size: clamp(1.4rem, 2vw, 2rem);
@@ -854,19 +862,17 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 }
 
 .cal-panel-photo {
-    margin: 16px 0 0;
+    margin: 0;
     width: 100%;
-    /* Széles, visszafogott sáv: a cím és az adatok maradjanak a főszereplők. */
-    aspect-ratio: 5 / 2;
-    max-height: 32vh;
+    height: var(--cp-photo-h, 220px);
     overflow: hidden;
     background: var(--cream);
+    position: relative;
 }
 .cal-panel-photo--empty {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: var(--cream);
 }
 .cal-panel-photo--empty svg {
     display: block;
@@ -876,6 +882,8 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     opacity: 0.32;
 }
 .cal-panel-photo img {
+    position: absolute;
+    inset: 0;
     display: block;
     width: 100%;
     height: 100%;
@@ -956,14 +964,15 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     height: var(--cp-close);
     margin: 0;
     padding: 0;
-    border: 1px solid var(--ink);
-    background: transparent;
-    color: var(--ink);
+    border: 0;
+    background: var(--ink);
+    color: var(--bg);
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
     transition: background-color 180ms ease, color 180ms ease;
 }
-.cal-panel-close:hover { background: var(--ink); color: var(--bg); }
+/* A kép fölött ül: mindig tömör sötét négyzet, hogy fotón is látsszon. */
+.cal-panel-close:hover { background: var(--bg); color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
 .cal-panel-close:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .cal-panel-close-icon {
     display: block;
