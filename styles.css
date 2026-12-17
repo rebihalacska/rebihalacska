@@ -1478,6 +1478,9 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
         margin: 0;
         padding: 0;
     }
+    /* Nyitott projektnél a rács alá ekkora görgethető tér kell, hogy a
+       kinyíló sor mindig a felső sáv alá (68px) tudjon gördülni. */
+    .m-proj-grid.has-open { padding-bottom: 48vh; }
     .m-proj-item {
         grid-column: 1 / -1;
         border-bottom: 1px solid var(--grid-line);
