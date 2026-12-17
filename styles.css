@@ -633,7 +633,7 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 
 /* A koncertnapok száma félkövér; a többi (jövőbeli) nap súlya marad 400,
    csak a halványítás különbözteti meg (a 0.5-ös opacity a 3:1 floor). */
-.cal-cell.is-concert .cal-num { font-weight: 700; }
+.cal-cell.is-concert .cal-num { font-weight: 700; opacity: var(--num-op); }
 
 /* Hover / fókusz: a napszám és a hónapnév előbukik (a .cal-wd-vel együtt),
    az állapot szerinti erősséggel. A mai nap kivétel — az mindig látszik. */
@@ -724,8 +724,9 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     pointer-events: none;
     text-shadow: 0 0 0 transparent, 0 0 0 transparent;
     /* Optikai emelés: a tulipán súlypontja a virágfej (a doboz felső fele),
-       ezért az idő 2,5px-cel feljebb ül, hogy együtt legyenek "rajzolva". */
-    transform: translateY(-2.5px);
+       ezért az idő 0,5px-cel feljebb ül (2px-cel lejjebb, mint korábban),
+       hogy együtt legyenek "rajzolva". */
+    transform: translateY(-0.5px);
     transition: text-shadow 260ms ease 160ms;
 }
 .cal-cell.is-past .cal-time { opacity: 0.62; }
