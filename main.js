@@ -1472,9 +1472,13 @@
         if (!rows) return;
         var offset = (cal.shift * (cal.N - 1) + (cal.N - 1)) * cal.rowH;
         if (animate) {
-            applyWithReverse(cal.main || rows, function () {
-                rows.style.transform = "translateY(" + (-offset) + "px)";
-            }, [rows]);
+            // A shift-lépés SOHA nem fut futó sor-transition közben (a
+            // busy-ablak a transition hossza + ráhagyás, és a transitionend
+            // korábban is feloldhatja — lásd requestShiftStep). Ezért itt a
+            // sima CSS-transition a jó út: nincs getAnimations/getComputedStyle
+            // a kerék-útban, és nincs fékező-visszafordító WAAPI-animáció,
+            // ami eltérő görbét adna, mint a fejléc-vezérlők 420ms-es morphja.
+            rows.style.transform = "translateY(" + (-offset) + "px)";
         } else {
             rows.style.transition = "none";
             rows.style.transform = "translateY(" + (-offset) + "px)";
@@ -1659,9 +1663,21 @@
         // érintetlen marad (wasHead esetén marad az azonnali csere).
         var addUpNew = !!(up && !oldUp && upPlace);
         var slideInUp = addUpNew && doAnim && !prefersReducedMotion() && !inHeader && prevShift === "-1";
+        if (up && !oldUp) {
+            // Új fel-gombnál a korábbi (kicsúszó) ghost ne maradjon a
+            // DOM-ban/egymáson: a rajta futó kilépő animáció végét a
+            // slideCalButtonOut done-ja amúgy is leválasztja, itt azonnal.
+            var ghostUps = controls.querySelectorAll(".cal-btn--up.cal-btn--ghost");
+            for (var gu = ghostUps.length - 1; gu >= 0; gu--) ghostUps[gu].remove();
+        }
         if (oldUp && !upPlace) {
             if (canAnim && !prefersReducedMotion() && !wasHead) slideCalButtonOut(oldUp);
             else oldUp.remove();
+            if (!inHeader && !splitChange) {
+                cal.splitP = 0;
+                cal.splitV = 0;
+                resetSplitMorph();
+            }
         }
         if (oldDown && !downPlace) oldDown.remove();
 
@@ -1697,10 +1713,19 @@
             } else {
                 moveCalButton(up, "up", upPlace, canAnim);
                 if (inHeader) {
-                    cal.splitP = 1;
-                    cal.splitV = 1;
-                    if (splitChange || !doAnim) resetSplitMorph();
-                } else if (splitChange || !doAnim) {
+                    if (splitChange || !doAnim) {
+                        cal.splitP = 1;
+                        cal.splitV = 1;
+                        resetSplitMorph();
+                    } else if (!cal.splitRaf) {
+                        cal.splitP = 1;
+                        cal.splitV = 1;
+                        clearSplitVars(up, headBtn);
+                    }
+                } else {
+                    // Nem split-oldal: a cél-állapot határozottan "nincs
+                    // split" — minden félbeszakadt morph/maradék változó
+                    // (--ink-top/--ink-h/--home-pb) törlődik.
                     cal.splitP = 0;
                     cal.splitV = 0;
                     resetSplitMorph();
@@ -1801,7 +1826,7 @@
 
     function moveCalButton(btn, dir, place, animated) {
         ensureButtonShape(btn, dir, place);
-        if (!animated) {
+        if (!animated || prefersReducedMotion()) {
             placeButtonClasses(btn, dir, place);
             return;
         }
@@ -1945,10 +1970,13 @@
         arrow.style.height = startH + "px";
         arrow.style.bottom = "auto";
         var dur = SHIFT_DUR;
+        // Az első képkocka idejétől számolunk: a CSS-transition is a stílus-
+        // újraszámolás első képkockájában indul, így a morph a sorokkal
+        // pontosan egy képkockáról indul (nem egy fél képkockával előbb).
         var t0 = 0;
         function step(now) {
             if (!t0) t0 = now;
-            var q = Math.min(1, (now - t0) / dur);
+            var q = Math.max(0, Math.min(1, (now - t0) / dur));
             var e = splitBezier(q, SHIFT_EASE[0], SHIFT_EASE[1], SHIFT_EASE[2], SHIFT_EASE[3]);
             arrow.style.top = (startTop + (H - startTop) * e) + "px";
             arrow.style.height = (startH + (H - startH) * e) + "px";
@@ -1977,17 +2005,22 @@
         if (dist < 0.001 || prefersReducedMotion()) {
             cal.splitP = target;
             cal.splitV = target;
-            if (target >= 1) applySplitState(up, headBtn, splitState(1, H));
-            else clearSplitVars(up, headBtn);
+            // A CSS alapérték (is-split mellett a --ink-top/--ink-h/--home-pb
+            // nélkül) pontosan a végállapot: nincs maradék inline változó.
+            clearSplitVars(up, headBtn);
             return;
         }
         applySplitState(up, headBtn, splitState(fromS, H));   // nincs villanás
-        var dur = Math.max(90, SHIFT_DUR * dist);
+        // A morph hossza MINDIG a sor-shift 420ms-e (nem dist-arányos):
+        // félbeszakítás után a sorok a teljes 420ms-es görbével mennek a
+        // cél felé, és a morph ugyanezzel az ívvel, ugyanebből az időből
+        // indulva halad — így a fejléc-állapot időben együtt mozog a sorokkal.
+        var dur = SHIFT_DUR;
         var t0 = 0;
         var dir = target > fromS ? 1 : -1;
         function step(now) {
             if (!t0) t0 = now;
-            var q = Math.min(1, (now - t0) / dur);
+            var q = Math.max(0, Math.min(1, (now - t0) / dur));
             var e = splitBezier(q, SHIFT_EASE[0], SHIFT_EASE[1], SHIFT_EASE[2], SHIFT_EASE[3]);
             var v = fromS + dir * dist * e;   // az ív menti haladás (0..1)
             cal.splitP = q;                   // időbeli haladás
@@ -2010,7 +2043,7 @@
         stopSplitAnim();
         stopArrowAnim();
         var headBtn = document.querySelector(".site-header .home-btn");
-        var up = cal.controlsEl ? cal.controlsEl.querySelector(".cal-btn--up") : null;
+        var up = cal.controlsEl ? cal.controlsEl.querySelector(".cal-btn--up:not(.cal-btn--ghost)") : null;
         clearSplitVars(up, headBtn);
     }
 
@@ -2412,6 +2445,11 @@
         return ms;
     }
 
+    // A 420ms-es sor-transition hossza + ráhagyás: a CSS-transition indulása
+    // képkocka-késéssel járhat, ezért a busy-ablak ennyivel hosszabb (a
+    // transitionend korábban is feloldja).
+    var SHIFT_SLACK = 60;
+
     // Futo shift: időbélyeg (nincs getAnimations/getComputedStyle a kerék-
     // útban — az minden eseményre kényszerített stílusszámítás volt).
     function calShiftBusy() {
@@ -2425,7 +2463,15 @@
         if (next < -1 || next > 1 || next === cal.shift) return false;
         cal.shift = next;
         cal.shiftDir = dir;
-        cal.shiftBusyUntil = performance.now() + (cal.shiftMs || 420);
+        // A busy-ablak a transition hossza + SHIFT_SLACK: a CSS-transition a
+        // stílus-újraszámolás képkockájában indul (később, mint a mostani
+        // performance.now()), így a puszta 420ms-nyi időből számolt ablak
+        // néhány ms-mal korábban lejárna, mint a transitionend — és egy
+        // akkor érkező lépés féltávon fordítaná a sorokat (applyWithReverse),
+        // míg a fejléc-morph a saját 420ms-es ívén maradna. A ráhagyással a
+        // lépés vagy a transitionend-ig vár (ami korábban is feloldhatja a
+        // busy-t), vagy a pót-időzítőig.
+        cal.shiftBusyUntil = performance.now() + (cal.shiftMs || 420) + SHIFT_SLACK;
         applyShiftTransform(true);
         renderCalControls();
         return true;
@@ -2449,7 +2495,7 @@
             cal.shiftFlushTimer = 0;
             if (calShiftBusy()) { armShiftFlush(); return; }
             flushShiftQueue();
-        }, ms + 20);
+        }, ms + SHIFT_SLACK + 20);
     }
 
     // Egy lépés kérése (kerék, gomb, fejléc-nyíl). Ha épp transition fut,
@@ -2466,12 +2512,20 @@
             // ...de a középső (mai) oldalt nem lehet átlépni: ha a futó lépés
             // épp oda tart (cal.shift === 0), a további ugyanilyen irányú
             // szándék elvész — a középső oldalon meg kell állni, és új
-            // görgetéssel lehet továbbmenni.
+            // görgetéssel lehet továbbmenni. Ilyenkor a korábban várakozó
+            // (ellenkező irányú) lépés is elavul: a legfrissebb szándék az
+            // azonos irányú, a középsőn maradás.
             if (cal.shiftDir === dir) {
-                if (cal.shift === 0) return false;
+                if (cal.shift === 0) {
+                    if (cal.shiftFlushTimer) { window.clearTimeout(cal.shiftFlushTimer); cal.shiftFlushTimer = 0; }
+                    cal.shiftPending = 0;
+                    return false;
+                }
+                var stepped = applyShiftStep(dir);
+                if (!stepped) return false;   // pl. szélső oldal: a várakozó lépés marad
                 if (cal.shiftFlushTimer) { window.clearTimeout(cal.shiftFlushTimer); cal.shiftFlushTimer = 0; }
                 cal.shiftPending = 0;
-                return applyShiftStep(dir);
+                return true;
             }
             var next = cal.shift + dir;
             if (next < -1 || next > 1 || next === cal.shift) return false;
@@ -2479,8 +2533,9 @@
             armShiftFlush();
             return false;
         }
-        var stepped = applyShiftStep(dir);
-        return stepped;
+        if (cal.shiftFlushTimer) { window.clearTimeout(cal.shiftFlushTimer); cal.shiftFlushTimer = 0; }
+        cal.shiftPending = 0;
+        return applyShiftStep(dir);
     }
 
     function onCalRowsTransitionEnd(event) {
@@ -2495,7 +2550,7 @@
         // A split-fejlécben a Ház a látható krémsáv (a fekete mező fölött)
         // ül: az ottani kattintás a főoldalra visz, ahogy a Ház-gombnak
         // kell. A fekete mezőn a kattintás a Korábbi nézetet hozza.
-        if (btn.classList.contains("cal-btn--head") && event.detail !== 0) {
+        if (btn.classList.contains("cal-btn--head") && event.detail !== 0 && !wheelClicking) {
             var hr = btn.getBoundingClientRect();
             var inkTop = parseFloat(getComputedStyle(btn).getPropertyValue("--ink-top"));
             if (!isFinite(inkTop)) inkTop = hr.height * 2 / 3;
@@ -2509,6 +2564,11 @@
         var wasDown = btn.classList.contains("cal-btn--down");
         if (wasDown) requestShiftStep(1);
         else if (wasUp) requestShiftStep(-1);
+
+        // A kerék által szintetizált kattintás nem lopja el a fókuszt: a
+        // görgetésnél a fókusz marad, ahol volt (csak valódi kattintás/
+        // billentyű fókuszál a gombra).
+        if (wheelClicking) return;
 
         // Fókusz: ha a megnyomott gomb még létezik, maradjon rajta; különben
         // az ellenkező gombra, végső esetben a <main>-ra kerül.
@@ -3038,25 +3098,34 @@
         }
     });
 
-    // Görgetés asztali gépen: a gesztus deltaY-ja összegyűlik, és csak a
-    // "egy kattanás" küszöbének (WHEEL_STOP) elérésekor lépünk egyet. Így a
-    // valódi egér-notch (100–120 px) azonnal lép, a trackpad apró léptei
-    // (2–10 px) nem, amíg össze nem gyűlnek. A bemenet elhallgatása új
-    // gesztust indít (a csökkenő deltájú farok hosszabb csendet kap).
-    var WHEEL_GAP = 140;
-    var WHEEL_GAP_DECAY = 280;
-    // Normalizált (px) küszöb: egy valódi egér-notch (100–120 px) azonnal
-    // lép, a trackpad apró deltái (2–10) összegyűlve érik el.
-    var WHEEL_STOP = 24;
-    // Egy gesztus = egy lépés: a lépés utáni lendület-farok nem lép újra,
-    // csak ha az új delta világosan új lökés (nagyobb, mint az előző).
-    var WHEEL_TAIL_MIN = 60;
+    // Görgetés asztali gépen: a keréknek NINCS saját lépés- vagy sor-logikája
+    // — ha a döntés "lépés", a megfelelő gombot kattintja meg (.cal-btn--down
+    // vagy .cal-btn--up, a .cal-btn--ghost kizárva), így pontosan ugyanaz az út
+    // fut, mint a gombra kattintáskor: onCalControlsClick → requestShiftStep.
+    // A döntés csak a deltaY nagyságán/irányán és az időzítésen múlik:
+    //   - deltaMode normalizálás: 1 (sor) → ×16, 2 (oldal) → ×innerHeight;
+    //   - egyetlen kattanás (>= WHEEL_STOP normalizált px) azonnal lép;
+    //   - a küszöb alatti (trackpad) delták egy gesztuson belül összegyűlnek,
+    //     és WHEEL_ACCUM összegnél lépnek;
+    //   - egy gesztus = egy lépés; a lépés utáni lendület-farok nem lép;
+    //   - ha két esemény között >= WHEEL_NEW_GAP ms telt el, ÚJ gesztus indul:
+    //     a valódi egér-görgető ismételt notchai (80–140 ms) így mind külön
+    //     lépést kapnak, míg a sűrű (16–40 ms), csökkenő trackpad-folyam egy
+    //     gesztus marad.
+    var WHEEL_NEW_GAP = 70;      // ms: ennyi szünet után új gesztus (egér-notch)
+    var WHEEL_GAP = 160;         // ms csend után a gesztus lezárul (rövid)
+    var WHEEL_GAP_DECAY = 280;   // ms csend a csökkenő (trackpad) farok után
+    var WHEEL_STOP = 24;         // normalizált px: ekkora delta azonnal lép
+    var WHEEL_ACCUM = 60;        // normalizált px: a küszöb alatti delták összege ennyinél lép
+    var WHEEL_TAIL_MIN = 60;     // lendület-farok: lépés után ez alatt (vagy nem növekvő) nem lép
     var calWheelTimer = 0;
+    var wheelLastT = 0;
     var wheelPrevAbs = 0;
     var wheelDecay = 0;
     var wheelDir = 0;
     var wheelAccum = 0;
     var wheelConsumed = false;
+    var wheelClicking = false;   // épp a kerék szintetizál egy gomb-kattintást
     function resetWheelGesture() {
         cal.wheelGesture = false;
         wheelDir = 0;
@@ -3064,13 +3133,32 @@
         wheelPrevAbs = 0;
         wheelDecay = 0;
         wheelConsumed = false;
+        wheelLastT = 0;
     }
     // deltaMode: 1 = sorok (egér egyes böngészőkben), 2 = oldalak.
     function wheelPx(event) {
         var d = event.deltaY;
         if (event.deltaMode === 1) d *= 16;
-        else if (event.deltaMode === 2) d *= (window.innerHeight || 800);
+        else if (event.deltaMode === 2) d *= (window.innerHeight || 900);
         return d;
+    }
+    // A gomb aktiválása: valódi kattintásnál a natív click; a keréknél
+    // szintetizált click (detail === 0, tehát a fejléc-gomb Ház-átvétele
+    // kimarad) a wheelClicking jelzővel, hogy a fókusz ne ugorjon.
+    function activateCalButton(btn, fromWheel) {
+        if (!btn) return false;
+        if (fromWheel) {
+            wheelClicking = true;
+            try { btn.click(); } finally { wheelClicking = false; }
+        } else {
+            btn.click();
+        }
+        return true;
+    }
+    function wheelActivateStep(dir) {
+        if (!cal.controlsEl) return false;
+        var sel = (dir > 0 ? ".cal-btn--down" : ".cal-btn--up") + ":not(.cal-btn--ghost)";
+        return activateCalButton(cal.controlsEl.querySelector(sel), true);
     }
     function onCalWheel(event) {
         if (!cal.main || !cal.main.isConnected) return;
@@ -3088,6 +3176,9 @@
         if (!dy) return;
         var abs = Math.abs(dy);
         var dir = dy > 0 ? 1 : -1;
+        var now = performance.now();
+        if (cal.wheelGesture && (now - wheelLastT) >= WHEEL_NEW_GAP) resetWheelGesture();
+        wheelLastT = now;
         var sameGes = cal.wheelGesture && dir === wheelDir;
         if (!cal.wheelGesture) {
             cal.wheelGesture = true;
@@ -3097,8 +3188,7 @@
             wheelDecay = 0;
             wheelConsumed = false;
         } else if (dir !== wheelDir) {
-            // Irányváltás: új akkumuláció indul az új irányba; a lépés csak az
-            // ellenkező irány küszöbének elérésével következik be.
+            // Irányváltás: új akkumuláció indul az új irányba.
             wheelDir = dir;
             wheelAccum = 0;
             wheelPrevAbs = 0;
@@ -3106,7 +3196,7 @@
             wheelConsumed = false;
         }
         // Lendület-farok a lépés után: csak csend (új gesztus) vagy egy
-        // világosan új lökés (növekvő delta) léphet újra.
+        // világosan új lökés (nagyobb delta) léphet újra.
         if (wheelConsumed) {
             if (abs < WHEEL_TAIL_MIN || abs <= wheelPrevAbs * 1.05) {
                 wheelPrevAbs = abs;
@@ -3117,13 +3207,13 @@
             wheelConsumed = false;
         }
         wheelAccum += abs;
-        // Csak a küszöb elérésekor lépünk (és csak akkor nyomjuk el a
-        // böngésző görgetését); a küszöb alatti mikro-delták nem lépnek.
-        if (wheelAccum >= WHEEL_STOP) {
+        // Lépés: egyetlen kattanás (>= WHEEL_STOP) vagy összegyűlt apró
+        // delták (>= WHEEL_ACCUM). Csak ekkor nyomjuk el a görgetést.
+        if (abs >= WHEEL_STOP || wheelAccum >= WHEEL_ACCUM) {
             wheelAccum = 0;
             wheelConsumed = true;
             event.preventDefault();
-            requestShiftStep(dir);
+            wheelActivateStep(dir);
         }
         var decaying = sameGes && wheelPrevAbs > 0 && abs <= wheelPrevAbs * 0.98;
         wheelDecay = decaying ? wheelDecay + 1 : 0;
