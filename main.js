@@ -2440,7 +2440,7 @@
         var go = function () { if (done) return; done = true; fn(); };
         if (!p || !p.then) { go(); return; }
         p.then(go, go);
-        window.setTimeout(go, 1000);
+        window.setTimeout(go, 2000);
     }
 
     function slugFromPath(pathname) {
@@ -2596,14 +2596,19 @@
         var reduceMotion = window.matchMedia &&
             window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         var outMs = reduceMotion ? 0 : 190;
-        if (!reduceMotion) current.classList.add("is-leaving");
 
         // Ha már előtöltöttük (a menü nyitásakor), innen azonnal jön.
+        // A régi tartalom addig LÁTHATÓ marad: a kilépő fade csak akkor
+        // indul, amikor az új lap HTML-je már megérkezett, így lassú hálón
+        // sem üresedik ki a lap (nincs „vanília blank") a várakozás alatt.
         var request = prefetchPage(url).then(function (r) { return r.html; });
 
-        return Promise.all([request, new Promise(function (resolve) { setTimeout(resolve, outMs); })])
-            .then(function (results) {
-                var doc = new DOMParser().parseFromString(results[0], "text/html");
+        return request.then(function (html) {
+            if (reduceMotion || !outMs) return html;
+            current.classList.add("is-leaving");
+            return new Promise(function (resolve) { setTimeout(resolve, outMs); }).then(function () { return html; });
+        }).then(function (html) {
+                var doc = new DOMParser().parseFromString(html, "text/html");
                 var next = doc.querySelector("main.page");
                 if (!next) throw new Error("no main in response");
                 var imported = document.importNode(next, true);
