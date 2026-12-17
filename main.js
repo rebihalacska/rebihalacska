@@ -427,6 +427,8 @@
         if (menuOpen) menuPanel.removeAttribute("inert");
         else menuPanel.setAttribute("inert", "");
         if (menuOpen) syncMenuHeight();
+        // A menü kinyitásakor a többi oldal fejléce + váza a háttérben töltődik.
+        if (menuOpen) prefetchOtherPages();
         // A görgetést a záró animáció végéig (880 ms) lezárva tartjuk:
         // korábban a feloldás a zárás közben a háttérlap újrarajzolását
         // okozhatta. Újranyitáskor a várakozó feloldást töröljük.
@@ -651,7 +653,7 @@
         function startArm(row, url) {
             cancelBusy();
             busyRow = row;
-            if (url) swapContent(url, true);
+            var swapP = url ? swapContent(url, true) : null;
 
             var tOut = Math.max(0, OUT_LEAD);
             var tIn = Math.max(0, -OUT_LEAD);
@@ -678,11 +680,17 @@
                     // (a swapContent setActive()-je kihagyja a folyamatban
                     // lévő sort, hogy ne indítsa újra a vonal-animációt)
                     row.setAttribute("aria-current", "page");
-                    // a kiválasztott stáblapja visszahúzódik (handover):
-                    // az első vonal már azelőtt indul, hogy a kaszkád véget
-                    // érne; a menü is most záródni kezd
-                    rowOut(row, SEQ_TAIL);
-                    setMenu(false);
+                    // Csak akkor zárunk, ha az új lap már a DOM-ban van
+                    // (előtöltés miatt általában igen; lassú hálón legfeljebb
+                    // 1 s-et várunk), így a panel mindig az új tartalmat
+                    // takarja le, nem a régit.
+                    afterSwapReady(swapP, function () {
+                        // a kiválasztott stáblapja visszahúzódik (handover):
+                        // az első vonal már azelőtt indul, hogy a kaszkád véget
+                        // érne; a menü is most záródni kezd
+                        rowOut(row, SEQ_TAIL);
+                        setMenu(false);
+                    });
                 }, HANDOVER);
             }, tIn);
         }
@@ -787,8 +795,8 @@
                         return;
                     }
                     deselectActive();
-                    setMenu(false);
-                    swapContent("/", true);
+                    var homeP = swapContent("/", true);
+                    afterSwapReady(homeP, function () { setMenu(false); });
                     return;
                 }
                 setMenu(false);
@@ -2399,6 +2407,42 @@
     var currentPath = window.location.pathname;
     var swapping = false;
 
+    // Oldal-előtöltés: a menü kinyitásakor a többi oldal HTML-jét (fejléc +
+    // váz) a háttérben letöltjük, így a menüpontra kattintáskor az új lap
+    // azonnal rendelkezésre áll. A külön hálózatról érkező tartalom
+    // (pl. concerts.json) továbbra is az oldal megnyitásakor töltődik.
+    var pagePrefetch = {};
+    function prefetchPage(url) {
+        if (pagePrefetch[url]) return pagePrefetch[url];
+        var p = fetch(url, { headers: { "X-Requested-With": "fetch" } }).then(function (res) {
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            return res.text();
+        }).then(function (html) {
+            return { html: html };
+        }).catch(function (err) {
+            delete pagePrefetch[url];
+            throw err;
+        });
+        pagePrefetch[url] = p;
+        return p;
+    }
+    function prefetchOtherPages() {
+        var list = ["/"].concat(SLUGS.map(function (s) { return "/" + s + "/"; }));
+        list.forEach(function (u) {
+            if (u === currentPath) return;
+            prefetchPage(u).catch(function () {});
+        });
+    }
+    // Ha a lapváltás még nem kész, a menü addig vár (legfeljebb 1 s),
+    // hogy a záródó panel már az új tartalmat takarja le.
+    function afterSwapReady(p, fn) {
+        var done = false;
+        var go = function () { if (done) return; done = true; fn(); };
+        if (!p || !p.then) { go(); return; }
+        p.then(go, go);
+        window.setTimeout(go, 1000);
+    }
+
     function slugFromPath(pathname) {
         var match = /^\/([a-z]+)\//.exec(pathname);
         return match && SLUGS.indexOf(match[1]) !== -1 ? match[1] : null;
@@ -2543,9 +2587,9 @@
     }
 
     function swapContent(url, push) {
-        if (swapping || url === currentPath) return;
+        if (swapping || url === currentPath) return null;
         var current = document.querySelector("main.page");
-        if (!current) { window.location.href = url; return; }
+        if (!current) { window.location.href = url; return null; }
 
         swapping = true;
         var oldSlug = slugFromPath(currentPath);
@@ -2554,12 +2598,10 @@
         var outMs = reduceMotion ? 0 : 190;
         if (!reduceMotion) current.classList.add("is-leaving");
 
-        var request = fetch(url, { headers: { "X-Requested-With": "fetch" } }).then(function (res) {
-            if (!res.ok) throw new Error("HTTP " + res.status);
-            return res.text();
-        });
+        // Ha már előtöltöttük (a menü nyitásakor), innen azonnal jön.
+        var request = prefetchPage(url).then(function (r) { return r.html; });
 
-        Promise.all([request, new Promise(function (resolve) { setTimeout(resolve, outMs); })])
+        return Promise.all([request, new Promise(function (resolve) { setTimeout(resolve, outMs); })])
             .then(function (results) {
                 var doc = new DOMParser().parseFromString(results[0], "text/html");
                 var next = doc.querySelector("main.page");
@@ -2679,6 +2721,11 @@
     });
 
     setActive(window.location.pathname, true);
+    // Keskeny nézet: a többi oldal fejléce + váza töltődik be a háttérben
+    // rögtön betöltés után (a menü kinyitása előtt is kész legyen).
+    window.setTimeout(function () {
+        if (isNarrow()) prefetchOtherPages();
+    }, 900);
     // Betöltéskor az aktuális oldal stáblapja balról jobbra kirajzolódik
     // (ha nem mobil és nincs csökkentett mozgás). Oldalon belüli váltáskor
     // ez nem fut le újra — csak a tényleges betöltéskor.
