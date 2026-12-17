@@ -1127,6 +1127,7 @@
         shiftFlushTimer: 0,  // a várakozó lépés indítására őrködő időzítő
         panelEl: null,       // a nyitott (vagy záródó) koncert-panel eleme
         panelOpen: false,
+        panelPendingOpen: null,
         panelItem: null,     // a panelben mutatott koncert rekord
         panelDate: null,     // Date
         panelButton: null,   // az indító tulipán-gomb (fókusz visszaadása)
@@ -2774,6 +2775,7 @@
         cal.panelDate = date;
         if (button) cal.panelButton = button;
         cal.panelOpen = true;
+        cal.panelPendingOpen = null;
 
         if (!placeCalPanel(panel)) { destroyCalPanel(); return; }
         if (fresh) cal.main.appendChild(panel);
@@ -2789,6 +2791,64 @@
         }
         if (scrollEl) scrollEl.scrollTop = 0;
         try { panel.focus({ preventScroll: true }); } catch (err) { panel.focus(); }
+    }
+
+    // A nyitott panel tartalmának nyelvváltása ugyanazzal a morph-hullámmal:
+    // a bal hasáb elemei kimennek (a kifelé tartó irányba), a szövegcsere a
+    // láthatatlan ablakban történik (renderCalPanel), majd az új elemek a
+    // befelé tartó oldalról ülepednek be. A panel maga (és a scroll) marad.
+    function morphCalPanelContent(panel, lang) {
+        if (prefersReducedMotion() || document.hidden) return false;
+        var main = panel.querySelector(".cal-panel-main");
+        if (!main) return false;
+        var oldKids = Array.prototype.slice.call(main.children);
+        if (!oldKids.length) return false;
+        var dy = morphDirY(lang);
+        var outDur = Math.round(MORPH_DUR * MORPH_HOLD_START);
+        var inDur = Math.round(MORPH_DUR * (1 - MORPH_HOLD_END));
+        oldKids.forEach(function (el, i) {
+            var d = Math.min(i, MORPH_MAX_DELAY) * MORPH_STAGGER;
+            el.style.willChange = "transform, opacity";
+            // fill:both marad a csere pillanatáig (a rebuild eltávolítja a
+            // csomópontot) — ha itt cancel-ölnénk, a régi szöveg újra
+            // kipattanna a csere előtt.
+            el.animate([
+                { opacity: 1, transform: "translateY(0)", offset: 0, easing: MORPH_EASE_OUT },
+                { opacity: 0, transform: "translateY(" + dy.out + "em)", offset: 1 }
+            ], { duration: outDur, delay: d, fill: "both" });
+        });
+        var oldFig = panel.querySelector(".cal-panel-photo");
+        if (oldFig) oldFig.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: "both" });
+        var swapAt = Math.min(oldKids.length - 1, MORPH_MAX_DELAY) * MORPH_STAGGER + outDur - 20;
+        window.setTimeout(function () {
+            if (!panel.isConnected || !cal.panelDate || !cal.panelItem) return;
+            var scrollEl = panel.querySelector(".cal-panel-scroll");
+            var st = scrollEl ? scrollEl.scrollTop : 0;
+            renderCalPanel(panel, cal.panelDate, cal.panelItem, lang);
+            layoutCalPanel(panel);
+            if (scrollEl) scrollEl.scrollTop = st;
+            var newMain = panel.querySelector(".cal-panel-main");
+            if (newMain) {
+                Array.prototype.forEach.call(newMain.children, function (el, i) {
+                    var d = Math.min(i, MORPH_MAX_DELAY) * MORPH_STAGGER;
+                    el.style.willChange = "transform, opacity";
+                    var a = el.animate([
+                        { opacity: 0, transform: "translateY(" + dy.into + "em)", offset: 0, easing: MORPH_EASE_IN },
+                        { opacity: 1, transform: "translateY(0)", offset: 1 }
+                    ], { duration: inDur, delay: d, fill: "both" });
+                    a.onfinish = function () {
+                        try { a.cancel(); } catch (err) { /* ignore */ }
+                        el.style.willChange = "";
+                    };
+                });
+            }
+            var nf = panel.querySelector(".cal-panel-photo");
+            if (nf) {
+                var fb = nf.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay: 80, fill: "both" });
+                fb.onfinish = function () { try { fb.cancel(); } catch (err) { /* ignore */ } };
+            }
+        }, Math.max(60, swapAt));
+        return true;
     }
 
     function closeCalPanel(returnFocus) {
@@ -2820,6 +2880,11 @@
             }
             if (cal.panelEl === panel) cal.panelEl = null;
             if (panel.parentNode) panel.parentNode.removeChild(panel);
+            var pend = cal.panelPendingOpen;
+            cal.panelPendingOpen = null;
+            if (pend && cal.main && cal.main.isConnected) {
+                openCalPanel(pend.date, pend.item, pend.button);
+            }
         };
         if (prefersReducedMotion()) {
             finish();
@@ -2865,6 +2930,14 @@
         if (!cal.main || !cal.main.isConnected || isNarrow()) return;
         var date = parseISO(d.date);
         if (!date || !d.concert) return;
+        // Ha már nyitva van egy másik koncert: előbb az záródik (a saját
+        // felfelé húzódó animációjával), és csak utána nyílik az új.
+        if (cal.panelOpen && cal.panelEl && cal.panelDate &&
+            (dkey(cal.panelDate) !== dkey(date) || cal.panelItem !== d.concert)) {
+            cal.panelPendingOpen = { date: date, item: d.concert, button: d.button || null };
+            closeCalPanel(false);
+            return;
+        }
         openCalPanel(date, d.concert, d.button || null);
     }
     document.addEventListener("concert:open", onConcertOpen);
@@ -2875,7 +2948,7 @@
     document.addEventListener("click", function (event) {
         if (!cal.panelOpen || !cal.panelEl) return;
         var target = event.target;
-        if (target && target.closest && (target.closest(".cal-panel") || target.closest(".cal-tulip-btn"))) return;
+        if (target && target.closest && (target.closest(".cal-panel") || target.closest(".cal-tulip-btn") || target.closest(".site-header"))) return;
         closeCalPanel(true);
     }, true);
 
@@ -3029,17 +3102,20 @@
             buildUpcomingList();
             return;
         }
-        // Nyitott panel: a tartalmat az új nyelven újraépítjük (nincs elavult
-        // nyelvű szöveg), a görgetési pozíció megmarad; a záródó panelt
-        // azonnal eltávolítjuk.
+        // Nyitott panel: a tartalmat az új nyelven morpholjuk (ugyanaz a
+        // hullám és irány, mint a többi szövegé), közben a panel nyitva
+        // marad; csökkentett mozgásnál / ha nincs mit animálni, azonnal
+        // újraépítjük. A záródó panelt azonnal eltávolítjuk.
         if (cal.panelEl && cal.panelOpen && cal.panelDate && cal.panelItem) {
             var panel = cal.panelEl;
-            var scrollEl = panel.querySelector(".cal-panel-scroll");
-            var st = scrollEl ? scrollEl.scrollTop : 0;
-            placeCalPanel(panel);
-            renderCalPanel(panel, cal.panelDate, cal.panelItem, calLang());
-            layoutCalPanel(panel);
-            if (scrollEl) scrollEl.scrollTop = st;
+            if (!morphCalPanelContent(panel, calLang())) {
+                var scrollEl = panel.querySelector(".cal-panel-scroll");
+                var st = scrollEl ? scrollEl.scrollTop : 0;
+                placeCalPanel(panel);
+                renderCalPanel(panel, cal.panelDate, cal.panelItem, calLang());
+                layoutCalPanel(panel);
+                if (scrollEl) scrollEl.scrollTop = st;
+            }
         } else if (cal.panelEl) {
             destroyCalPanel();
         }
