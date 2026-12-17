@@ -1123,6 +1123,9 @@
         splitRaf: 0,         // futó split-morph rAF (0 = nincs)
         arrowRaf: 0,         // a split-ből kilépő nyíl saját csúszása (rAF)
         arrowEl: null,       // az éppen animált nyíl-fél
+        shiftDir: 0,         // az utolsó lépés iránya (±1)
+        shiftBusyUntil: 0,   // meddig fut a shift-transition (performance.now())
+        shiftMs: 420,        // a shift-transition hossza (CSS-ből)
         shiftPending: 0,     // a futó shift-transition alatt várakozó lépés (±1, 0 = nincs)
         shiftFlushTimer: 0,  // a várakozó lépés indítására őrködő időzítő
         panelEl: null,       // a nyitott (vagy záródó) koncert-panel eleme
@@ -2366,6 +2369,9 @@
         buildCalCells(m.N);
         // a rebuild nem animál: a várakozó lépés elavul, a transition leáll
         cal.shiftPending = 0;
+        cal.shiftBusyUntil = 0;
+        cal.shiftDir = 0;
+        cal.shiftMs = shiftTransitionMs() || 420;
         if (cal.shiftFlushTimer) { window.clearTimeout(cal.shiftFlushTimer); cal.shiftFlushTimer = 0; }
         applyShiftTransform(false);
         renderCalControls(false);
@@ -2404,17 +2410,11 @@
         return ms;
     }
 
+    // Futo shift: időbélyeg (nincs getAnimations/getComputedStyle a kerék-
+    // útban — az minden eseményre kényszerített stílusszámítás volt).
     function calShiftBusy() {
-        var rows = cal.rowsEl;
-        if (!rows || prefersReducedMotion()) return false;
-        if (rows.getAnimations) {
-            var anims = rows.getAnimations();
-            for (var i = 0; i < anims.length; i++) {
-                var a = anims[i];
-                if (a.playState === "running" && a.transitionProperty === "transform") return true;
-            }
-        }
-        return false;
+        if (prefersReducedMotion()) return false;
+        return performance.now() < (cal.shiftBusyUntil || 0);
     }
 
     function applyShiftStep(dir) {
@@ -2422,6 +2422,8 @@
         var next = cal.shift + dir;
         if (next < -1 || next > 1 || next === cal.shift) return false;
         cal.shift = next;
+        cal.shiftDir = dir;
+        cal.shiftBusyUntil = performance.now() + (cal.shiftMs || 420);
         applyShiftTransform(true);
         renderCalControls();
         return true;
@@ -2439,7 +2441,7 @@
     function armShiftFlush() {
         if (cal.shiftFlushTimer) { window.clearTimeout(cal.shiftFlushTimer); cal.shiftFlushTimer = 0; }
         if (!cal.shiftPending) return;
-        var ms = shiftTransitionMs();
+        var ms = cal.shiftMs || shiftTransitionMs();
         if (!ms) { flushShiftQueue(); return; }
         cal.shiftFlushTimer = window.setTimeout(function () {
             cal.shiftFlushTimer = 0;
@@ -2454,6 +2456,16 @@
     function requestShiftStep(dir) {
         if (!dir || !cal.main || !cal.main.isConnected) return false;
         if (calShiftBusy()) {
+            // Azonos irányban a következő lépés AZONNAL indul: a CSS
+            // transition a jelenlegi (félúton lévő) pozícióból retargetel,
+            // így a mozgás nem áll meg és nem vár 420 ms-ot. Ellentétes
+            // irányban a futó lépés befejeződik, és a másik után jön
+            // (nincs féltávon fordulás).
+            if (cal.shiftDir === dir) {
+                if (cal.shiftFlushTimer) { window.clearTimeout(cal.shiftFlushTimer); cal.shiftFlushTimer = 0; }
+                cal.shiftPending = 0;
+                return applyShiftStep(dir);
+            }
             var next = cal.shift + dir;
             if (next < -1 || next > 1 || next === cal.shift) return false;
             cal.shiftPending = dir;
@@ -2461,12 +2473,12 @@
             return false;
         }
         var stepped = applyShiftStep(dir);
-        if (stepped) armShiftFlush();
         return stepped;
     }
 
     function onCalRowsTransitionEnd(event) {
         if (event.target !== cal.rowsEl || event.propertyName !== "transform") return;
+        cal.shiftBusyUntil = 0;
         if (cal.shiftPending) flushShiftQueue();
     }
 
@@ -3010,22 +3022,34 @@
     // valódi egér-notch (100–120 px) azonnal lép, a trackpad apró léptei
     // (2–10 px) nem, amíg össze nem gyűlnek. A bemenet elhallgatása új
     // gesztust indít (a csökkenő deltájú farok hosszabb csendet kap).
-    var WHEEL_GAP = 160;
+    var WHEEL_GAP = 140;
     var WHEEL_GAP_DECAY = 280;
-    // Egy "kattanás" küszöbe: valódi egér-notch deltaY ≈ 100–120 (egy lépés),
-    // trackpad mikro-delták (2–10) csak akkor lépnek, amikor összegyűlnek.
-    var WHEEL_STOP = 80;
+    // Normalizált (px) küszöb: egy valódi egér-notch (100–120 px) azonnal
+    // lép, a trackpad apró deltái (2–10) összegyűlve érik el.
+    var WHEEL_STOP = 24;
+    // Egy gesztus = egy lépés: a lépés utáni lendület-farok nem lép újra,
+    // csak ha az új delta világosan új lökés (nagyobb, mint az előző).
+    var WHEEL_TAIL_MIN = 60;
     var calWheelTimer = 0;
     var wheelPrevAbs = 0;
     var wheelDecay = 0;
     var wheelDir = 0;
     var wheelAccum = 0;
+    var wheelConsumed = false;
     function resetWheelGesture() {
         cal.wheelGesture = false;
         wheelDir = 0;
         wheelAccum = 0;
         wheelPrevAbs = 0;
         wheelDecay = 0;
+        wheelConsumed = false;
+    }
+    // deltaMode: 1 = sorok (egér egyes böngészőkben), 2 = oldalak.
+    function wheelPx(event) {
+        var d = event.deltaY;
+        if (event.deltaMode === 1) d *= 16;
+        else if (event.deltaMode === 2) d *= (window.innerHeight || 800);
+        return d;
     }
     function onCalWheel(event) {
         if (!cal.main || !cal.main.isConnected) return;
@@ -3039,16 +3063,18 @@
             return;
         }
         if (event.ctrlKey) return;
-        var dy = event.deltaY;
+        var dy = wheelPx(event);
         if (!dy) return;
         var abs = Math.abs(dy);
         var dir = dy > 0 ? 1 : -1;
+        var sameGes = cal.wheelGesture && dir === wheelDir;
         if (!cal.wheelGesture) {
             cal.wheelGesture = true;
             wheelDir = dir;
             wheelAccum = 0;
             wheelPrevAbs = 0;
             wheelDecay = 0;
+            wheelConsumed = false;
         } else if (dir !== wheelDir) {
             // Irányváltás: új akkumuláció indul az új irányba; a lépés csak az
             // ellenkező irány küszöbének elérésével következik be.
@@ -3056,18 +3082,34 @@
             wheelAccum = 0;
             wheelPrevAbs = 0;
             wheelDecay = 0;
+            wheelConsumed = false;
+        }
+        // Lendület-farok a lépés után: csak csend (új gesztus) vagy egy
+        // világosan új lökés (növekvő delta) léphet újra.
+        if (wheelConsumed) {
+            if (abs < WHEEL_TAIL_MIN || abs <= wheelPrevAbs * 1.05) {
+                wheelPrevAbs = abs;
+                armWheelReset();
+                return;
+            }
+            wheelAccum = 0;
+            wheelConsumed = false;
         }
         wheelAccum += abs;
         // Csak a küszöb elérésekor lépünk (és csak akkor nyomjuk el a
         // böngésző görgetését); a küszöb alatti mikro-delták nem lépnek.
         if (wheelAccum >= WHEEL_STOP) {
             wheelAccum = 0;
+            wheelConsumed = true;
             event.preventDefault();
             requestShiftStep(dir);
         }
-        var decaying = wheelPrevAbs > 0 && abs <= wheelPrevAbs * 0.98;
+        var decaying = sameGes && wheelPrevAbs > 0 && abs <= wheelPrevAbs * 0.98;
         wheelDecay = decaying ? wheelDecay + 1 : 0;
         wheelPrevAbs = abs;
+        armWheelReset();
+    }
+    function armWheelReset() {
         if (calWheelTimer) window.clearTimeout(calWheelTimer);
         calWheelTimer = window.setTimeout(function () {
             calWheelTimer = 0;
