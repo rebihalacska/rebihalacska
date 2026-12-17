@@ -22,6 +22,7 @@
     <link rel="stylesheet" href="/styles.css">
     <link rel="preload" href="/fonts/librebaskerville-400.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/fonts/librebaskerville-700.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/librebaskerville-400-italic.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>
 
@@ -181,6 +182,37 @@
     <!-- A tartalom később a rács fölé kerül. -->
 </main>
 
-<script src="/main.js" defer></script>
+<!-- Nyelv-égés: a tárolt/URL-beli nyelvet már az első festés előtt alkalmazzuk,
+     hogy ne villanjon fel a másik nyelv szövege. Ugyanazokat a data-* mezőket
+     állítjuk, amikre a main.js applyLanguage()-je épül. -->
+<script>
+(function () {
+    try {
+        var key = "site-language";
+        var q = new URLSearchParams(location.search).get("lang");
+        var lang = (q === "hu" || q === "en") ? q : window.localStorage.getItem(key);
+        if (lang !== "en") return;
+        document.documentElement.lang = "en";
+        document.documentElement.setAttribute("data-lang", "en");
+        var h = document.querySelector(".site-header");
+        if (h) h.setAttribute("data-lang", "en");
+        document.querySelectorAll("[data-en]").forEach(function (el) {
+            el.dataset.hu = el.textContent;
+            el.textContent = el.dataset.en || el.dataset.hu;
+        });
+        document.querySelectorAll("[data-en-aria-label]").forEach(function (el) {
+            el.dataset.huAriaLabel = el.getAttribute("aria-label") || "";
+            el.setAttribute("aria-label", el.dataset.enAriaLabel || el.dataset.huAriaLabel);
+        });
+        document.querySelectorAll("[data-en-alt]").forEach(function (el) {
+            el.dataset.huAlt = el.getAttribute("alt") || "";
+            el.setAttribute("alt", el.dataset.enAlt || el.dataset.huAlt);
+        });
+        var t = document.querySelector("title");
+        if (t && t.hasAttribute("data-en")) t.textContent = t.getAttribute("data-en");
+    } catch (e) { /* ignore */ }
+})();
+</script>
+    <script src="/main.js" defer></script>
 </body>
 </html>
