@@ -2622,6 +2622,42 @@
             });
     }
 
+    // Projektek (keskeny): akkordeon. Egyszerre egy nyitott, betöltéskor
+    // minden zárva; a gomb a sor (cím + kép), a panel a szövegtömb.
+    document.addEventListener("click", function (event) {
+        var btn = event.target && event.target.closest ? event.target.closest(".m-proj-head") : null;
+        if (!btn) return;
+        var item = btn.closest(".m-proj-item");
+        if (!item || !item.parentElement) return;
+        var open = !item.classList.contains("is-open");
+        var close = function (el) {
+            el.classList.remove("is-open");
+            var b = el.querySelector(".m-proj-head");
+            var p = el.querySelector(".m-proj-panel");
+            if (b) b.setAttribute("aria-expanded", "false");
+            if (p) { p.setAttribute("inert", ""); p.setAttribute("aria-hidden", "true"); }
+        };
+        var others = item.parentElement.querySelectorAll(".m-proj-item.is-open");
+        for (var i = 0; i < others.length; i++) if (others[i] !== item) close(others[i]);
+        var panel = item.querySelector(".m-proj-panel");
+        item.classList.toggle("is-open", open);
+        btn.setAttribute("aria-expanded", open ? "true" : "false");
+        if (panel) {
+            if (open) { panel.removeAttribute("inert"); panel.setAttribute("aria-hidden", "false"); }
+            else { panel.setAttribute("inert", ""); panel.setAttribute("aria-hidden", "true"); }
+        }
+        if (open && !prefersReducedMotion()) {
+            requestAnimationFrame(function () {
+                var r = btn.getBoundingClientRect();
+                if (r.top < 60 || r.top > window.innerHeight * 0.5) {
+                    var y = Math.max(0, (window.pageYOffset || 0) + r.top - 68);
+                    try { window.scrollTo({ top: y, behavior: "smooth" }); }
+                    catch (err) { window.scrollTo(0, y); }
+                }
+            });
+        }
+    });
+
     document.addEventListener("click", function (event) {
         if (event.defaultPrevented || event.button !== 0 ||
             event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;

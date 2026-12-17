@@ -138,97 +138,147 @@
         <h1 class="m-top-title" data-en="Projects">Projektek</h1>
     </div>
 
-    <!-- Keskeny nézet (≤960px): a 4 oszlopos rács (kép nélkül — az csak a főoldalé).
-         Az első projekt: cím A1–B1, kép C1–D1, szöveg A2–D2 (teljes szélesség). -->
+    <!-- Keskeny nézet (≤960px): a projektek akkordeonja. Zárva csak a
+         cím + alcím (bal) és a kép (jobb) sora látszik; kattintásra a
+         szövegtömb A2–D2 teljes szélességben kinyílik. Egyszerre egy nyitott. -->
     <div class="m-page">
-        <div class="m-page-grid m-proj-grid">
-            <article class="m-project">
-                <h2 class="m-proj-title">Egyszerűségben rejlő teljesség</h2>
-                <figure class="m-proj-photo">
-                    <img src="/assets/photos/0328.jpg" alt="" loading="lazy">
-                </figure>
-                <div class="m-proj-body">
-                    <p class="m-proj-desc">A 20. századi magyar fuvolapedagógiai repertoár koncertéleti újrafelfedezését célzó művészeti-kutatási projekt, amely a pedagógiai céllal írt darabok önálló művészi értékét vizsgálja. Koncertprogramok, professzionális hangfelvételek és tudományos munka révén kapcsolja össze az előadóművészetet, a kutatást és a pedagógiát. A projekt elnyerte az Egyetemi Kutatói Ösztöndíj Program támogatását.</p>
-                    <p class="m-proj-members-label">Tagjai:</p>
-                    <ul class="m-proj-members">
-                        <li>Pethő Rebeka – fuvola</li>
-                        <li>Csapó Boglárka – fuvola</li>
-                        <li>Robotka Bertalan – zongora</li>
-                    </ul>
+        <ul class="m-page-grid m-proj-grid">
+            <li class="m-proj-item">
+                <button class="m-proj-head" type="button" aria-expanded="false" aria-controls="m-proj-1">
+                    <span class="m-proj-cell">
+                        <span class="m-proj-title">Egyszerűségben rejlő teljesség</span>
+                    </span>
+                    <span class="m-proj-photo">
+                        <img src="/assets/photos/0328.jpg" alt="" loading="lazy">
+                    </span>
+                </button>
+                <div class="m-proj-panel" id="m-proj-1" role="region" inert aria-hidden="true">
+                    <div class="m-proj-panel-in">
+                        <div class="m-proj-body">
+                            <p class="m-proj-desc">A 20. századi magyar fuvolapedagógiai repertoár koncertéleti újrafelfedezését célzó művészeti-kutatási projekt, amely a pedagógiai céllal írt darabok önálló művészi értékét vizsgálja. Koncertprogramok, professzionális hangfelvételek és tudományos munka révén kapcsolja össze az előadóművészetet, a kutatást és a pedagógiát. A projekt elnyerte az Egyetemi Kutatói Ösztöndíj Program támogatását.</p>
+                            <p class="m-proj-members-label">Tagjai:</p>
+                            <ul class="m-proj-members">
+                                <li>Pethő Rebeka – fuvola</li>
+                                <li>Csapó Boglárka – fuvola</li>
+                                <li>Robotka Bertalan – zongora</li>
+                            </ul>
+                        </div>
+                    </div>
                 </div>
-            </article>
-            <!-- A második projekt tükrözött: kép balra (A–B), cím jobbra (C–D). A 3–6. ugyanígy váltakozik. -->
-            <article class="m-project m-project--alt">
-                <figure class="m-proj-photo">
-                    <!-- Kép később: ide kerül az img. -->
-                </figure>
-                <h2 class="m-proj-title">Pethő Rebeka és Szekrényessy Csanád – fuvola-zongora duó</h2>
-                <div class="m-proj-body">
-                    <p class="m-proj-desc">A Talentum Hungaricum mentoráltjaiként közös munkájukban a magyar zenei és népzenei hagyományok, valamint Dohnányi, Liszt és Bartók művészete iránti érdeklődésük találkozik. Kamarazenei együttműködésüket a nyitottság, az aktív hozzáállás és a folyamatos szakmai fejlődés iránti igény jellemzi. Céljuk sokszínű, izgalmas koncertprogramok létrehozása, valamint a hazai és nemzetközi koncertéletben való bemutatkozás.</p>
+            </li>
+            <li class="m-proj-item m-proj-item--alt">
+                <button class="m-proj-head" type="button" aria-expanded="false" aria-controls="m-proj-2">
+                    <span class="m-proj-photo">
+                        <!-- Kép később: ide kerül az img. -->
+                    </span>
+                    <span class="m-proj-cell">
+                        <span class="m-proj-title">Pethő Rebeka és Szekrényessy Csanád</span>
+                        <span class="m-proj-sub">fuvola-zongora duó</span>
+                    </span>
+                </button>
+                <div class="m-proj-panel" id="m-proj-2" role="region" inert aria-hidden="true">
+                    <div class="m-proj-panel-in">
+                        <div class="m-proj-body">
+                            <p class="m-proj-desc">A Talentum Hungaricum mentoráltjaiként közös munkájukban a magyar zenei és népzenei hagyományok, valamint Dohnányi, Liszt és Bartók művészete iránti érdeklődésük találkozik. Kamarazenei együttműködésüket a nyitottság, az aktív hozzáállás és a folyamatos szakmai fejlődés iránti igény jellemzi. Céljuk sokszínű, izgalmas koncertprogramok létrehozása, valamint a hazai és nemzetközi koncertéletben való bemutatkozás.</p>
+                        </div>
+                    </div>
                 </div>
-            </article>
-            <article class="m-project">
-                <h2 class="m-proj-title">Ars Septem</h2>
-                <figure class="m-proj-photo">
-                    <!-- Kép később: ide kerül az img. -->
-                </figure>
-                <div class="m-proj-body">
-                    <p class="m-proj-desc">A Zeneakadémia doktoranduszaiból alakult együttes különböző szakmai hátterű fiatal előadóművészekből és kutatókból áll. A formáció a közös művészi gondolkodásra, az érzékeny kamarazenélésre és az egyéni előadói karakterek összehangolására épül.</p>
-                    <p class="m-proj-members-label">Tagjai:</p>
-                    <ul class="m-proj-members">
-                        <li>Pethő Rebeka – fuvola</li>
-                        <li>Fujita Júlia – ének</li>
-                        <li>Keszthelyi Anna – oboa</li>
-                        <li>Bitter Bettina – klarinét</li>
-                        <li>Bagi Boróka – fagott</li>
-                        <li>Faragó István – kürt</li>
-                        <li>Robotka Bertalan – zongora</li>
-                    </ul>
+            </li>
+            <li class="m-proj-item">
+                <button class="m-proj-head" type="button" aria-expanded="false" aria-controls="m-proj-3">
+                    <span class="m-proj-cell">
+                        <span class="m-proj-title">Ars Septem</span>
+                    </span>
+                    <span class="m-proj-photo">
+                        <!-- Kép később: ide kerül az img. -->
+                    </span>
+                </button>
+                <div class="m-proj-panel" id="m-proj-3" role="region" inert aria-hidden="true">
+                    <div class="m-proj-panel-in">
+                        <div class="m-proj-body">
+                            <p class="m-proj-desc">A Zeneakadémia doktoranduszaiból alakult együttes különböző szakmai hátterű fiatal előadóművészekből és kutatókból áll. A formáció a közös művészi gondolkodásra, az érzékeny kamarazenélésre és az egyéni előadói karakterek összehangolására épül.</p>
+                            <p class="m-proj-members-label">Tagjai:</p>
+                            <ul class="m-proj-members">
+                                <li>Pethő Rebeka – fuvola</li>
+                                <li>Fujita Júlia – ének</li>
+                                <li>Keszthelyi Anna – oboa</li>
+                                <li>Bitter Bettina – klarinét</li>
+                                <li>Bagi Boróka – fagott</li>
+                                <li>Faragó István – kürt</li>
+                                <li>Robotka Bertalan – zongora</li>
+                            </ul>
+                        </div>
+                    </div>
                 </div>
-            </article>
-            <article class="m-project m-project--alt">
-                <figure class="m-proj-photo">
-                    <!-- Kép később: ide kerül az img. -->
-                </figure>
-                <h2 class="m-proj-title">Pethő Rebeka – Szöllősy Vágó Panna fuvola–hárfa duó</h2>
-                <div class="m-proj-body">
-                    <p class="m-proj-desc">A fuvola–hárfa duó “A természet éneke” című, három tematikus koncertből álló sorozatában a napszakok, a mitológia és a madárdalok zenei világát járja körül a barokktól a kortárs zenéig. A projekt a tudatos koncertdramaturgiát közösségi szerepvállalással ötvözi: gyermekotthonban élő gyermekek, egyetemi hallgatók és családok számára teszi hozzáférhetővé a klasszikus zenét, kultúraközvetítéssel és élményalapú zenei neveléssel kiegészítve.</p>
+            </li>
+            <li class="m-proj-item m-proj-item--alt">
+                <button class="m-proj-head" type="button" aria-expanded="false" aria-controls="m-proj-4">
+                    <span class="m-proj-photo">
+                        <!-- Kép később: ide kerül az img. -->
+                    </span>
+                    <span class="m-proj-cell">
+                        <span class="m-proj-title">Pethő Rebeka – Szöllősy Vágó Panna</span>
+                        <span class="m-proj-sub">fuvola–hárfa duó</span>
+                    </span>
+                </button>
+                <div class="m-proj-panel" id="m-proj-4" role="region" inert aria-hidden="true">
+                    <div class="m-proj-panel-in">
+                        <div class="m-proj-body">
+                            <p class="m-proj-desc">A fuvola–hárfa duó “A természet éneke” című, három tematikus koncertből álló sorozatában a napszakok, a mitológia és a madárdalok zenei világát járja körül a barokktól a kortárs zenéig. A projekt a tudatos koncertdramaturgiát közösségi szerepvállalással ötvözi: gyermekotthonban élő gyermekek, egyetemi hallgatók és családok számára teszi hozzáférhetővé a klasszikus zenét, kultúraközvetítéssel és élményalapú zenei neveléssel kiegészítve.</p>
+                        </div>
+                    </div>
                 </div>
-            </article>
-            <article class="m-project">
-                <h2 class="m-proj-title">Trio Felice</h2>
-                <figure class="m-proj-photo">
-                    <!-- Kép később: ide kerül az img. -->
-                </figure>
-                <div class="m-proj-body">
-                    <p class="m-proj-desc">A barokk kamarazene és a triószonáta világát bemutató formáció, amelynek műsora olasz, francia, német és angol zeneszerzők műveiből épül fel. Koncepciójuk a korabeli szalonok hangulatát idézi meg, többek között Locatelli, Leclair, Bach, Couperin és Marin Marais művein keresztül. Az együttes 2026 januárjában alakult a Zeneakadémia Beugró koncertprojektjének keretében. A közös zenélést az öröm, a felfedezés és a barokk kamarazene iránti érdeklődés kapcsolja össze.</p>
-                    <p class="m-proj-members-label">Tagjai:</p>
-                    <ul class="m-proj-members">
-                        <li>Pethő Rebeka – fuvola</li>
-                        <li>Fehér Zselyke – fuvola</li>
-                        <li>Világi Dávid – csembaló</li>
-                        <li>Rátkay Áron – cselló</li>
-                    </ul>
+            </li>
+            <li class="m-proj-item">
+                <button class="m-proj-head" type="button" aria-expanded="false" aria-controls="m-proj-5">
+                    <span class="m-proj-cell">
+                        <span class="m-proj-title">Trio Felice</span>
+                    </span>
+                    <span class="m-proj-photo">
+                        <!-- Kép később: ide kerül az img. -->
+                    </span>
+                </button>
+                <div class="m-proj-panel" id="m-proj-5" role="region" inert aria-hidden="true">
+                    <div class="m-proj-panel-in">
+                        <div class="m-proj-body">
+                            <p class="m-proj-desc">A barokk kamarazene és a triószonáta világát bemutató formáció, amelynek műsora olasz, francia, német és angol zeneszerzők műveiből épül fel. Koncepciójuk a korabeli szalonok hangulatát idézi meg, többek között Locatelli, Leclair, Bach, Couperin és Marin Marais művein keresztül. Az együttes 2026 januárjában alakult a Zeneakadémia Beugró koncertprojektjének keretében. A közös zenélést az öröm, a felfedezés és a barokk kamarazene iránti érdeklődés kapcsolja össze.</p>
+                            <p class="m-proj-members-label">Tagjai:</p>
+                            <ul class="m-proj-members">
+                                <li>Pethő Rebeka – fuvola</li>
+                                <li>Fehér Zselyke – fuvola</li>
+                                <li>Világi Dávid – csembaló</li>
+                                <li>Rátkay Áron – cselló</li>
+                            </ul>
+                        </div>
+                    </div>
                 </div>
-            </article>
-            <article class="m-project m-project--alt">
-                <figure class="m-proj-photo">
-                    <!-- Kép később: ide kerül az img. -->
-                </figure>
-                <h2 class="m-proj-title">“Gyökereinkből táplálkozunk”</h2>
-                <div class="m-proj-body">
-                    <p class="m-proj-desc">Magyar és román népzenei hagyományokat állít párbeszédbe a klasszikus és kortárs zenével, különleges kamarazenei formációkban. A projekt célja a népzenei örökség kortárs újraértelmezése és a fiatal közönség megszólítása, hazai és nemzetközi koncerthelyszíneken egyaránt.</p>
-                    <p class="m-proj-members-label">Tagjai:</p>
-                    <ul class="m-proj-members">
-                        <li>Pethő Rebeka – fuvola</li>
-                        <li>Pethő Csaba – gitár</li>
-                        <li>Varga Abigél – zeneszerző</li>
-                        <li>Németh Gábor – hegedű</li>
-                        <li>Szőcs Henrik – zongora</li>
-                    </ul>
+            </li>
+            <li class="m-proj-item m-proj-item--alt">
+                <button class="m-proj-head" type="button" aria-expanded="false" aria-controls="m-proj-6">
+                    <span class="m-proj-photo">
+                        <!-- Kép később: ide kerül az img. -->
+                    </span>
+                    <span class="m-proj-cell">
+                        <span class="m-proj-title">“Gyökereinkből táplálkozunk”</span>
+                    </span>
+                </button>
+                <div class="m-proj-panel" id="m-proj-6" role="region" inert aria-hidden="true">
+                    <div class="m-proj-panel-in">
+                        <div class="m-proj-body">
+                            <p class="m-proj-desc">Magyar és román népzenei hagyományokat állít párbeszédbe a klasszikus és kortárs zenével, különleges kamarazenei formációkban. A projekt célja a népzenei örökség kortárs újraértelmezése és a fiatal közönség megszólítása, hazai és nemzetközi koncerthelyszíneken egyaránt.</p>
+                            <p class="m-proj-members-label">Tagjai:</p>
+                            <ul class="m-proj-members">
+                                <li>Pethő Rebeka – fuvola</li>
+                                <li>Pethő Csaba – gitár</li>
+                                <li>Varga Abigél – zeneszerző</li>
+                                <li>Németh Gábor – hegedű</li>
+                                <li>Szőcs Henrik – zongora</li>
+                            </ul>
+                        </div>
+                    </div>
                 </div>
-            </article>
-        </div>
+            </li>
+        </ul>
     </div>
 
     <div class="temp-grid" data-temp-grid aria-hidden="true"></div>
