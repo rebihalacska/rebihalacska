@@ -1431,7 +1431,11 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 
     /* A cím-cella miatt a sorok 4 oszlopa eggyel elcsúszik: az első oszlop
        cellái most 4n+2-k (nem 4n+1) — nekik nincs bal vonaluk. */
-    .m-cell:nth-child(4n+2) { border-left: 0; }
+    /* A főoldalon a cím-cella (m-title) az első gyerek, ezért ott a sorok
+       4n+2-k (nem 4n+1); a többi aloldalon (m-page-grid--head) nincs
+       cím-cella, ott az első oszlop 4n+1. */
+    .m-page-grid:not(.m-page-grid--head) > .m-cell:nth-child(4n+2) { border-left: 0; }
+    .m-page-grid--head > .m-cell:nth-child(4n+1) { border-left: 0; }
     .m-cell.m-last-row { border-bottom: 0; }
 
     .m-cell-label {
@@ -1478,9 +1482,6 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
         margin: 0;
         padding: 0;
     }
-    /* Nyitott projektnél a rács alá ekkora görgethető tér kell, hogy a
-       kinyíló sor mindig a felső sáv alá (68px) tudjon gördülni. */
-    .m-proj-grid.has-open { padding-bottom: 48vh; }
     .m-proj-item {
         grid-column: 1 / -1;
         border-bottom: 1px solid var(--grid-line);

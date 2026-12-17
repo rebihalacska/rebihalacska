@@ -457,37 +457,37 @@
         return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     }
 
-    // Akkordeon-sor a felső sáv alá (a fix nap gomb sávja: 68px): nyitáskor
-    // mindig odagörgetünk, hogy a nyíló panel a legjobb helyről induljon.
-    // Ahol a sor már ott van, nem mozdulunk. Csökkentett mozgásnál azonnal.
+    // Nyitott sor: csak akkor gördítünk, ha a kinyílt panel nem férne ki
+    // a nézetbe (a sor teteje + a panel tartalma > nézetmagasság). Ha
+    // kifér, nem nyúlunk hozzá. EGYSZER gördítünk, miután a panel
+    // kinyílt (csak ekkor van meg a görgethető magasság). Csökkentett
+    // mozgásnál azonnal.
     function scrollOpenedRowIntoPlace(el, panel) {
         if (!el) return;
         var go = function () {
             var r = el.getBoundingClientRect();
-            var offset = 68;
-            if (Math.abs(r.top - offset) < 2) return;
-            var maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-            var y = Math.min(maxY, Math.max(0, (window.pageYOffset || 0) + r.top - offset));
+            var panelH = 0;
+            if (panel) {
+                var inner = panel.firstElementChild;
+                panelH = inner ? inner.scrollHeight : panel.scrollHeight;
+            }
+            var fits = r.top >= 0 && (r.bottom + panelH) <= window.innerHeight;
+            if (fits) return;
+            var y = Math.max(0, (window.pageYOffset || 0) + r.top - 68);
             var smooth = !prefersReducedMotion();
             try { window.scrollTo({ top: y, behavior: smooth ? "smooth" : "auto" }); }
             catch (err) { window.scrollTo(0, y); }
         };
-        requestAnimationFrame(go);
-        // Nyílás közben a lap még nő, ezért az első kísérletet a panel
-        // kinyílása után (transitionend / biztonsági időzítő) megismételjük:
-        // csak ekkor van meg a görgethető magasság a sor a tetejére.
-        if (panel) {
-            var onEnd = function (e) {
-                if (e.target !== panel || e.propertyName !== "grid-template-rows") return;
-                panel.removeEventListener("transitionend", onEnd);
-                go();
-            };
-            panel.addEventListener("transitionend", onEnd);
-            window.setTimeout(function () {
-                panel.removeEventListener("transitionend", onEnd);
-                go();
-            }, 700);
-        }
+        if (!panel) { requestAnimationFrame(go); return; }
+        var done = false;
+        var once = function () { if (done) return; done = true; go(); };
+        var onEnd = function (e) {
+            if (e.target !== panel || e.propertyName !== "grid-template-rows") return;
+            panel.removeEventListener("transitionend", onEnd);
+            once();
+        };
+        panel.addEventListener("transitionend", onEnd);
+        window.setTimeout(function () { panel.removeEventListener("transitionend", onEnd); once(); }, 700);
     }
 
     // Az aria-current sor stáblapjának újrajátszása nyitáskor: a .is-replay
@@ -2760,8 +2760,6 @@
             if (open) { panel.removeAttribute("inert"); panel.setAttribute("aria-hidden", "false"); }
             else { panel.setAttribute("inert", ""); panel.setAttribute("aria-hidden", "true"); }
         }
-        var gridEl = item.closest(".m-proj-grid");
-        if (gridEl) gridEl.classList.toggle("has-open", !!gridEl.querySelector(".m-proj-item.is-open"));
         if (open) scrollOpenedRowIntoPlace(btn, panel);
     });
 
