@@ -1150,7 +1150,7 @@
     function loadConcerts() {
         if (cal.loading || cal.loaded) return;
         cal.loading = true;
-        fetch("/concerts.json", { cache: "no-store" })
+        fetch("/concerts.json")
             .then(function (res) {
                 if (!res.ok) throw new Error("HTTP " + res.status);
                 return res.json();
@@ -1900,7 +1900,6 @@
         if (!li) return;
         var btn = li.querySelector(".k-row");
         var panel = li.querySelector(".k-panel");
-        li.classList.toggle("is-open", open);
         if (btn) btn.setAttribute("aria-expanded", open ? "true" : "false");
         if (panel) {
             if (open) {
@@ -1914,7 +1913,25 @@
         var key = li.getAttribute("data-key");
         if (open) cal.upOpen = key;
         else if (cal.upOpen === key) cal.upOpen = null;
-        if (open && doScroll) scrollOpenedRowIntoPlace(li, panel);
+        if (!open) { li.classList.remove("is-open"); return; }
+
+        // Nyitáskor a kép betöltése (data-src → src), majd ha a kép kész,
+        // a panel kinyílik — a kép a panelal együtt jelenik meg, nem úszik
+        // be külön (max 400 ms várakozás, hogy lassú hálón se tűnjön
+        // törötnek).
+        li.classList.add("is-open");
+        var img = panel ? panel.querySelector("img[data-src]") : null;
+        var openPanel = function () {
+            if (!li.classList.contains("is-open")) return;
+            if (doScroll) scrollOpenedRowIntoPlace(li, panel);
+        };
+        if (!img) { openPanel(); return; }
+        var srcset = img.getAttribute("data-srcset");
+        if (srcset) { img.setAttribute("srcset", srcset); img.removeAttribute("data-srcset"); }
+        img.src = img.getAttribute("data-src");
+        img.removeAttribute("data-src");
+        var wait = img.decode ? img.decode().catch(function () {}) : Promise.resolve();
+        Promise.race([wait, new Promise(function (resolve) { setTimeout(resolve, 400); })]).then(openPanel);
     }
 
     function buildUpcomingList() {
@@ -2036,9 +2053,16 @@
                 var focus = item.photoFocus && String(item.photoFocus).trim();
                 fig.style.setProperty("--k-focus", focus || "50% 20%");
                 var img = document.createElement("img");
-                img.src = String(item.photo);
+                // data-src: a képet nyitáskor töltjük be (nem a lista
+                // betöltésekor), hogy nyitáskor azonnal ott legyen.
+                img.setAttribute("data-src", String(item.photo));
                 img.alt = "";
                 img.loading = "lazy";
+                img.decoding = "async";
+                img.setAttribute("sizes", "(max-width: 960px) 100vw, 50vw");
+                if (item.photoWidth) img.setAttribute("width", item.photoWidth);
+                if (item.photoHeight) img.setAttribute("height", item.photoHeight);
+                if (item.photoSrcset) img.setAttribute("data-srcset", item.photoSrcset);
                 fig.appendChild(img);
                 inner.appendChild(fig);
             }
@@ -2434,10 +2458,12 @@
     // váz) a háttérben letöltjük, így a menüpontra kattintáskor az új lap
     // azonnal rendelkezésre áll. A külön hálózatról érkező tartalom
     // (pl. concerts.json) továbbra is az oldal megnyitásakor töltődik.
+    // A fejléc-egyeztető X-Requested-With szándékosan nincs rajta: a HTTP-
+    // cache így közös a rendes navigációval (nincs dupla letöltés).
     var pagePrefetch = {};
     function prefetchPage(url) {
         if (pagePrefetch[url]) return pagePrefetch[url];
-        var p = fetch(url, { headers: { "X-Requested-With": "fetch" } }).then(function (res) {
+        var p = fetch(url).then(function (res) {
             if (!res.ok) throw new Error("HTTP " + res.status);
             return res.text();
         }).then(function (html) {
@@ -2449,11 +2475,29 @@
         pagePrefetch[url] = p;
         return p;
     }
+    // A menü kinyitásakor minden menüpont előtöltése; egy-egy link felé
+    // (pointerdown / touchstart / focus) csak az adott célponté.
     function prefetchOtherPages() {
         var list = ["/"].concat(SLUGS.map(function (s) { return "/" + s + "/"; }));
         list.forEach(function (u) {
             if (u === currentPath) return;
             prefetchPage(u).catch(function () {});
+        });
+    }
+    function prefetchOnIntent() {
+        var evs = ["pointerdown", "touchstart", "focus"];
+        evs.forEach(function (evName) {
+            document.addEventListener(evName, function (event) {
+                var link = event.target && event.target.closest
+                    ? event.target.closest(".site-header a.home-btn, .site-header a.nav-cell")
+                    : null;
+                if (!link) return;
+                var href = link.getAttribute("href");
+                if (!href || href.charAt(0) !== "/") return;
+                var target = new URL(href, window.location.href);
+                if (target.origin !== window.location.origin || target.pathname === currentPath) return;
+                prefetchPage(target.pathname).catch(function () {});
+            }, { passive: true });
         });
     }
     // Ha a lapváltás még nem kész, a menü addig vár (legfeljebb 1 s),
@@ -2742,11 +2786,10 @@
     });
 
     setActive(window.location.pathname, true);
-    // Keskeny nézet: a többi oldal fejléce + váza töltődik be a háttérben
-    // rögtön betöltés után (a menü kinyitása előtt is kész legyen).
-    window.setTimeout(function () {
-        if (isNarrow()) prefetchOtherPages();
-    }, 900);
+    prefetchOnIntent();
+    // Keskeny nézet: a menü gombja / a menü nyitása előtt a linkekre mutatás
+    // (pointerdown / touchstart / focus) előtölti a céloldalt — azonnali
+    // kattintásra is; a menü kinyitása pedig mindet.
     // Betöltéskor az aktuális oldal stáblapja balról jobbra kirajzolódik
     // (ha nem mobil és nincs csökkentett mozgás). Oldalon belüli váltáskor
     // ez nem fut le újra — csak a tényleges betöltéskor.
