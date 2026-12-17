@@ -1268,6 +1268,178 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 .m-page { display: none; }
 .m-topbar { display: none; }
 
+/* ── Projektek (asztali): képes sávok, projektenként 2 sor ─────────────────
+   A 7 oszlopos rács (mint a koncerteken) sávonként: 7 oszlop × 2 sor, a sor
+   magassága a fejléc magassága (--header-h). A kép és a szöveg tükörképként
+   váltakozik: páratlan projektnél a kép B–C (a sáv 1–2. sora), a szöveg D–G;
+   a párosnál a szöveg A–D, a kép E–F. A képblokk 2 × 2 cella, keret nélkül;
+   a rács vonalai a tartalom MÖGÖTT futnak (a kép a saját 2×2 blokkjának
+   belső oszlop/sor vonalát takarja). A sávok felső vonala a fejléc alatt és
+   minden sáv határán fut; a 6. sáv alján záró vonal. A lap természetes
+   módon görgethető (nincs page-lock). Keskeny nézetben rejtve: ott az
+   akkordeon (.m-page). */
+.p-page { position: relative; z-index: 1; }
+.p-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.p-list { list-style: none; margin: 0; padding: 0; }
+
+.p-item {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-template-rows: repeat(2, var(--header-h));
+}
+
+/* A sáv felső vonala (az első a fejléc alatt) és az utolsó sáv záró vonala. */
+.p-item::before,
+.p-item:last-child::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: var(--grid-line);
+    z-index: 0;
+    pointer-events: none;
+}
+.p-item::before { top: 0; }
+.p-item:last-child::after { bottom: 0; }
+
+/* A 6 belső oszlop függőleges vonala: a 2–7. oszlop bal széle (mint a fejléc
+   celláinak border-left-je), a sáv teljes magasságában. */
+.p-vl {
+    grid-row: 1 / 3;
+    position: relative;
+    z-index: 0;
+    border-left: 1px solid var(--grid-line);
+    pointer-events: none;
+}
+.p-item > .p-vl:nth-of-type(1) { grid-column: 2; }
+.p-item > .p-vl:nth-of-type(2) { grid-column: 3; }
+.p-item > .p-vl:nth-of-type(3) { grid-column: 4; }
+.p-item > .p-vl:nth-of-type(4) { grid-column: 5; }
+.p-item > .p-vl:nth-of-type(5) { grid-column: 6; }
+.p-item > .p-vl:nth-of-type(6) { grid-column: 7; }
+
+/* A képblokk: 2 × 2 cella, a rács vonalaira illeszkedve, keret és lekerekítés
+   nélkül. Páratlan projekt: B–C (2/4); páros: E–F (5/7). */
+.p-photo {
+    grid-column: 2 / 4;
+    grid-row: 1 / 3;
+    position: relative;
+    z-index: 1;
+    overflow: hidden;
+    background: var(--cream);
+}
+.p-item:nth-child(even) .p-photo { grid-column: 5 / 7; }
+.p-photo img {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: var(--focus, 50% 20%);
+    transition: transform 320ms ease;
+}
+.p-photo--empty { display: flex; align-items: center; justify-content: center; }
+.p-photo--empty svg { display: block; width: 40px; height: 40px; fill: var(--accent); opacity: 0.32; }
+
+/* A szövegblokk: a kép melletti 4 oszlop, 2 sor magas, függőlegesen középen,
+   a saját oszlopai bal szélétől --cell-x-szel beljebb. Páratlan: D–G (4/8);
+   páros: A–D (1/5). */
+.p-text {
+    grid-column: 4 / 8;
+    grid-row: 1 / 3;
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    min-width: 0;
+    padding: 6px var(--cell-x);
+    overflow: hidden;
+}
+.p-item:nth-child(even) .p-text { grid-column: 1 / 5; }
+
+/* A cím és alatta a hoverre beúszó stáblap helye (a stáblap mindig helyet
+   foglal, hogy ne ugráljon a szöveg). A stáblap a cím szélességében fut. */
+.p-title-wrap {
+    --p-staff-h: clamp(16px, 2vh, 20px);
+    position: relative;
+    max-width: 100%;
+    padding-bottom: calc(var(--p-staff-h) + 6px);
+}
+.p-title {
+    margin: 0;
+    font-family: var(--font-text);
+    font-weight: 700;
+    font-size: clamp(1.35rem, 2.1vw, 1.9rem);
+    line-height: 1.12;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+}
+/* A menü stáblapja (.nav-staff) a cím alatt: ugyanaz a szerkezet és gesztus
+   (balról jobbra, fentről lefelé 68 ms-onként), alapból összehúzva. */
+.p-staff {
+    bottom: 0;
+    height: var(--p-staff-h);
+}
+.p-item:hover .p-staff i {
+    transform: scaleX(1);
+    transition: transform 760ms cubic-bezier(0.16, 0.66, 0.24, 1);
+    transition-delay: calc(var(--i, 0) * 68ms);
+}
+.p-item:hover .p-photo img { transform: scale(1.015); }
+
+/* A tag neve és hangszere egy egység: nem szakadhat ketté sorváltáskor. */
+.p-member { white-space: nowrap; }
+.p-sep { color: var(--ink-2); margin-right: 0.15em; }
+
+.p-sub {
+    margin: 0;
+    font-family: var(--font-text);
+    font-style: italic;
+    font-weight: 400;
+    font-size: clamp(0.86rem, 1vw, 0.95rem);
+    line-height: 1.3;
+    color: var(--ink-2);
+}
+.p-desc {
+    margin: 8px 0 0;
+    max-width: 58ch;
+    font-size: clamp(0.82rem, 0.92vw, 0.9rem);
+    line-height: 1.6;
+    color: var(--ink-2);
+    /* legfeljebb 4 sor: a hosszabb leírás a sávban levágva (a teljes szöveg
+       a mobil akkordeonban van) */
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+    overflow: hidden;
+}
+.p-members {
+    margin: 10px 0 0;
+    max-width: 72ch;
+    font-size: clamp(0.74rem, 0.8vw, 0.8rem);
+    line-height: 1.45;
+    color: var(--ink-2);
+    /* legfeljebb 2 sor */
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+}
+
+/* A projektek oldalon az asztali rács a .p-page sajátja; a .temp-grid marad a
+   DOM-ban (a keskeny nézet .m-page-grid magasságát a JS ebből a hostból
+   számolja), de asztali nézeten rejtve van. */
+@media (min-width: 961px) {
+    main.page-projektek > .temp-grid { display: none; }
+}
+
 @media (max-width: 960px) {
     html { scrollbar-gutter: auto; }
     body { overflow-x: hidden; }
@@ -1620,6 +1792,8 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     main.page.page-koncert > .cal-panel { display: none !important; }
 
     .m-page { display: block; width: 100%; }
+    /* Projektek asztali (képes sávok) keskeny nézetben rejtve: ott az akkordeon. */
+    .p-page { display: none; }
 
     /* A lapnév a rács ELSŐ sorában ül (a kép alatt, a soron belül
        függőlegesen középen) — nincs külön sáv. A cím-cella a teljes
@@ -2018,6 +2192,7 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     .cal-panel-close,
     .k-panel,
     .m-proj-panel,
+    .p-photo img,
     .home-btn.is-split .home-icon,
     .page,
     .site-header,
@@ -2025,6 +2200,8 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     .nav-cell:hover .nav-staff i,
     .nav-cell:focus-visible .nav-staff i,
     .nav-cell[aria-current="page"] .nav-staff i { transition: none; transition-delay: 0ms; }
+    .p-item:hover .p-staff i { transition: none; transition-delay: 0ms; }
+    .p-item:hover .p-photo img { transform: none; }
     .m-menu,
     .site-header[data-menu="open"] .m-menu { transition: none; }
     .m-move--top,
