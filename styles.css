@@ -1467,16 +1467,16 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
         white-space: nowrap;
     }
 
-    /* ── Projektek (keskeny): az első projekt a rácsban ──────────────────
-       Cím A1–B1, kép C1–D1, szövegtömb A2–D2 (teljes szélesség; a sor a
-       tartalomhoz nő). A többi cella (A3–D5) üres váz marad. ─────────── */
+    /* ── Projektek (keskeny): a projektek a rácsban ──────────────────────
+       Egy projekt két sor: cím A–B + kép C–D (a másodiknál tükrözve: kép
+       balra, cím jobbra), alatta a szövegtömb A–D teljes szélességben.
+       A sorok legalább egy cella magasak, a szövegsor a tartalomhoz nő. ── */
     .m-proj-grid {
-        grid-template-rows: var(--m-cell-h, calc((100vw / 4) * 1.25)) auto;
+        grid-auto-rows: minmax(var(--m-cell-h, calc((100vw / 4) * 1.25)), auto);
     }
     .m-project { display: contents; }
     .m-proj-title {
         grid-column: 1 / 3;
-        grid-row: 1;
         display: flex;
         align-items: center;
         margin: 0;
@@ -1491,15 +1491,26 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
         color: var(--ink);
     }
     .m-proj-photo {
+        position: relative;
         grid-column: 3 / 5;
-        grid-row: 1;
         margin: 0;
         overflow: hidden;
         border-left: 1px solid var(--grid-line);
         border-bottom: 1px solid var(--grid-line);
         background: var(--cream);
     }
+    .m-project--alt .m-proj-photo {
+        grid-column: 1 / 3;
+        border-left: 0;
+    }
+    .m-project--alt .m-proj-title {
+        grid-column: 3 / 5;
+        border-left: 1px solid var(--grid-line);
+        padding: 12px 16px 12px 14px;
+    }
     .m-proj-photo img {
+        position: absolute;
+        inset: 0;
         display: block;
         width: 100%;
         height: 100%;
@@ -1508,7 +1519,6 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     }
     .m-proj-body {
         grid-column: 1 / -1;
-        grid-row: 2;
         padding: 16px 18px 18px;
         border-bottom: 1px solid var(--grid-line);
         text-align: left;
