@@ -457,37 +457,86 @@
         return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     }
 
-    // Nyitott sor: csak akkor gördítünk, ha a kinyílt panel nem férne ki
-    // a nézetbe (a sor teteje + a panel tartalma > nézetmagasság). Ha
-    // kifér, nem nyúlunk hozzá. EGYSZER gördítünk, miután a panel
-    // kinyílt (csak ekkor van meg a görgethető magasság). Csökkentett
-    // mozgásnál azonnal.
+    // Nyitott sor: csak akkor gördítünk, ha a kinyílt panel nem férne ki a
+    // látható nézetbe. A nézetmagasság a visualViewport-ból jön (iOS-en a
+    // dinamikus címsáv miatt az innerHeight téves lehet). Ha kifér, nem
+    // nyúlunk hozzá. Ha nem fér ki: egyetlen, a koppintáskor (a panel
+    // nyitásakor) induló 620 ms-os görbe, cubic-bezier(0.22, 0.61, 0.36, 1).
+    // Mivel a dokumentum közben nő, minden frame az abszolút értéket állítja
+    // (a böngésző a korai frame-eket a jelenlegi maximumra vágja), így a
+    // végére második görgetés nélkül elérjük a célt. Felhasználói
+    // érintés/görgetés megszakítja. Csökkentett mozgásnál azonnal.
+    var ROW_SCROLL_DUR = 620;
+    var ROW_SCROLL_EASE = [0.22, 0.61, 0.36, 1];
+    var rowScrollCancel = null;
+
+    function stopOpenedRowScroll() {
+        if (rowScrollCancel) rowScrollCancel();
+    }
+
     function scrollOpenedRowIntoPlace(el, panel) {
         if (!el) return;
-        var go = function () {
-            var r = el.getBoundingClientRect();
-            var panelH = 0;
+        var vh = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+        var r = el.getBoundingClientRect();
+        var panelH = 0;
+        if (panel && panel.firstElementChild) panelH = panel.firstElementChild.scrollHeight;
+        if (r.top >= 0 && r.top + r.height + panelH <= vh) return;
+        var start = window.pageYOffset || 0;
+        var maxFinal = document.documentElement.scrollHeight + panelH - vh;
+        var target = Math.max(0, Math.min(maxFinal, start + r.top - 68));
+        stopOpenedRowScroll();
+        if (prefersReducedMotion()) {
+            // Csökkentett mozgás: a panel azonnal nyílik (a CSS
+            // prefers-reduced-motion szabálya a nyitott .is-open váltó
+            // specificitásával szemben alulmarad, ezért itt inline kapjuk
+            // le a transitiont), így a dokumentum már a teljes panelmagasság-
+            // gal görgethető, és az azonnali ugrás nem csúszik el a
+            // pillanatnyi maximumig.
             if (panel) {
-                var inner = panel.firstElementChild;
-                panelH = inner ? inner.scrollHeight : panel.scrollHeight;
+                panel.style.transition = "none";
+                void document.documentElement.scrollHeight;
             }
-            var fits = r.top >= 0 && (r.bottom + panelH) <= window.innerHeight;
-            if (fits) return;
-            var y = Math.max(0, (window.pageYOffset || 0) + r.top - 68);
-            var smooth = !prefersReducedMotion();
-            try { window.scrollTo({ top: y, behavior: smooth ? "smooth" : "auto" }); }
-            catch (err) { window.scrollTo(0, y); }
+            window.scrollTo(0, target);
+            if (panel) panel.style.transition = "";
+            return;
+        }
+        var raf = 0;
+        var ended = false;
+        var onUser = function () { cancel(); };
+        var cleanup = function () {
+            window.removeEventListener("touchstart", onUser, true);
+            window.removeEventListener("wheel", onUser, true);
+            window.removeEventListener("pointerdown", onUser, true);
+            if (rowScrollCancel === cancel) rowScrollCancel = null;
         };
-        if (!panel) { requestAnimationFrame(go); return; }
-        var done = false;
-        var once = function () { if (done) return; done = true; go(); };
-        var onEnd = function (e) {
-            if (e.target !== panel || e.propertyName !== "grid-template-rows") return;
-            panel.removeEventListener("transitionend", onEnd);
-            once();
+        var cancel = function () {
+            if (ended) return;
+            ended = true;
+            if (raf) window.cancelAnimationFrame(raf);
+            raf = 0;
+            cleanup();
         };
-        panel.addEventListener("transitionend", onEnd);
-        window.setTimeout(function () { panel.removeEventListener("transitionend", onEnd); once(); }, 700);
+        rowScrollCancel = cancel;
+        window.addEventListener("touchstart", onUser, { passive: true, capture: true });
+        window.addEventListener("wheel", onUser, { passive: true, capture: true });
+        window.addEventListener("pointerdown", onUser, { passive: true, capture: true });
+        var t0 = (window.performance && performance.now) ? performance.now() : Date.now();
+        var step = function (now) {
+            if (ended) return;
+            var p = (now - t0) / ROW_SCROLL_DUR;
+            if (p < 0) p = 0;
+            if (p < 1) {
+                var e = splitBezier(p, ROW_SCROLL_EASE[0], ROW_SCROLL_EASE[1], ROW_SCROLL_EASE[2], ROW_SCROLL_EASE[3]);
+                window.scrollTo(0, start + (target - start) * e);
+                raf = window.requestAnimationFrame(step);
+            } else {
+                raf = 0;
+                ended = true;
+                window.scrollTo(0, target);
+                cleanup();
+            }
+        };
+        raf = window.requestAnimationFrame(step);
     }
 
     // Az aria-current sor stáblapjának újrajátszása nyitáskor: a .is-replay
