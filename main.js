@@ -471,10 +471,14 @@
     // dinamikus címsáv miatt az innerHeight téves lehet). Ha kifér, nem
     // nyúlunk hozzá. Ha nem fér ki: egyetlen, a koppintáskor (a panel
     // nyitásakor) induló 620 ms-os görbe, cubic-bezier(0.22, 0.61, 0.36, 1).
-    // Mivel a dokumentum közben nő, minden frame az abszolút értéket állítja
-    // (a böngésző a korai frame-eket a jelenlegi maximumra vágja), így a
-    // végére második görgetés nélkül elérjük a célt. Felhasználói
-    // érintés/görgetés megszakítja. Csökkentett mozgásnál azonnal.
+    // A cél minden frame-ben a *végleges* elrendezésből számolódik: a fölötte
+    // még csukódó régi panel (340 ms) magassága el fog tűnni a sor alól, a
+    // nyíló panel (620 ms) tartalmi magasságának hiányzó része pedig még
+    // hozzáadódik a dokumentumhoz. Ezeket a folyamatban lévő panelekkel
+    // korrigálva mérünk, így a csukódó panel nem tudja elcsúsztatni a
+    // landolást, és az utolsó frame is a beállt layoutra áll (nincs második
+    // görgetés). Felhasználói érintés/görgetés megszakítja. Csökkentett
+    // mozgásnál azonnal.
     var ROW_SCROLL_DUR = 620;
     var ROW_SCROLL_EASE = [0.22, 0.61, 0.36, 1];
     var rowScrollCancel = null;
@@ -483,28 +487,81 @@
         if (rowScrollCancel) rowScrollCancel();
     }
 
+    // A sor végleges dokumentum-beli teteje és a végleges dokumentummagasság
+    // a még futó panel-transition-ök várható hatásával korrigálva, plusz hogy
+    // van-e még mozgásban lévő panel (pending). Csukódó panel: a jelenlegi
+    // látható magassága tűnik el; nyíló panel: a tartalmi magassága
+    // (scrollHeight) és a jelenlegi magassága közti különbség jön még hozzá.
+    function openedRowSettledMetrics(el, panel) {
+        var vh = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+        var sy = window.pageYOffset || 0;
+        var r = el.getBoundingClientRect();
+        var elTop = sy + r.top;
+        var top = elTop;
+        var docH = document.documentElement.scrollHeight;
+        var scope = (el.closest && el.closest(".k-list, .m-proj-grid")) || document;
+        var panels = scope.querySelectorAll(".k-panel, .m-proj-panel");
+        var pending = false;
+        for (var i = 0; i < panels.length; i++) {
+            var p = panels[i];
+            var item = p.parentElement;
+            if (!item) continue;
+            var pr = p.getBoundingClientRect();
+            var ph = pr.height;
+            var open = item.classList.contains("is-open");
+            var inner = p.firstElementChild;
+            var full = inner ? inner.scrollHeight : ph;
+            if (!open) {
+                if (ph > 0.5) {
+                    pending = true;
+                    docH -= ph;
+                    if (sy + pr.top < elTop) top -= ph;
+                }
+            } else {
+                var grow = full - ph;
+                if (Math.abs(grow) > 0.5) {
+                    pending = true;
+                    docH += grow;
+                    if (p !== panel && sy + pr.top < elTop) top += grow;
+                }
+            }
+        }
+        var panelH = (panel && panel.firstElementChild) ? panel.firstElementChild.scrollHeight : 0;
+        return { vh: vh, sy: sy, top: top, rowH: r.height, panelH: panelH, docH: docH, pending: pending };
+    }
+
+    function rowScrollTarget(m) {
+        var maxScroll = m.docH - m.vh;
+        if (maxScroll < 0) maxScroll = 0;
+        var t = m.top - 68;
+        if (t < 0) t = 0;
+        if (t > maxScroll) t = maxScroll;
+        return t;
+    }
+
     function scrollOpenedRowIntoPlace(el, panel) {
         if (!el) return;
-        var vh = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
-        var r = el.getBoundingClientRect();
-        var panelH = 0;
-        if (panel && panel.firstElementChild) panelH = panel.firstElementChild.scrollHeight;
-        if (r.top >= 0 && r.top + r.height + panelH <= vh) return;
-        var start = window.pageYOffset || 0;
-        var maxFinal = document.documentElement.scrollHeight + panelH - vh;
-        var target = Math.max(0, Math.min(maxFinal, start + r.top - 68));
-        stopOpenedRowScroll();
-        if (prefersReducedMotion()) {
+        var reduced = prefersReducedMotion();
+        if (reduced && panel) {
             // Csökkentett mozgás: a panel azonnal nyílik (a CSS
             // prefers-reduced-motion szabálya a nyitott .is-open váltó
             // specificitásával szemben alulmarad, ezért itt inline kapjuk
             // le a transitiont), így a dokumentum már a teljes panelmagasság-
             // gal görgethető, és az azonnali ugrás nem csúszik el a
             // pillanatnyi maximumig.
-            if (panel) {
-                panel.style.transition = "none";
-                void document.documentElement.scrollHeight;
-            }
+            panel.style.transition = "none";
+            void document.documentElement.scrollHeight;
+        }
+        var m = openedRowSettledMetrics(el, panel);
+        var viewTop = m.top - m.sy;
+        if (viewTop >= 0 && viewTop + m.rowH + m.panelH <= m.vh) {
+            if (reduced && panel) panel.style.transition = "";
+            return;
+        }
+        var start = m.sy;
+        var target = rowScrollTarget(m);
+        stopOpenedRowScroll();
+        if (reduced) {
             window.scrollTo(0, target);
             if (panel) panel.style.transition = "";
             return;
@@ -530,18 +587,29 @@
         window.addEventListener("wheel", onUser, { passive: true, capture: true });
         window.addEventListener("pointerdown", onUser, { passive: true, capture: true });
         var t0 = (window.performance && performance.now) ? performance.now() : Date.now();
+        var settleFrames = 0;
         var step = function (now) {
             if (ended) return;
+            // Ha a sor közben kikerült a DOM-ból (lista újraépül), nem
+            // görgetünk tovább a leválasztott elem alapján.
+            if (!el.isConnected) { cancel(); return; }
             var p = (now - t0) / ROW_SCROLL_DUR;
             if (p < 0) p = 0;
+            var cur = openedRowSettledMetrics(el, panel);
+            var tgt = rowScrollTarget(cur);
             if (p < 1) {
                 var e = splitBezier(p, ROW_SCROLL_EASE[0], ROW_SCROLL_EASE[1], ROW_SCROLL_EASE[2], ROW_SCROLL_EASE[3]);
-                window.scrollTo(0, start + (target - start) * e);
+                window.scrollTo(0, start + (tgt - start) * e);
+                raf = window.requestAnimationFrame(step);
+                return;
+            }
+            window.scrollTo(0, tgt);
+            settleFrames += 1;
+            if (cur.pending && settleFrames < 30) {
                 raf = window.requestAnimationFrame(step);
             } else {
                 raf = 0;
                 ended = true;
-                window.scrollTo(0, target);
                 cleanup();
             }
         };
@@ -1040,6 +1108,11 @@
             document.querySelectorAll(".p-page").forEach(function (pp) {
                 pp.style.setProperty("--p-row-h", pRowH + "px");
             });
+            // ── Elérhetőség oldal (demo): a levél-rács (.c-page) sorai
+            //    ugyanazzal a mért fejléc-magassággal, amivel a .temp-grid
+            //    cellasora épül (így a sorok pixelre a cellákra ülnek). ──
+            var cPage = document.querySelector(".page-elerhetoseg .c-page");
+            if (cPage) cPage.style.setProperty("--c-row-h", pRowH + "px");
         }
         layoutProjectBands();
         document.querySelectorAll("[data-temp-grid]").forEach(function (grid) {
@@ -2199,6 +2272,10 @@
         if (!cal.main || !cal.main.isConnected) return;
         var host = cal.main.querySelector(".k-up");
         if (!host) return;
+        // Ha egy nyitó-görgetés épp fut (pl. deep link a betöltéskor, amit a
+        // betűkészlet-érkezés utáni újraépítés félbeszakít), a nyitott sorhoz
+        // az új listában is elindítjuk, különben a landolás elmaradna.
+        var reopenScroll = !!rowScrollCancel;
         host.innerHTML = "";
         if (!cal.loaded) return;   // amíg a JSON töltődik, nem villantunk üres állapotot
         var lang = calLang();
@@ -2408,7 +2485,7 @@
 
         if (cal.upOpen) {
             var openLi = ul.querySelector('.k-item[data-key="' + cal.upOpen + '"]');
-            if (openLi) setOpenUpcoming(openLi, true, false);
+            if (openLi) setOpenUpcoming(openLi, true, reopenScroll);
             else cal.upOpen = null;
         }
         // Deep link mobilon: ?concert= → a megfelelő sor kinyílik.
