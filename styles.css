@@ -480,6 +480,27 @@ html.is-loading main.page { opacity: 0; transform: translateY(14px); }
     white-space: nowrap;
 }
 
+/* Lorem ipsum előzetes: a név alatti rácsmezőben (D–G, 2–4. sor). */
+.hero-intro {
+    grid-column: 4 / -1;
+    grid-row: 2 / 4;
+    align-self: center;
+    justify-self: center;
+    max-width: 48ch;
+    margin: 0;
+    padding: 14px 22px;
+    background: var(--bg);
+    font-family: var(--font-text);
+    font-weight: 400;
+    font-size: clamp(1rem, 1.2vw, 1.3rem);
+    line-height: 1.6;
+    letter-spacing: 0;
+    color: var(--ink);
+    text-align: center;
+    text-wrap: pretty;
+    pointer-events: auto;
+}
+
 /* ── Koncertek: félmagas naptár (2:1 cellák) ─────────────────────────────
    A fejléc hét oszlopa alatt pontosan kitölti a nézetablak maradékát
    (100vh − fejléc), oldalgörgetés nélkül. A sorok száma (N) és magassága
@@ -1885,6 +1906,7 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     main.page > .home-content { display: block; position: absolute; inset: 0; pointer-events: none; }
     main.page > .home-content > .hero-frame { display: none; }
     main.page > .home-content > .hero-name { display: none; }
+    main.page > .home-content > .hero-intro { display: none; }
 
     .m-cell {
         position: relative;
@@ -1901,13 +1923,27 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     .m-cell.m-title { grid-column: 1 / -1; grid-row: 1; border-left: 0; }
 
     /* A cím-cella miatt a sorok 4 oszlopa eggyel elcsúszik: az első oszlop
-       cellái most 4n+2-k (nem 4n+1) — nekik nincs bal vonaluk. */
-    /* A főoldalon a cím-cella (m-title) az első gyerek, ezért ott a sorok
-       4n+2-k (nem 4n+1); a többi aloldalon (m-page-grid--head) nincs
-       cím-cella, ott az első oszlop 4n+1. */
-    .m-page-grid:not(.m-page-grid--head) > .m-cell:nth-child(4n+2) { border-left: 0; }
+       cellái most 4n+3-k (nem 4n+1) — nekik nincs bal vonaluk. A főoldalon
+       a cím-cella (1.) után a .m-intro (2.) következik, ezért ott a sorok
+       4n+3-k; a többi aloldalon (m-page-grid--head) nincs cím-cella, ott az
+       első oszlop 4n+1. */
+    .m-page-grid:not(.m-page-grid--head) > .m-cell:nth-child(4n+3) { border-left: 0; }
     .m-page-grid--head > .m-cell:nth-child(4n+1) { border-left: 0; }
     .m-cell.m-last-row { border-bottom: 0; }
+
+    /* Lorem ipsum előzetes (keskeny): két rács-sort átfogó szövegsáv a név
+       alatt. */
+    .m-cell.m-intro {
+        grid-column: 1 / -1;
+        grid-row: span 2;
+        border-left: 0;
+        padding: 0 24px;
+        font-family: var(--font-text);
+        font-weight: 400;
+        font-size: 1rem;
+        line-height: 1.6;
+        text-wrap: pretty;
+    }
 
     .m-cell-label {
         font-family: var(--font-text);
