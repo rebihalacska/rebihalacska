@@ -1108,11 +1108,6 @@
             document.querySelectorAll(".p-page").forEach(function (pp) {
                 pp.style.setProperty("--p-row-h", pRowH + "px");
             });
-            // ── Elérhetőség oldal (demo): a levél-rács (.c-page) sorai
-            //    ugyanazzal a mért fejléc-magassággal, amivel a .temp-grid
-            //    cellasora épül (így a sorok pixelre a cellákra ülnek). ──
-            var cPage = document.querySelector(".page-elerhetoseg .c-page");
-            if (cPage) cPage.style.setProperty("--c-row-h", pRowH + "px");
         }
         layoutProjectBands();
         document.querySelectorAll("[data-temp-grid]").forEach(function (grid) {
@@ -3881,6 +3876,29 @@
             else { panel.setAttribute("inert", ""); panel.setAttribute("aria-hidden", "true"); }
         }
         if (open) scrollOpenedRowIntoPlace(btn, panel);
+    });
+
+    // Elérhetőség (keskeny): soronkénti csúszógomb. A gomb (E-mail / Telefon)
+    // kattintásra a sor másik felére csúszik (CSS transform, a .is-open
+    // osztály), alóla előkerül a link. A gomb valódi <button>: az Enter/Space
+    // kattintást vált ki, az aria-expanded itt követi az állapotot; a zárva
+    // lévő link `inert` (nem fókuszálható, nem olvassa fel a képernyőolvasó).
+    // Delegált figyelő: oldalváltás (main cseréje) után is működik.
+    document.addEventListener("click", function (event) {
+        var slab = event.target && event.target.closest
+            ? event.target.closest(".page-elerhetoseg .c-slab")
+            : null;
+        if (!slab) return;
+        var toggle = slab.closest(".c-toggle");
+        if (!toggle) return;
+        var open = !toggle.classList.contains("is-open");
+        var reveal = toggle.querySelector(".c-reveal");
+        toggle.classList.toggle("is-open", open);
+        slab.setAttribute("aria-expanded", open ? "true" : "false");
+        if (reveal) {
+            if (open) reveal.removeAttribute("inert");
+            else reveal.setAttribute("inert", "");
+        }
     });
 
     document.addEventListener("click", function (event) {

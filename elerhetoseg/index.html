@@ -150,9 +150,9 @@
 
 <main class="page subpage page-elerhetoseg" tabindex="-1">
     <!-- DEMO TARTALOM — minden elérhetőség kitalált helyőrző, valódi adat
-         még nincs: rebi@example.com, +36 30 000 0000, 1051 Budapest,
-         Példa utca 1., press@example.com. A közösségi linkek egyelőre a
-         szolgáltatások gyökér-URL-jére mutatnak (instagram.com, facebook.com). -->
+         még nincs: rebi@example.com, +36 30 000 0000. A közösségi linkek
+         egyelőre a szolgáltatások gyökér-URL-jére mutatnak (instagram.com,
+         facebook.com). Asztali nézetben a lap üres rács (a .temp-grid). -->
     <h1 class="sr-only" data-en="Contact">Elérhetőség</h1>
 
     <!-- Keskeny nézet (≤960px): a lap címe a menü gomb sorában, balra. -->
@@ -160,9 +160,7 @@
         <span class="m-top-title" data-en="Contact">Elérhetőség</span>
     </div>
 
-    <!-- A tulipán jel (ugyanaz a rajz, mint a /projektek/ lapon).
-         A lap egy levél a rácson: az e-mail cím a nagy nyitószó, a csatornák
-         számozott sorok, mindegyik alatt a menü ötvonalas stáblapja. -->
+    <!-- A tulipán jel (ugyanaz a rajz, mint a /projektek/ lapon). -->
     <svg class="c-defs" width="0" height="0" aria-hidden="true" focusable="false">
         <defs>
             <symbol id="c-tulip" viewBox="0 0 100 100">
@@ -177,10 +175,18 @@
         </defs>
     </svg>
 
-    <!-- ── Keskeny nézet (≤960px): 4 oszlopos rács (10 sor, A1–D10) ─────────
-         A 40 cella a vonalréteg (elöl a DOM-ban, hogy a 4n+1 szabály és a
-         main.js m-last-row jelölése a helyére essen), a tartalom fölötte,
-         ugyanebben a rácsban, minden elem saját cellasávot foglal. -->
+    <!-- ── Keskeny nézet (≤960px) ───────────────────────────────────────
+         4 oszlopos rács (5 sor, A1–D5), a 20 cella a vonalréteg. A tartalom
+         ugyanebben a rácsban, soronként:
+         1. sor: E-mail gomb (A1–B1) — a cím (A1–B1) már a kezdetektől ott
+            áll alatta, a gomb letakarja; kattintásra a gomb jobbra, a
+            C1–D1-re csúszik, és alóla fokozatosan előkerül a cím.
+         2. sor: Telefon gomb (C2–D2) — tükrözve: a szám (C2–D2) alatta áll,
+            a gomb balra, az A2–B2-re csúszik.
+         3. sor: a tulipán a sor közepén (a B/C határon).
+         4. sor: Instagram A4–B4-ben, Facebook C4–D4-ben, mindegyik a saját
+            2 cellás blokkjában középen, stáblappal.
+         5. sor: üres cellák. -->
     <div class="m-page">
         <div class="m-page-grid m-page-grid--head c-m-grid">
             <span class="m-cell"><span class="m-cell-label" aria-hidden="true">A1</span></span>
@@ -199,162 +205,69 @@
             <span class="m-cell"><span class="m-cell-label" aria-hidden="true">B4</span></span>
             <span class="m-cell"><span class="m-cell-label" aria-hidden="true">C4</span></span>
             <span class="m-cell"><span class="m-cell-label" aria-hidden="true">D4</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">A5</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">B5</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">C5</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">D5</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">A6</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">B6</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">C6</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">D6</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">A7</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">B7</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">C7</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">D7</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">A8</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">B8</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">C8</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">D8</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">A9</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">B9</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">C9</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">D9</span></span>
-            <span class="m-cell m-last-row"><span class="m-cell-label" aria-hidden="true">A10</span></span>
-            <span class="m-cell m-last-row"><span class="m-cell-label" aria-hidden="true">B10</span></span>
-            <span class="m-cell m-last-row"><span class="m-cell-label" aria-hidden="true">C10</span></span>
-            <span class="m-cell m-last-row"><span class="m-cell-label" aria-hidden="true">D10</span></span>
+            <span class="m-cell m-last-row"><span class="m-cell-label" aria-hidden="true">A5</span></span>
+            <span class="m-cell m-last-row"><span class="m-cell-label" aria-hidden="true">B5</span></span>
+            <span class="m-cell m-last-row"><span class="m-cell-label" aria-hidden="true">C5</span></span>
+            <span class="m-cell m-last-row"><span class="m-cell-label" aria-hidden="true">D5</span></span>
 
-            <span class="c-m-mark c-mark" aria-hidden="true">
-                <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><use href="#c-tulip"/></svg>
-            </span>
-            <p class="c-m-greet" data-en="Write to me">Írjon nekem</p>
-            <a class="c-m-hero c-hero" href="mailto:rebi@example.com">
-                <span class="c-val-wrap">
-                    <span class="c-mail-addr" data-en="rebi@example.com">rebi@example.com</span>
-                    <span class="c-staff nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-                </span>
-            </a>
-            <a class="c-m-item c-m-r1 c-row c-hit" href="tel:+36300000000">
-                <span class="c-idx" data-en="01">01</span>
-                <span class="c-lab" data-en="Phone">Telefon</span>
-                <span class="c-vals">
-                    <span class="c-val-wrap">
-                        <span class="c-val" data-en="+36 30 000 0000">+36 30 000 0000</span>
-                        <span class="c-staff nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-                    </span>
-                </span>
-            </a>
-            <div class="c-m-item c-m-r2 c-row c-posta">
-                <span class="c-idx" data-en="02">02</span>
-                <span class="c-lab" data-en="Postal address">Postacím</span>
-                <span class="c-vals">
-                    <span class="c-val-wrap">
-                        <span class="c-val" data-en="1051 Budapest, 1 Example Street">1051 Budapest, Példa utca 1.</span>
-                        <span class="c-staff nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-                    </span>
-                </span>
-            </div>
-            <div class="c-m-item c-m-r3 c-row">
-                <span class="c-idx" data-en="03">03</span>
-                <span class="c-lab" data-en="Social media">Közösségi média</span>
-                <span class="c-vals">
-                    <a class="c-soc" href="https://www.instagram.com/">
+            <!-- 1. sor: E-mail — a gomb A1–B1-ben, a cím alatta áll a
+                 kezdetektől (a gomb letakarja); nyitva a gomb a C1–D1-re
+                 csúszik, és a cím alóla előkerül. -->
+            <div class="c-m-row c-m-r1 c-toggle">
+                <button type="button" class="c-slab" aria-expanded="false" aria-controls="c-mail">
+                    <span class="c-slab-label" data-en="E-mail">E-mail</span>
+                </button>
+                <div class="c-reveal c-reveal--l" id="c-mail" inert>
+                    <a class="c-link" href="mailto:rebi@example.com">
                         <span class="c-val-wrap">
-                            <span class="c-val" data-en="Instagram">Instagram</span>
+                            <span class="c-val" data-en="rebi@example.com">rebi@example.com</span>
                             <span class="c-staff nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
                         </span>
                     </a>
-                    <span class="c-sep" aria-hidden="true">·</span>
-                    <a class="c-soc" href="https://www.facebook.com/">
+                </div>
+            </div>
+
+            <!-- 2. sor: Telefon — tükrözve: a gomb C2–D2-ben, a szám alatta
+                 áll a kezdetektől (a gomb letakarja); nyitva a gomb az
+                 A2–B2-re csúszik, és a szám alóla előkerül. -->
+            <div class="c-m-row c-m-r2 c-toggle c-toggle--rev">
+                <button type="button" class="c-slab c-slab--rev" aria-expanded="false" aria-controls="c-phone">
+                    <span class="c-slab-label" data-en="Phone">Telefon</span>
+                </button>
+                <div class="c-reveal c-reveal--r" id="c-phone" inert>
+                    <a class="c-link" href="tel:+36300000000">
                         <span class="c-val-wrap">
-                            <span class="c-val" data-en="Facebook">Facebook</span>
+                            <span class="c-val" data-en="+36 30 000 0000">+36 30 000 0000</span>
                             <span class="c-staff nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
                         </span>
                     </a>
-                </span>
+                </div>
             </div>
-            <a class="c-m-item c-m-r4 c-row c-hit" href="mailto:press@example.com">
-                <span class="c-idx" data-en="04">04</span>
-                <span class="c-lab" data-en="Press &amp; booking">Sajtó és foglalás</span>
-                <span class="c-vals">
-                    <span class="c-val-wrap">
-                        <span class="c-val" data-en="press@example.com">press@example.com</span>
-                        <span class="c-staff nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-                    </span>
-                </span>
-            </a>
-            <p class="c-m-item c-m-note c-note" data-en="I read every letter and answer it myself.">A levelet én olvasom, és én is válaszolok.</p>
-        </div>
-    </div>
 
-    <!-- ── Asztali nézet (>960px): a tartalom a 7 oszlopos .temp-grid fölött,
-         ugyanazzal a cellageometriával (sor = a fejléc mért magassága,
-         --c-row-h). A .temp-grid a vonalréteg (látható marad).
-         Sorok: 1 fejléc-sáv (tulipán A1, üdvözlés B–D, lapszél-jobbra),
-         2–3 az e-mail óriás (A–G), 5–6 / 8–9 / 11–12 / 14–15 a négy
-         számozott csatorna (2-2 sor), 17–18 a záró mondat, a többi levegő. -->
-    <div class="c-page">
-        <span class="c-d-mark c-mark" aria-hidden="true">
-            <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><use href="#c-tulip"/></svg>
-        </span>
-        <p class="c-d-greet" data-en="Write to me">Írjon nekem</p>
-        <p class="c-d-runhead" aria-hidden="true" data-en="Contact">Elérhetőség</p>
-        <a class="c-d-hero c-hero" href="mailto:rebi@example.com">
-            <span class="c-val-wrap">
-                <span class="c-mail-addr" data-en="rebi@example.com">rebi@example.com</span>
-                <span class="c-staff nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-            </span>
-        </a>
-        <a class="c-d-r1 c-row c-hit" href="tel:+36300000000">
-            <span class="c-idx" data-en="01">01</span>
-            <span class="c-lab" data-en="Phone">Telefon</span>
-            <span class="c-vals">
-                <span class="c-val-wrap">
-                    <span class="c-val" data-en="+36 30 000 0000">+36 30 000 0000</span>
-                    <span class="c-staff nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-                </span>
-            </span>
-        </a>
-        <div class="c-d-r2 c-row c-posta">
-            <span class="c-idx" data-en="02">02</span>
-            <span class="c-lab" data-en="Postal address">Postacím</span>
-            <span class="c-vals">
-                <span class="c-val-wrap">
-                    <span class="c-val" data-en="1051 Budapest, 1 Example Street">1051 Budapest, Példa utca 1.</span>
-                    <span class="c-staff nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-                </span>
-            </span>
-        </div>
-        <div class="c-d-r3 c-row">
-            <span class="c-idx" data-en="03">03</span>
-            <span class="c-lab" data-en="Social media">Közösségi média</span>
-            <span class="c-vals">
-                <a class="c-soc" href="https://www.instagram.com/">
+            <!-- 3. sor: tulipán a sor közepén (a B/C határon), szöveg nélkül. -->
+            <div class="c-m-row c-m-r3 c-tulip-row" aria-hidden="true">
+                <svg class="c-tulip-svg" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><use href="#c-tulip"/></svg>
+            </div>
+
+            <!-- 4. sor: közösségi linkek, mindegyik a saját 2 cellás blokkjában
+                 középre igazítva (Instagram A4–B4, Facebook C4–D4), alattuk
+                 a stáblap. DEMO: a linkek egyelőre a szolgáltatások
+                 gyökér-URL-jére mutatnak (instagram.com, facebook.com). -->
+            <div class="c-m-row c-m-r4 c-socials">
+                <a class="c-soc c-soc--a" href="https://www.instagram.com/">
                     <span class="c-val-wrap">
                         <span class="c-val" data-en="Instagram">Instagram</span>
                         <span class="c-staff nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
                     </span>
                 </a>
-                <span class="c-sep" aria-hidden="true">·</span>
-                <a class="c-soc" href="https://www.facebook.com/">
+                <a class="c-soc c-soc--b" href="https://www.facebook.com/">
                     <span class="c-val-wrap">
                         <span class="c-val" data-en="Facebook">Facebook</span>
                         <span class="c-staff nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
                     </span>
                 </a>
-            </span>
+            </div>
         </div>
-        <a class="c-d-r4 c-row c-hit" href="mailto:press@example.com">
-            <span class="c-idx" data-en="04">04</span>
-            <span class="c-lab" data-en="Press &amp; booking">Sajtó és foglalás</span>
-            <span class="c-vals">
-                <span class="c-val-wrap">
-                    <span class="c-val" data-en="press@example.com">press@example.com</span>
-                    <span class="c-staff nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-                </span>
-            </span>
-        </a>
-        <p class="c-d-note c-note" data-en="I read every letter and answer it myself.">A levelet én olvasom, és én is válaszolok.</p>
     </div>
 
     <div class="temp-grid" data-temp-grid aria-hidden="true"></div>
