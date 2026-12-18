@@ -480,23 +480,22 @@ html.is-loading main.page { opacity: 0; transform: translateY(14px); }
     white-space: nowrap;
 }
 
-/* Lorem ipsum előzetes: a név alatti rácsmezőben (D–G, 2–4. sor). */
+/* Lorem ipsum előzetes: a név alatti cellákban (D–G, 2. sor), balra zárva,
+   a cella saját beljebb-tartásával; a rács vonalai mögötte futnak. */
 .hero-intro {
     grid-column: 4 / -1;
-    grid-row: 2 / 4;
-    align-self: center;
-    justify-self: center;
-    max-width: 48ch;
+    grid-row: 2 / 3;
+    align-self: start;
+    justify-self: stretch;
     margin: 0;
-    padding: 14px 22px;
-    background: var(--bg);
+    padding: var(--cell-x);
     font-family: var(--font-text);
     font-weight: 400;
-    font-size: clamp(1rem, 1.2vw, 1.3rem);
+    font-size: clamp(1.02rem, 1.25vw, 1.32rem);
     line-height: 1.6;
     letter-spacing: 0;
     color: var(--ink);
-    text-align: center;
+    text-align: left;
     text-wrap: pretty;
     pointer-events: auto;
 }
@@ -1931,17 +1930,20 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     .m-page-grid--head > .m-cell:nth-child(4n+1) { border-left: 0; }
     .m-cell.m-last-row { border-bottom: 0; }
 
-    /* Lorem ipsum előzetes (keskeny): két rács-sort átfogó szövegsáv a név
-       alatt. */
+    /* Lorem ipsum előzetes (keskeny): a név alatti rács-sorokban, balra
+       zárva, a cellák saját beljebb-tartásával. */
     .m-cell.m-intro {
         grid-column: 1 / -1;
-        grid-row: span 2;
+        grid-row: span 3;
+        align-items: flex-start;
+        justify-content: flex-start;
         border-left: 0;
-        padding: 0 24px;
+        padding: 18px var(--gutter);
         font-family: var(--font-text);
         font-weight: 400;
         font-size: 1rem;
         line-height: 1.6;
+        text-align: left;
         text-wrap: pretty;
     }
 
