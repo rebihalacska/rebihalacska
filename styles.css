@@ -2398,24 +2398,25 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     .page-elerhetoseg .c-m-flower {
         position: absolute;
         left: 50%;
-        top: calc(var(--m-cell-h, calc((100vw / 4) * 1.25)) * 2);
+        top: calc(var(--m-cell-h, calc((100vw / 4) * 1.25)) * 2.5);
         transform: translate(-50%, -50%);
         z-index: 3;
         display: block;
         line-height: 0;
         pointer-events: none;
     }
-    /* Ahol a tulipán a tinta tömb sarkára ér, a krém kontúr (a saját
-       rajzára ülő stroke) leválasztja a sötétről — krémen láthatatlan. */
     .page-elerhetoseg .c-m-flower .c-tulip-svg { width: clamp(44px, 14cqw, 72px); }
 
     /* 3. sor: közösségi linkek, mindegyik a saját 2 cellás blokkjában középen
-       (Instagram A3–B3, Facebook C3–D3), alattuk a stáblap. */
+       (Instagram A3–B3, Facebook C3–D3), alattuk a stáblap. A sor és a
+       tulipán is fél gombnyival lejjebb ül (a telefon-sor alja alatt fél
+       cellányi hézag). */
     .page-elerhetoseg .c-socials {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         align-items: center;
     }
+    .page-elerhetoseg .c-m-r3 { transform: translateY(calc(var(--m-cell-h, calc((100vw / 4) * 1.25)) * 0.5)); }
     .page-elerhetoseg .c-soc .c-val { font-size: clamp(0.78rem, 4.15cqw, 1.3rem); }
 }
 
@@ -2449,7 +2450,7 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     .page-elerhetoseg .c-d-flower {
         position: absolute;
         left: 50%;
-        top: calc(var(--c-row-h, var(--header-h)) * 3);
+        top: calc(var(--c-row-h, var(--header-h)) * 4.5);
         transform: translate(-50%, -50%);
         z-index: 3;
         display: block;
@@ -2464,6 +2465,7 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
         display: grid;
         grid-template-columns: 2fr 1fr 2fr;
         align-items: center;
+        transform: translateY(calc(var(--c-row-h, var(--header-h)) * 1.5));
     }
     .page-elerhetoseg .c-d-socials .c-soc:nth-child(2) { grid-column: 3; }
 }
