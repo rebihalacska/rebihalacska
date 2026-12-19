@@ -179,7 +179,7 @@
     </svg>
 
     <!-- ── Keskeny nézet (≤960px) ───────────────────────────────────────
-         4 oszlopos rácssáv, NÉGY tartalmi sorral, LÁTHATÓ VONALRÁCS NÉLKÜL:
+         4 oszlopos rácssáv, HÁROM tartalmi sorral, LÁTHATÓ VONALRÁCS NÉLKÜL:
          se template-cellák, se feliratok, se guide-vonalak — a sorok a saját
          sávjukban (--m-cell-h) állnak, a tartalom a krémen ül. Soronként:
          1. sor: E-mail gomb (A1–B1) — a cím (A1–B1) már a kezdetektől ott
@@ -187,9 +187,11 @@
             C1–D1-re csúszik, és alóla fokozatosan előkerül a cím.
          2. sor: Telefon gomb (C2–D2) — tükrözve: a szám (C2–D2) alatta áll,
             a gomb balra, az A2–B2-re csúszik.
-         3. sor: a tulipán a sor közepén (a B/C határon).
-         4. sor: Instagram A4–B4-ben, Facebook C4–D4-ben, mindegyik a saját
-            2 cellás blokkjában középen, stáblappal. -->
+         3. sor: Instagram A3–B3-ban, Facebook C3–D3-ban, mindegyik a saját
+            2 cellás blokkjában középen, stáblappal.
+         A tulipán a telefon-sor alja és a közösségi sor teteje közti varraton
+         áll, félig az egyikben, félig a másikban (abszolút, a rács közepén,
+         a B/C határon). -->
     <div class="m-page">
         <div class="m-page-grid m-page-grid--head c-m-grid">
 
@@ -227,16 +229,11 @@
                 </div>
             </div>
 
-            <!-- 3. sor: tulipán a sor közepén (a B/C határon), szöveg nélkül. -->
-            <div class="c-m-row c-m-r3 c-tulip-row" aria-hidden="true">
-                <svg class="c-tulip-svg" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><use href="#c-tulip"/></svg>
-            </div>
-
-            <!-- 4. sor: közösségi linkek, mindegyik a saját 2 cellás blokkjában
-                 középre igazítva (Instagram A4–B4, Facebook C4–D4), alattuk
+            <!-- 3. sor: közösségi linkek, mindegyik a saját 2 cellás blokkjában
+                 középre igazítva (Instagram A3–B3, Facebook C3–D3), alattuk
                  a stáblap. DEMO: a linkek egyelőre a szolgáltatások
                  gyökér-URL-jére mutatnak (instagram.com, facebook.com). -->
-            <div class="c-m-row c-m-r4 c-socials">
+            <div class="c-m-row c-m-r3 c-socials">
                 <a class="c-soc c-soc--a" href="https://www.instagram.com/">
                     <span class="c-val-wrap">
                         <span class="c-val" data-en="Instagram">Instagram</span>
@@ -250,6 +247,72 @@
                     </span>
                 </a>
             </div>
+
+            <!-- A tulipán a 2. (telefon) és a 3. (közösségi) sor varratán:
+                 félig a telefon-sor aljában, félig a közösségi sor tetején. -->
+            <span class="c-m-flower" aria-hidden="true">
+                <svg class="c-tulip-svg" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><use href="#c-tulip"/></svg>
+            </span>
+        </div>
+    </div>
+
+    <!-- ── Asztali nézet (>960px) ──────────────────────────────────────────
+         7 oszlopos rács (A–G), a sor magassága a fejlécé (--header-h); a
+         .temp-grid vonalai mögötte látszanak. A páratlan oszlopszám miatt a
+         fél-párok eltolva:
+         2. sor: E-mail gomb B2–C2-ben (a cím alatta, B2–C2), jobbra a
+            D2–E2-re csúszik (a B–E sáv két fele).
+         3. sor: Telefon gomb E3–F3-ban (a szám alatta, E3–F3), balra a
+            C3–D3-ra csúszik (a C–F sáv két fele).
+         A tulipán a 3. és a 4. sor varratán, a lap közepén (a D oszlop közepe).
+         4. sor: Instagram B4–C4-ben, Facebook E4–F4-ben középen, stáblappal.
+         Minden más cella üres (a vonalrács látszik). -->
+    <div class="c-page">
+        <div class="c-d-row c-d-r1 c-toggle">
+            <button type="button" class="c-slab" aria-expanded="false" aria-controls="cd-mail">
+                <span class="c-slab-label" data-en="E-mail">E-mail</span>
+            </button>
+            <div class="c-reveal c-reveal--l" id="cd-mail" inert>
+                <a class="c-link" href="mailto:rebi@example.com">
+                    <span class="c-val-wrap">
+                        <span class="c-val" data-en="rebi@example.com">rebi@example.com</span>
+                        <span class="c-staff nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                    </span>
+                </a>
+            </div>
+        </div>
+
+        <div class="c-d-row c-d-r2 c-toggle c-toggle--rev">
+            <button type="button" class="c-slab c-slab--rev" aria-expanded="false" aria-controls="cd-phone">
+                <span class="c-slab-label" data-en="Phone">Telefon</span>
+            </button>
+            <div class="c-reveal c-reveal--r" id="cd-phone" inert>
+                <a class="c-link" href="tel:+363****0000">
+                    <span class="c-val-wrap">
+                        <span class="c-val" data-en="+36 30 000 0000">+36 30 000 0000</span>
+                        <span class="c-staff nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                    </span>
+                </a>
+            </div>
+        </div>
+
+        <span class="c-d-flower" aria-hidden="true">
+            <svg class="c-tulip-svg" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><use href="#c-tulip"/></svg>
+        </span>
+
+        <div class="c-d-socials">
+            <a class="c-soc c-soc--a" href="https://www.instagram.com/">
+                <span class="c-val-wrap">
+                    <span class="c-val" data-en="Instagram">Instagram</span>
+                    <span class="c-staff nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                </span>
+            </a>
+            <a class="c-soc c-soc--b" href="https://www.facebook.com/">
+                <span class="c-val-wrap">
+                    <span class="c-val" data-en="Facebook">Facebook</span>
+                    <span class="c-staff nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                </span>
+            </a>
         </div>
     </div>
 
