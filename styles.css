@@ -2358,12 +2358,6 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     height: auto;
     aspect-ratio: 1 / 1;
     fill: var(--accent);
-    /* Ahol a tulipán tinta tömb sarkára ér, a krém kontúr (a saját rajzára
-       ülő stroke) leválasztja a sötétről — krémen láthatatlan. */
-    stroke: var(--bg);
-    stroke-width: 7;
-    stroke-linejoin: round;
-    paint-order: stroke;
 }
 
 /* Asztali nézetben a .c-page a tartalom rétege; keskeny nézetben rejtve. */
@@ -2438,7 +2432,7 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
         z-index: 1;
         display: grid;
         grid-template-columns: repeat(7, minmax(0, 1fr));
-        grid-template-rows: repeat(20, var(--header-h));
+        grid-template-rows: repeat(20, var(--c-row-h, var(--header-h)));
         container-type: inline-size;
         pointer-events: none;
     }
@@ -2455,7 +2449,7 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     .page-elerhetoseg .c-d-flower {
         position: absolute;
         left: 50%;
-        top: calc(var(--header-h) * 3);
+        top: calc(var(--c-row-h, var(--header-h)) * 3);
         transform: translate(-50%, -50%);
         z-index: 3;
         display: block;

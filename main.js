@@ -1108,6 +1108,13 @@
             document.querySelectorAll(".p-page").forEach(function (pp) {
                 pp.style.setProperty("--p-row-h", pRowH + "px");
             });
+            // Elérhetőség asztali rács: ugyanaz a sormagasság, mint a
+            // .temp-grid cellasora (a fejléc mért, egész px-e) — így a
+            // gombok alja pontosan a vonalra ül (a --header-h 12vh-je
+            // tört px lehet, az 1 px-cel elcsúsztatná a sort).
+            document.querySelectorAll(".page-elerhetoseg .c-page").forEach(function (cp) {
+                cp.style.setProperty("--c-row-h", pRowH + "px");
+            });
         }
         layoutProjectBands();
         document.querySelectorAll("[data-temp-grid]").forEach(function (grid) {
