@@ -197,6 +197,7 @@ a { color: inherit; }
    a sor-1 celláinak ::before vonalára (ugyanaz az y, 1440×900-on 108..109) ül,
    nem egy pixellel fölé (107..108). A négy felső vonal 1px-cel lejjebb csúszik
    a boxszal; a köztük lévő távolság marad egyenletes. */
+.site-header .nav .nav-staff { z-index: 4; }
 
 .nav-staff i {
     display: block;
