@@ -2388,6 +2388,10 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
         z-index: 1;
         min-width: 0;
     }
+    /* A .m-page saját stacking contextet kap (z-index 0): így a tulipán
+       z-index 3-a a lapon belül marad, és a nyitott mobil menü (a fejléc
+       z-index 2-es contextében, z-index 60) mindig FÖLÖTTE van. */
+    .page-elerhetoseg .m-page { position: relative; z-index: 0; }
     .page-elerhetoseg .c-m-r1 { grid-row: 1; }
     .page-elerhetoseg .c-m-r2 { grid-row: 2; }
     .page-elerhetoseg .c-m-r3 { grid-row: 3; }
