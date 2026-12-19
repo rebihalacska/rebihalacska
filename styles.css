@@ -1428,9 +1428,11 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 
 /* A projektek oldalon az asztali rács a .p-page sajátja; a .temp-grid marad a
    DOM-ban (a keskeny nézet .m-page-grid magasságát a JS ebből a hostból
-   számolja), de asztali nézeten rejtve van. */
+   számolja), de asztali nézeten rejtve van. Ugyanígy az Elérhetőség lapon is:
+   a .c-page saját rácsa rendezi a tartalmat, a vonalréteg nem kell. */
 @media (min-width: 961px) {
     main.page-projektek > .temp-grid { display: none; }
+    main.page-elerhetoseg > .temp-grid { display: none; }
 }
 
 @media (max-width: 960px) {
