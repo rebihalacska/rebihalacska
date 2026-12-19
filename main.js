@@ -235,7 +235,10 @@
             if (el.closest("[inert]")) return;
             if (el.dataset.hu === undefined) el.dataset.hu = el.textContent;
             var next = lang === "en" ? (el.dataset.en || el.dataset.hu) : el.dataset.hu;
-            if (el.textContent === next) return;
+            // A data-morph elem akkor is a hullám része, ha a szövege nem
+            // változik (pl. Elérhetőség lap: E-mail, e-mail cím, Instagram —
+            // HU és EN ugyanaz): így a lap összes szövege együtt morphol.
+            if (el.textContent === next && !el.hasAttribute("data-morph")) return;
             var cs = getComputedStyle(el);
             if (cs.display === "none" || cs.visibility !== "visible") return;
             var r = el.getBoundingClientRect();
