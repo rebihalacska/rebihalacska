@@ -205,7 +205,7 @@
     var MORPH_SWAP = 0.40;        // a szövegcsere a láthatatlan ablak közepén
     var MORPH_EASE_OUT = "cubic-bezier(0.45, 0, 0.9, 0.55)";
     var MORPH_EASE_IN = "cubic-bezier(0.16, 0.8, 0.24, 1)";
-    var MORPH_MAX_DELAY = 6;
+    var MORPH_MAX_DELAY = 12;
 
     // A morph iránya: asztali gépen a HUrÓL EN-re váltás a nyelvváltó
     // csúszásának irányát követi (a régi szöveg lefelé úszik ki, az új
@@ -228,6 +228,13 @@
             // morphSwap-on kívüli elemeket (fejléc, oldalak, lista)
             if (el.closest(".cal-controls")) return;
             if (el.closest(".cal-rows")) return;
+            // Nyitott mobil menü: a lap a menü mögött van, a hullámot csak a
+            // menü elemei adják (a takart lap-szövegek nem keverednek közé,
+            // a sorok a saját sorrendjükben, egyenletes 68 ms-os lépésben
+            // követik egymást).
+            if (menuOpen) {
+                if (!menuPanel || !menuPanel.contains(el)) return;
+            }
             if (el.children.length) return;
             var par = el.parentElement;
             if (par && par.closest("[data-en]")) return;
