@@ -2398,7 +2398,7 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     .page-elerhetoseg .c-m-flower {
         position: absolute;
         left: 50%;
-        top: calc(var(--m-cell-h, calc((100vw / 4) * 1.25)) * 2.5);
+        top: calc(var(--m-cell-h, calc((100vw / 4) * 1.25)) * 2.75);
         transform: translate(-50%, -50%);
         z-index: 3;
         display: block;
@@ -2416,7 +2416,7 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
         grid-template-columns: repeat(2, minmax(0, 1fr));
         align-items: center;
     }
-    .page-elerhetoseg .c-m-r3 { transform: translateY(calc(var(--m-cell-h, calc((100vw / 4) * 1.25)) * 0.5)); }
+    .page-elerhetoseg .c-m-r3 { transform: translateY(calc(var(--m-cell-h, calc((100vw / 4) * 1.25)) * 1)); }
     .page-elerhetoseg .c-soc .c-val { font-size: clamp(0.78rem, 4.15cqw, 1.3rem); }
 }
 
@@ -2450,7 +2450,7 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     .page-elerhetoseg .c-d-flower {
         position: absolute;
         left: 50%;
-        top: calc(var(--c-row-h, var(--header-h)) * 4.5);
+        top: calc(var(--c-row-h, var(--header-h)) * 4);
         transform: translate(-50%, -50%);
         z-index: 3;
         display: block;
