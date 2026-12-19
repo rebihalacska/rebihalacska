@@ -2320,26 +2320,37 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
         grid-auto-rows: minmax(var(--m-cell-h, calc((100vw / 4) * 1.25)), auto);
     }
 
-    /* A 20 cella (A1–D5) az első 20 gyerek: oszlop 4-nként, sor 4-esével. */
-    .page-elerhetoseg .c-m-grid > .m-cell:nth-child(4n+1) { grid-column: 1; }
-    .page-elerhetoseg .c-m-grid > .m-cell:nth-child(4n+2) { grid-column: 2; }
-    .page-elerhetoseg .c-m-grid > .m-cell:nth-child(4n+3) { grid-column: 3; }
-    .page-elerhetoseg .c-m-grid > .m-cell:nth-child(4n+4) { grid-column: 4; }
-    .page-elerhetoseg .c-m-grid > .m-cell:nth-child(-n+4) { grid-row: 1; }
-    .page-elerhetoseg .c-m-grid > .m-cell:nth-child(n+5):nth-child(-n+8) { grid-row: 2; }
-    .page-elerhetoseg .c-m-grid > .m-cell:nth-child(n+9):nth-child(-n+12) { grid-row: 3; }
-    .page-elerhetoseg .c-m-grid > .m-cell:nth-child(n+13):nth-child(-n+16) { grid-row: 4; }
-    .page-elerhetoseg .c-m-grid > .m-cell:nth-child(n+17):nth-child(-n+20) { grid-row: 5; }
+    /* Ezen a lapon nincsenek template-cellák (sem A1–D5 feliratok): a négy
+       tartalmi sor saját maga rajzolja a rács vonalait. ::before = a három
+       belső függőleges vonal a negyedeknél (1px, a sáv bal szélére zárva,
+       ugyanott, ahol a cellák border-left-je állt), ::after = a sor alatti
+       záróvonal. A tartalom (slab, link) fölöttük áll (z-index 1–2). */
+    .page-elerhetoseg .c-m-row::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        background-image:
+            linear-gradient(to right, transparent 25%, var(--grid-line) 25%, var(--grid-line) calc(25% + 1px), transparent calc(25% + 1px)),
+            linear-gradient(to right, transparent 50%, var(--grid-line) 50%, var(--grid-line) calc(50% + 1px), transparent calc(50% + 1px)),
+            linear-gradient(to right, transparent 75%, var(--grid-line) 75%, var(--grid-line) calc(75% + 1px), transparent calc(75% + 1px));
+    }
+    .page-elerhetoseg .c-m-row::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 1px;
+        z-index: 0;
+        background: var(--grid-line);
+        pointer-events: none;
+    }
 
-    /* A cella-koordináta feliratok (dekoratívak, aria-hidden) ezen a lapon
-       rejtve: a vonalak mindenhol megmaradnak, a feliratok viszont nélkülük
-       is zajosak lennének a szöveg fölött — és a halvány tinta kontrasztja
-       az axe-ot is elbuktatná. */
-    .page-elerhetoseg .c-m-grid .m-cell-label { display: none; }
-
-    /* A négy tartalmi sor: teljes szélesség, a cellák fölött (a vonalak a
-       cellákéi, alattuk maradnak). Abszolút gyerekeik miatt a sor magassága
-       pontosan a rácssor (--m-cell-h): a csúszás nem mozdítja a rácsot. */
+    /* A négy tartalmi sor: teljes szélesség. Abszolút gyerekeik miatt a sor
+       magassága pontosan a rácssor (--m-cell-h): a csúszás nem mozdítja a
+       rácsot. */
     .page-elerhetoseg .c-m-row {
         grid-column: 1 / -1;
         position: relative;

@@ -179,8 +179,10 @@
     </svg>
 
     <!-- ── Keskeny nézet (≤960px) ───────────────────────────────────────
-         4 oszlopos rács (5 sor, A1–D5), a 20 cella a vonalréteg. A tartalom
-         ugyanebben a rácsban, soronként:
+         4 oszlopos rács, NÉGY tartalmi sorral; a template-rács cellái
+         (a feliratos helyőrzők) nincsenek meg — a sorok saját maguk rajzolják
+         a vonalaikat (3 belső függőleges vonal a negyedeknél, alul záróvonal;
+         lásd .c-m-row::before / ::after a styles.css-ben). Soronként:
          1. sor: E-mail gomb (A1–B1) — a cím (A1–B1) már a kezdetektől ott
             áll alatta, a gomb letakarja; kattintásra a gomb jobbra, a
             C1–D1-re csúszik, és alóla fokozatosan előkerül a cím.
@@ -188,30 +190,9 @@
             a gomb balra, az A2–B2-re csúszik.
          3. sor: a tulipán a sor közepén (a B/C határon).
          4. sor: Instagram A4–B4-ben, Facebook C4–D4-ben, mindegyik a saját
-            2 cellás blokkjában középen, stáblappal.
-         5. sor: üres cellák. -->
+            2 cellás blokkjában középen, stáblappal. -->
     <div class="m-page">
         <div class="m-page-grid m-page-grid--head c-m-grid">
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">A1</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">B1</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">C1</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">D1</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">A2</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">B2</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">C2</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">D2</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">A3</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">B3</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">C3</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">D3</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">A4</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">B4</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">C4</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">D4</span></span>
-            <span class="m-cell m-last-row"><span class="m-cell-label" aria-hidden="true">A5</span></span>
-            <span class="m-cell m-last-row"><span class="m-cell-label" aria-hidden="true">B5</span></span>
-            <span class="m-cell m-last-row"><span class="m-cell-label" aria-hidden="true">C5</span></span>
-            <span class="m-cell m-last-row"><span class="m-cell-label" aria-hidden="true">D5</span></span>
 
             <!-- 1. sor: E-mail — a gomb A1–B1-ben, a cím alatta áll a
                  kezdetektől (a gomb letakarja); nyitva a gomb a C1–D1-re
