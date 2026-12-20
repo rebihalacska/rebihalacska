@@ -1309,7 +1309,8 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
    (.m-page). */
 .p-page { position: relative; z-index: 1; }
 .p-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
-.p-list { list-style: none; margin: 0; padding: 0; position: relative; }
+/* A fejléc után 1 üres sor a tartalom előtt (mint a Felvételek lapon). */
+.p-list { list-style: none; margin: var(--p-row-h, var(--header-h)) 0 0; padding: 0; position: relative; }
 
 /* A sáv rácssorai: --p-rows (main.js állítja, alapból 2), soronként a
    /felvetelek/ rácsának sormagasságával (--p-row-h, amit a main.js mér a
@@ -2527,7 +2528,7 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
         grid-template-rows: repeat(3, var(--r-row-h, var(--header-h)));
     }
     /* A tükrözött (alt) sáv a 4. sor üresen marad, 5–7. sor. */
-    .page-felvetelek .rec-item--alt { grid-row-start: 8; }
+    .page-felvetelek .rec-item--alt { grid-row-start: 10; }
     .page-felvetelek .rec-video {
         grid-column: 2 / 5;   /* B–D */
         grid-row: 1 / 4;      /* 1–3 */

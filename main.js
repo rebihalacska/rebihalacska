@@ -1574,11 +1574,12 @@
         wrap.className = (mobile ? "m-rec-item" : "rec-item") +
             (even ? "" : (mobile ? " m-rec-item--alt" : " rec-item--alt"));
         // Sávonként 3 (mobilon 2) sor + FÉL sor hézag: a .r-page / .m-page-grid
-        // sávjai fél sorosak, így a sáv 6 (mobilon 4) fél sor, a kezdete
-        // 7i+1 (5i+1) fél sor.
+        // sávjai fél sorosak, így a sáv 6 (mobilon 4) fél sor. Asztalon a
+        // fejléc után 1 üres sor (2 fél sor) jön a tartalom előtt: 7i+3.
+        // Mobilon nincs üres sor: 5i+1 fél sor.
         wrap.style.gridRow = mobile
             ? ((5 * index + 1) + " / span 4")
-            : ((7 * index + 1) + " / span 6");
+            : ((7 * index + 3) + " / span 6");
 
         var vid = document.createElement("div");
         vid.className = mobile ? "m-rec-video" : "rec-video";
