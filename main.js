@@ -110,6 +110,13 @@
             var stored = window.localStorage.getItem(STORAGE_KEY);
             if (stored === "hu" || stored === "en") return stored;
         } catch (err) { /* private mode */ }
+        // Nincs mentett választás és nincs ?lang=: a böngésző nyelve dönt.
+        // Az első nyelv számít: hu* → magyar, minden más (pl. en-US, de) → angol.
+        var pref = (navigator.languages && navigator.languages.length)
+            ? navigator.languages[0]
+            : (navigator.language || "");
+        pref = String(pref || "").toLowerCase();
+        if (pref) return pref.indexOf("hu") === 0 ? "hu" : "en";
         return "hu";
     }
 
@@ -161,6 +168,18 @@
             );
         });
 
+        // iframe-ök title attribútuma (felvételek videói): a látható címmel együtt
+        // vált. A data-en-title hiányában a HU marad.
+        document.querySelectorAll("[data-en-title]").forEach(function (el) {
+            if (el.dataset.huTitle === undefined) {
+                el.dataset.huTitle = el.getAttribute("title") || "";
+            }
+            el.setAttribute(
+                "title",
+                lang === "en" ? (el.dataset.enTitle || el.dataset.huTitle) : el.dataset.huTitle
+            );
+        });
+
         // Kevert nyelvű oldalnál a még le nem fordított magyar blokkokat
         // data-hu-only jelöléssel látjuk el; EN mellett lang="hu"-t kapnak,
         // hogy a képernyőolvasó és az elválasztás magyarul kezelje őket.
@@ -179,6 +198,9 @@
             else url.searchParams.delete("lang");
             window.history.replaceState({}, "", url.toString());
         }
+        try {
+            window.dispatchEvent(new CustomEvent("site:lang", { detail: { lang: lang } }));
+        } catch (err) { /* ignore */ }
     }
 
     function currentLang() {
@@ -919,7 +941,8 @@
             }
 
             var row = target.closest("a.m-row[href]");
-            if (row && menuOpen && !prefersReducedMotion()) {
+            var adminRow = row && row.getAttribute("data-nav") === "admin";
+            if (row && !adminRow && menuOpen && !prefersReducedMotion()) {
                 if (row.hasAttribute("aria-current")) {
                     // Az aktuális oldal újra kiválasztva: a stáblap újrafut,
                     // aztán a lap zárul (az URL nem változik).
@@ -952,7 +975,7 @@
                 // a panelt, és az iOS Safari ilyenkor nem feltétlenül
                 // futtatja a document click-kezelőjét → teljes lapújratöltés
                 // lett volna, záró animáció nélkül.
-                if (hit.classList.contains("m-home")) {
+                if (hit.classList.contains("m-home") && !document.querySelector("main.page-admin")) {
                     event.preventDefault();
                     event.stopPropagation();
                     var here = window.location.pathname;
@@ -1113,7 +1136,20 @@
         // sormagassága (= a fejléc mért offsetHeight-e, a .temp-grid is ebből
         // épül); a --p-row-h-t a .p-page kapja meg.
         var headEl = document.querySelector(".site-header");
+        // A fejléc magassága (--header-h) a 12vh miatt tört px lehet (pl.
+        // 1080px magasságnál 129,6px): a fejléc-box tört éle 1 px-es
+        // elcsúszást ad a sorrácshoz (a .temp-grid 130px-es soraihoz képest).
+        // Ezért a mérhető, egész px-es offsetHeight-ot írjuk vissza a
+        // változóba: a fejléc, a sor- és oszloprács, a .page min-height és a
+        // split-gomb geometriája ugyanabból az egész px-ből számol.
+        // Előbb töröljük az esetleges előző inline értéket, hogy a mérés a
+        // CSS-ből (12vh) induljon — különben átméretezésnél a régi px ragadna.
+        document.documentElement.style.removeProperty("--header-h");
         var pRowH = headEl ? headEl.offsetHeight : 0;
+        var narrowNow = !!(window.matchMedia && window.matchMedia("(max-width: 960px)").matches);
+        if (pRowH > 0 && !narrowNow) {
+            document.documentElement.style.setProperty("--header-h", pRowH + "px");
+        }
         if (pRowH > 0) {
             document.querySelectorAll(".p-page").forEach(function (pp) {
                 pp.style.setProperty("--p-row-h", pRowH + "px");
@@ -1223,13 +1259,47 @@
     // nem írja felül a fetchContent() által létrehozott cache-t.)
     var contentCache;
 
+    // Piszkozat-előnézet (/?draft=1): az admin a localStorage
+    // "rebi_admin_draft_v1" kulcsában tartja a szerkesztés alatt álló
+    // tartalmat ({v:1, content:{altalanos, projektek, elerhetoseg,
+    // koncertek, ...}}). Előnézetben a betöltött JSON fölé keverjük: ha a
+    // szekciónak van piszkozata, az nyer; ugyanaz a renderer fut.
+    var ADMIN_DRAFT_KEY = "rebi_admin_draft_v1";
+
+    function readAdminDraft() {
+        try {
+            if (new URLSearchParams(window.location.search).get("draft") !== "1") return null;
+            var raw = window.localStorage.getItem(ADMIN_DRAFT_KEY);
+            if (!raw) return null;
+            var parsed = JSON.parse(raw);
+            var content = parsed && parsed.content;
+            if (!content || typeof content !== "object") return null;
+            return content;
+        } catch (err) {
+            return null;
+        }
+    }
+
+    function draftSection(name) {
+        var draft = readAdminDraft();
+        if (!draft) return null;
+        var sec = draft[name];
+        return sec === undefined || sec === null ? null : sec;
+    }
+
     function fetchContent(name) {
         if (!contentCache) contentCache = {};
         if (contentCache[name]) return contentCache[name];
         var p = fetch("/content/" + name + ".json").then(function (res) {
             if (!res.ok) throw new Error("HTTP " + res.status);
             return res.json();
+        }).then(function (data) {
+            var draft = draftSection(name);
+            if (draft !== null) return draft;
+            return data;
         }).catch(function () {
+            var draft = draftSection(name);
+            if (draft !== null) return draft;
             delete contentCache[name];
             return null;
         });
@@ -1332,8 +1402,58 @@
         });
     }
 
+    // A projektek száma a tartaloméval egyezzen (piszkozat-előnézetben
+    // projekt törlése / hozzáadása / átrendezése is látszik): a listát a
+    // meglévő utolsó elem klónozásával bővítjük, a fölösleges végeket
+    // levágjuk, a mobil panelek id/aria-controls párját újraszámozzuk.
+    function syncProjectItems(list) {
+        var pList = document.querySelector(".p-list");
+        var mGrid = document.querySelector(".m-proj-grid");
+        if (pList) {
+            var dItems = pList.querySelectorAll(".p-item");
+            var dTpl = dItems.length ? dItems[dItems.length - 1] : null;
+            while (dItems.length > list.length) {
+                pList.removeChild(dItems[dItems.length - 1]);
+                dItems = pList.querySelectorAll(".p-item");
+                if (dItems.length) dTpl = dItems[dItems.length - 1];
+            }
+            while (dTpl && dItems.length < list.length) {
+                pList.appendChild(dTpl.cloneNode(true));
+                dItems = pList.querySelectorAll(".p-item");
+            }
+        }
+        if (mGrid) {
+            var mItems = mGrid.querySelectorAll(".m-proj-item");
+            var mTpl = mItems.length ? mItems[mItems.length - 1] : null;
+            while (mItems.length > list.length) {
+                mGrid.removeChild(mItems[mItems.length - 1]);
+                mItems = mGrid.querySelectorAll(".m-proj-item");
+                if (mItems.length) mTpl = mItems[mItems.length - 1];
+            }
+            while (mTpl && mItems.length < list.length) {
+                var clone = mTpl.cloneNode(true);
+                clone.classList.remove("is-open");
+                var cBtn = clone.querySelector(".m-proj-head");
+                var cPanel = clone.querySelector(".m-proj-panel");
+                if (cBtn) cBtn.setAttribute("aria-expanded", "false");
+                if (cPanel) { cPanel.setAttribute("inert", ""); cPanel.setAttribute("aria-hidden", "true"); }
+                mGrid.appendChild(clone);
+                mItems = mGrid.querySelectorAll(".m-proj-item");
+            }
+            for (var k = 0; k < mItems.length; k++) {
+                mItems[k].classList.toggle("m-proj-item--alt", k % 2 === 1);
+                var b = mItems[k].querySelector(".m-proj-head");
+                var pn = mItems[k].querySelector(".m-proj-panel");
+                var pid = "m-proj-" + (k + 1);
+                if (b) b.setAttribute("aria-controls", pid);
+                if (pn) pn.id = pid;
+            }
+        }
+    }
+
     function applyProjects(list) {
         if (!Array.isArray(list)) return;
+        syncProjectItems(list);
         var deskItems = document.querySelectorAll(".p-list .p-item");
         var mobItems = document.querySelectorAll(".m-proj-grid .m-proj-item");
         for (var i = 0; i < list.length; i++) {
@@ -1427,6 +1547,87 @@
         }
     }
 
+    // ── /felvetelek/: videó-lista a content/felvetelek.json-ből ───────────
+    // A statikus HTML két demó felvétele a no-JS / fetch-hiba esés. Ha a JSON
+    // megjön, a .r-page (asztali) és a .m-page-grid (keskeny) tartalmát a
+    // felvetelek.items tömbből ÉPÍTJÜK ÚJRA — ugyanaz a renderer mindkettőre.
+    // Üres tömb → üres .r-page / üres mobil rács (a main min-height kitölti).
+    var YT_ID_RE = /^[A-Za-z0-9_-]{11}$/;
+    var YT_ALLOW = "accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+
+    function felvetelTitleOf(item) {
+        var t = item && item.title && typeof item.title === "object" ? item.title : {};
+        return {
+            hu: typeof t.hu === "string" ? t.hu : "",
+            en: typeof t.en === "string" ? t.en : ""
+        };
+    }
+
+    function buildFelvetel(item, index, mobile) {
+        var lang = contentLang();
+        var title = felvetelTitleOf(item);
+        var enOk = title.en.trim() !== "";
+        var shown = lang === "en" && enOk ? title.en : title.hu;
+        var even = index % 2 === 0;
+
+        var wrap = document.createElement("article");
+        wrap.className = (mobile ? "m-rec-item" : "rec-item") +
+            (even ? "" : (mobile ? " m-rec-item--alt" : " rec-item--alt"));
+        // Sávonként 3 (mobilon 2) sor + FÉL sor hézag: a .r-page / .m-page-grid
+        // sávjai fél sorosak, így a sáv 6 (mobilon 4) fél sor, a kezdete
+        // 7i+1 (5i+1) fél sor.
+        wrap.style.gridRow = mobile
+            ? ((5 * index + 1) + " / span 4")
+            : ((7 * index + 1) + " / span 6");
+
+        var vid = document.createElement("div");
+        vid.className = mobile ? "m-rec-video" : "rec-video";
+        var frame = document.createElement("iframe");
+        frame.setAttribute("src", "https://www.youtube-nocookie.com/embed/" + item.video);
+        frame.setAttribute("title", shown);
+        frame.setAttribute("loading", "lazy");
+        frame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+        frame.setAttribute("allow", YT_ALLOW);
+        frame.setAttribute("allowfullscreen", "");
+        frame.dataset.huTitle = title.hu;
+        frame.dataset.enTitle = enOk ? title.en : title.hu;
+        vid.appendChild(frame);
+
+        var h = document.createElement("h2");
+        h.className = mobile ? "m-rec-title" : "rec-title";
+        h.dataset.hu = title.hu;
+        // EN hiányában a data-en a HU-t ismétli: az oldal magyarul marad és
+        // a nyelvváltás-morph sem indít (a szöveg nem változik).
+        h.dataset.en = enOk ? title.en : title.hu;
+        h.textContent = shown;
+
+        wrap.appendChild(vid);
+        wrap.appendChild(h);
+        return wrap;
+    }
+
+    function applyFelvetelek(data) {
+        if (!data || !Array.isArray(data.items)) return;
+        var page = document.querySelector("main.page-felvetelek");
+        if (!page) return;
+        var items = data.items.filter(function (it) {
+            return it && typeof it === "object" &&
+                typeof it.video === "string" && YT_ID_RE.test(it.video);
+        });
+        var rPage = page.querySelector(".r-page");
+        if (rPage) {
+            var frag = document.createDocumentFragment();
+            items.forEach(function (it, i) { frag.appendChild(buildFelvetel(it, i, false)); });
+            rPage.replaceChildren(frag);
+        }
+        var mGrid = page.querySelector(".m-page .m-page-grid");
+        if (mGrid) {
+            var mfrag = document.createDocumentFragment();
+            items.forEach(function (it, i) { mfrag.appendChild(buildFelvetel(it, i, true)); });
+            mGrid.replaceChildren(mfrag);
+        }
+    }
+
     function hydrateContent() {
         var main = document.querySelector("main.page");
         if (!main) return;
@@ -1439,6 +1640,9 @@
         if (main.classList.contains("page-elerhetoseg")) {
             fetchContent("elerhetoseg").then(applyContact);
         }
+        if (main.classList.contains("page-felvetelek")) {
+            fetchContent("felvetelek").then(applyFelvetelek);
+        }
     }
 
     // ── /koncertek/: félmagas naptár ────────────────────────────────────
@@ -1449,7 +1653,7 @@
     // minden nézethez újraszámolódnak.
     var I18N = {
         hu: {
-            wdShort: ["HÉ", "KE", "SZE", "CSÜ", "PÉ", "SZO", "VA"],
+            wdShort: ["H", "K", "SZE", "CSÜ", "P", "SZO", "V"],
             wdLong: ["hétfő", "kedd", "szerda", "csütörtök", "péntek", "szombat", "vasárnap"],
             months: ["január", "február", "március", "április", "május", "június",
                      "július", "augusztus", "szeptember", "október", "november", "december"],
@@ -1619,7 +1823,10 @@
                 if (!res.ok) throw new Error("HTTP " + res.status);
                 return res.json();
             })
+            .catch(function () { return null; })
             .then(function (data) {
+                var draft = draftSection("koncertek");
+                if (draft && Array.isArray(draft.concerts)) data = draft;
                 var list = data && Array.isArray(data.concerts) ? data.concerts : [];
                 var keys = {};
                 var arr = [];
@@ -2745,8 +2952,21 @@
 
     function rebuildCal() {
         if (!cal.main || !cal.main.isConnected) return;
-        // Átméretezéskor / újraépítéskor a nyitott panel bezárul (a geometria
-        // és a rács is változik) — azonnal, animáció nélkül.
+        // Átméretezéskor az esetleg NYITOTT koncert-panel nem zárul be és nem
+        // is nyílik újra animációval: a meglévő panel a rács új geometriájához
+        // igazodik (áthelyezés + újrarenderelés, nyitva marad), a fókuszt és a
+        // belső görgetést is megtartva. A destroyCalPanel a régi elemet szedi le.
+        var keep = null;
+        if (cal.panelOpen && cal.panelDate && cal.panelItem && cal.panelEl) {
+            var keepScrollEl = cal.panelEl.querySelector(".cal-panel-scroll");
+            keep = {
+                date: cal.panelDate,
+                item: cal.panelItem,
+                button: cal.panelButton || null,
+                scroll: keepScrollEl ? keepScrollEl.scrollTop : 0,
+                focus: cal.panelEl.contains(document.activeElement)
+            };
+        }
         destroyCalPanel();
         var main = cal.main;
         if (isNarrow()) {
@@ -2806,8 +3026,12 @@
 
         // Deep link: ?concert=YYYY-MM-DD → a panel kinyílik (újratöltés,
         // megosztott link). Mobilon a lista-sor nyílik (buildUpcomingList).
+        // Ha átméretezéskor már volt nyitott panel, azt állítjuk vissza
+        // animáció nélkül (a deep-link útvonal nem nyit újra).
         var dl = concertParamIso();
-        if (dl && cal.loaded) {
+        if (keep) {
+            restoreCalPanel(keep);
+        } else if (dl && cal.loaded && !cal.panelOpen) {
             var dd = parseISO(dl);
             if (dd && cal.concertKeys && hasConcert(cal.concertKeys, dd)) {
                 openCalPanel(dd, cal.concertKeys[dkey(dd)], null);
@@ -3033,7 +3257,15 @@
         if (!(colW > 0)) return null;
         var maxH = Math.min(5 * m.rowH + 1, cal.main.clientHeight - m.rowH);
         if (!(maxH > 0)) maxH = 5 * m.rowH + 1;
-        return { left: 2 * colW, top: m.rowH, width: 3 * colW + 1, colW: colW, maxH: maxH };
+        // A panel bal/jobb éle a C, illetve E oszlop vonalára ül; a naptár
+        // vonalai a round(k·colW) egész CSS px-en állnak (a fejléc
+        // border-left-jeivel együtt), ezért a panelt is ezekre az egész
+        // px-ekre tesszük (a +1 px a jobb oldali 1px keret a vonal pixelére
+        // esik). Tört left/width mellett a panel kerete félig átlátszó
+        // (antialiasing) 1 px-es vonalat rajzolna a rács vonala mellé.
+        var leftPx = Math.round(2 * colW);
+        var rightPx = Math.round(5 * colW) + 1;
+        return { left: leftPx, top: m.rowH, width: rightPx - leftPx, colW: colW, maxH: maxH };
     }
 
     function calPanelCloseIcon() {
@@ -3321,6 +3553,32 @@
         }
         if (scrollEl) scrollEl.scrollTop = 0;
         try { panel.focus({ preventScroll: true }); } catch (err) { panel.focus(); }
+    }
+
+    // Átméretezés utáni panel-visszaállítás (rebuildCal → keep): ugyanaz a
+    // koncert az új geometrián, NYITVA, az is-open osztály a beszúrás előtt
+    // kerül fel — így az elem első festett állapota máris nyitott, a
+    // clip-path reveal animáció nem indul el újra (nem „nyílik újra").
+    function restoreCalPanel(keep) {
+        if (!cal.main || !cal.main.isConnected || isNarrow() || !keep || !keep.date || !keep.item) return;
+        var panel = buildCalPanelEl();
+        cal.panelEl = panel;
+        cal.panelItem = keep.item;
+        cal.panelDate = keep.date;
+        cal.panelButton = keep.button || null;
+        cal.panelOpen = true;
+        cal.panelPendingOpen = null;
+        if (!placeCalPanel(panel)) { destroyCalPanel(); return; }
+        setConcertParam(isoDate(keep.date));
+        panel.classList.add("is-open");
+        cal.main.appendChild(panel);
+        renderCalPanel(panel, keep.date, keep.item, calLang());
+        layoutCalPanel(panel);
+        var scEl = panel.querySelector(".cal-panel-scroll");
+        if (scEl && keep.scroll) scEl.scrollTop = keep.scroll;
+        if (keep.focus) {
+            try { panel.focus({ preventScroll: true }); } catch (err) { panel.focus(); }
+        }
     }
 
     // A nyitott panel tartalmának nyelvváltása ugyanazzal a morph-hullámmal:
@@ -3843,6 +4101,7 @@
     // A menü kinyitásakor minden menüpont előtöltése; egy-egy link felé
     // (pointerdown / touchstart / focus) csak az adott célponté.
     function prefetchOtherPages() {
+        if (document.querySelector("main.page-admin")) return;
         var list = ["/"].concat(SLUGS.map(function (s) { return "/" + s + "/"; }));
         list.forEach(function (u) {
             if (u === currentPath) return;
@@ -3857,6 +4116,8 @@
                     ? event.target.closest(".site-header a.home-btn, .site-header a.nav-cell")
                     : null;
                 if (!link) return;
+                if (link.getAttribute("data-nav") === "admin") return;
+                if (document.querySelector("main.page-admin")) return;
                 var href = link.getAttribute("href");
                 if (!href || href.charAt(0) !== "/") return;
                 var target = new URL(href, window.location.href);
@@ -3907,6 +4168,123 @@
             root.classList.remove("no-stave-anim");
         }
     }
+
+    // ── Bejelentkezett Admin menüpont (minden lapon) ─────────────────────
+    // GET /api/admin/session → {ok:true} esetén felépítjük: asztali vörös
+    // sáv a .lang oszlop felső harmadában + 6. sor a mobil menüben.
+    // Kijelentkezve semmi nem épül (a publikus lapok pixel-azonosak).
+    // Az /admin/ lap a saját belépése után "admin:session" eseménnyel szól,
+    // hogy a fejléc újratöltés nélkül is megkapja a sávot és a sort.
+    var adminNavBusy = false;
+
+    // Kijelentkezés a fejléc Admin gombjának helyén (csak az /admin/ lapon,
+    // bejelentkezve): POST /api/admin/logout → reload a login nézetre.
+    function doAdminSignOut() {
+        fetch("/api/admin/logout", { method: "POST", credentials: "same-origin", cache: "no-store" })
+            .catch(function () { /* a reload a lényeg */ })
+            .then(function () {
+                window.dispatchEvent(new CustomEvent("admin:session", { detail: { ok: false } }));
+                window.location.reload();
+            });
+    }
+
+    function buildAdminNav(root) {
+        if (!root) return false;
+        var added = false;
+        // Az /admin/ lapon bejelentkezve az Admin menüpont HELYÉN
+        // Kijelentkezés gomb áll (a többi lapon marad az Admin link).
+        var onAdmin = slugFromPath(window.location.pathname) === "admin";
+
+        var langBox = root.querySelector(".lang");
+        if (langBox && !langBox.querySelector(".admin-strip")) {
+            var strip;
+            if (onAdmin) {
+                strip = document.createElement("button");
+                strip.type = "button";
+                strip.className = "admin-strip admin-strip--out";
+                strip.setAttribute("aria-label", "Kijelentkezés");
+                strip.textContent = "Kijelentkezés";
+                strip.addEventListener("click", doAdminSignOut);
+            } else {
+                strip = document.createElement("a");
+                strip.className = "admin-strip";
+                strip.href = "/admin/";
+                strip.setAttribute("aria-label", "Admin");
+                strip.textContent = "Admin";
+            }
+            langBox.insertBefore(strip, langBox.firstChild);
+            added = true;
+        }
+
+        var menu = root.querySelector(".m-menu");
+        if (menu && !menu.querySelector(".m-row-admin")) {
+            var move = document.createElement("div");
+            move.className = "m-move m-move-admin";
+            move.style.setProperty("--i", "6");
+            var row;
+            if (onAdmin) {
+                row = document.createElement("button");
+                row.type = "button";
+                row.className = "nav-cell m-row m-row-admin m-row-admin--out";
+                row.addEventListener("click", doAdminSignOut);
+            } else {
+                row = document.createElement("a");
+                row.className = "nav-cell m-row m-row-admin";
+                row.href = "/admin/";
+                row.setAttribute("data-nav", "admin");
+            }
+            var rowIn = document.createElement("span");
+            rowIn.className = "m-row-in";
+            var word = document.createElement("span");
+            word.className = "m-word";
+            var label = document.createElement("span");
+            label.className = "nav-label";
+            label.textContent = onAdmin ? "Kijelentkezés" : "Admin";
+            var staff = document.createElement("span");
+            staff.className = "nav-staff";
+            staff.setAttribute("aria-hidden", "true");
+            for (var i = 0; i < 5; i++) staff.appendChild(document.createElement("i"));
+            word.appendChild(label);
+            word.appendChild(staff);
+            rowIn.appendChild(word);
+            row.appendChild(rowIn);
+            move.appendChild(row);
+            menu.appendChild(move);
+            added = true;
+        }
+        if (added) setActive(window.location.pathname, true);
+        return added;
+    }
+
+    function ensureAdminNav() {
+        if (adminNavBusy || !header) return;
+        if (header.querySelector(".admin-strip") || header.querySelector(".m-row-admin")) return;
+        adminNavBusy = true;
+        fetch("/api/admin/session", { cache: "no-store", credentials: "same-origin" })
+            .then(function (res) {
+                if (!res.ok) throw new Error("HTTP " + res.status);
+                return res.json();
+            })
+            .then(function (data) {
+                if (data && data.ok === true) buildAdminNav(header);
+            })
+            .catch(function () { /* nincs API (serve.py) → csendben semmi */ })
+            .then(function () { adminNavBusy = false; });
+    }
+
+    window.addEventListener("admin:session", function (event) {
+        var detail = event && event.detail;
+        if (!detail || !header) return;
+        if (detail.ok) {
+            buildAdminNav(header);
+        } else if (detail.ok === false) {
+            var strip = header.querySelector(".admin-strip");
+            if (strip && strip.parentNode) strip.parentNode.removeChild(strip);
+            var move = header.querySelector(".m-move-admin");
+            if (move && move.parentNode) move.parentNode.removeChild(move);
+            setActive(window.location.pathname, true);
+        }
+    });
 
     // ── Fejléc stáblap oldalváltáskor: ki (jobb horgony, fentről lefelé
     //    vízesésben), majd be (bal horgony, ugyanaz a lépés) ───────────────
@@ -4163,6 +4541,8 @@
             ? event.target.closest(".site-header a.home-btn, .site-header a.nav-cell")
             : null;
         if (!link || (link.target && link.target !== "_self")) return;
+        if (link.getAttribute("data-nav") === "admin") return;
+        if (document.querySelector("main.page-admin")) return;
         var href = link.getAttribute("href");
         if (!href || href.charAt(0) !== "/") return;
         var target = new URL(href, window.location.href);
@@ -4177,6 +4557,7 @@
     });
 
     setActive(window.location.pathname, true);
+    ensureAdminNav();
     prefetchOnIntent();
     // Keskeny nézet: a menü gombja / a menü nyitása előtt a linkekre mutatás
     // (pointerdown / touchstart / focus) előtölti a céloldalt — azonnali

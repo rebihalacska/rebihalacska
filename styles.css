@@ -378,17 +378,33 @@ html.is-loading main.page { opacity: 0; transform: translateY(14px); }
     align-items: center;
     justify-content: center;
     border-left: 1px solid var(--grid-line);
-    border-bottom: 1px solid var(--grid-line);
     color: rgba(34, 29, 21, 0.08);
     text-align: center;
     line-height: 1;
     pointer-events: auto;
 }
 
+/* A vízszintes sorvonal a sor ELSŐ pixelére esik (top: 0, a cella saját
+   felső éle), nem az előző cella alsó belsejébe: így a sorhatár a
+   round(108 + k·sorH) pixelre kerül — ugyanoda, mint a naptár celláinak
+   ::before vonala (216, 324, …), nem 1 px-cel feljebb (215, 323, …).
+   Az első sor (1–7. cella) felső vonalát nem rajzoljuk (ott a fejléc alsó
+   éle van); a legutolsó sor aljára továbbra sem kerül vonal. */
+.tg-cell::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 1px;
+    background: var(--grid-line);
+    pointer-events: none;
+}
+.tg-cell:nth-child(-n+7)::before { display: none; }
+
 /* A függőleges vonalak a bal oldali cellahatárra kerülnek (mint a
    fejlécben a border-left), így pontosan egybeesnek a fejléc választóival. */
 .tg-cell:nth-child(7n+1) { border-left: 0; }
-.tg-cell.tg-last-row { border-bottom: 0; }
 
 /* Az alsó sor függőleges vonalai felülről lefelé 100% → 0% halványulnak,
    és a lap aljáig (a site aljáig) futnak — az utolsó sornak nincs alsó
@@ -651,18 +667,11 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 .cal-cell:hover .cal-wd,
 .cal-cell:focus-within .cal-wd { opacity: 0.55; transition: opacity 140ms ease 0ms, text-shadow 200ms ease 0ms; }
 
-/* Hosszú hónapnév mellett a naprövidítés a jobb szélre, a tulipán vonalára
-   kerül (a JS a scrollWidth > clientWidth cellákra teszi a cal-wd--low-t):
-   a tulipán függőleges közepe top: 0.43·row-h + 0.25·row-h = 0.68·row-h. */
+/* Zsúfolt cella (a rövid napnév nem fér ki a sorban, pl. a mai cella):
+   a naprövidítés NEM kerül a tulipán alá — inkább ott sem jelenik meg
+   (hoverre sem). András: „we dont need day name abbrev in these edge cases". */
 .cal-cell.cal-wd--low .cal-wd {
-    position: absolute;
-    right: var(--cell-x);
-    left: auto;
-    top: calc(var(--row-h) * 0.68);
-    transform: translateY(-50%);
-    align-self: auto;
-    margin: 0;
-    padding-right: 0;
+    display: none;
 }
 
 /* Múlt: a cella a fejléc krémjére vált (a gombok alapszíne), a tinta közel
@@ -2495,23 +2504,30 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 .page-felvetelek .r-page { display: none; }
 
 @media (min-width: 961px) {
+    /* Sávonként 3 sor, a sávok közt 1 üres sor: az elemek a saját sávkezdő
+       sorukat inline grid-row-ként kapják (4i+1 / span 3), a statikus két
+       demó elemnél a .rec-item--alt grid-row-startja adja. row-gap NINCS:
+       a 3 sort átfogó elem magassága pont 3 sor kell legyen (a .temp-grid
+       108px-es soraival egyezzen), a row-gap a spanned trackek KÖZÉ is
+       beszúrna. n elem → 4n−1 sor; 0 elem → 0 magas .r-page. */
     .page-felvetelek .r-page {
         position: relative;
         z-index: 1;
         display: grid;
         grid-template-columns: repeat(7, minmax(0, 1fr));
-        grid-template-rows: repeat(7, var(--r-row-h, var(--header-h)));
+        /* Fél soros sávok: a felvételek közti hézag fél sor (nem 1 sor). */
+        grid-auto-rows: calc(var(--r-row-h, var(--header-h)) / 2);
     }
     .page-felvetelek .rec-item {
         grid-column: 1 / -1;
+        grid-row: span 6;   /* 3 sor = 6 fél sor */
         position: relative;
         display: grid;
         grid-template-columns: repeat(7, minmax(0, 1fr));
         grid-template-rows: repeat(3, var(--r-row-h, var(--header-h)));
     }
-    .page-felvetelek .rec-item:first-child { grid-row: 1 / 4; }
     /* A tükrözött (alt) sáv a 4. sor üresen marad, 5–7. sor. */
-    .page-felvetelek .rec-item--alt { grid-row: 5 / 8; }
+    .page-felvetelek .rec-item--alt { grid-row-start: 8; }
     .page-felvetelek .rec-video {
         grid-column: 2 / 5;   /* B–D */
         grid-row: 1 / 4;      /* 1–3 */
@@ -2552,14 +2568,851 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
        igazítva (vertical-rl: az első sor a jobb szélen, a videó mellett áll),
        hoverre jobbra — a bal oldalról — a videó alá csúszik. */
     .page-felvetelek .rec-item--alt .rec-video { grid-column: 3 / 6; }
+    /* A tükrözött (alt) cím: a betűk FENÉKE (baseline) a videó felé néz —
+       a szöveg 180°-kal elforgatva (CCW állás: a szó alja jobbra, a videó
+       felé), így lentről felfelé olvasva; a vertical-lr + 180° a videó
+       mellé (a B oszlop jobb szélére) teszi, mint az elsőnél. */
     .page-felvetelek .rec-item--alt .rec-title {
         grid-column: 2;       /* B */
-        padding: var(--cell-x) var(--cell-x) 0 0;
-        writing-mode: vertical-rl;
+        padding: var(--cell-x) 0 0 var(--cell-x);
+        writing-mode: vertical-lr;
+        transform: rotate(180deg);
     }
-    .page-felvetelek .rec-item--alt:hover .rec-title { transform: translateX(100%); }
+    .page-felvetelek .rec-item--alt:hover .rec-title { transform: translateX(100%) rotate(180deg); }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .page-felvetelek .rec-title { transition: none; }
+}
+
+/* ── Felvételek (keskeny nézet, ≤960px): ugyanaz a minta a 4 oszlopos
+   .m-page-grid-en. A template-cellák (A1–D5) helyén a felvétel-elemek
+   állnak: sávonként 2 sor, a sávok közt 1 üres sor (az elem sávkezdete
+   3i+1 / span 2, inline grid-row). i páros: videó A–C (1/4), cím a D
+   oszlopban (vertical-lr); i páratlan: videó B–D (2/5), cím az A oszlopban
+   (vertical-rl). NINCS animáció: a cím nem csúszik, mindig ott áll. A rács
+   a lap saját osztálya alá scoped — más lap mobilja érintetlen. ───────── */
+@media (max-width: 960px) {
+    .page-felvetelek .m-page-grid {
+        border-top: 0;
+        /* Fél cellás sávok: a felvételek közti hézag fél cella. */
+        grid-auto-rows: calc(var(--m-cell-h, calc((100vw / 4) * 1.25)) / 2);
+    }
+    .page-felvetelek .m-rec-item {
+        grid-column: 1 / -1;
+        grid-row: span 4;   /* 2 sor = 4 fél sor */
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-rows: repeat(2, var(--m-cell-h, calc((100vw / 4) * 1.25)));
+        min-width: 0;
+    }
+    .page-felvetelek .m-rec-item--alt { grid-row-start: 6; }
+    .page-felvetelek .m-rec-video {
+        grid-column: 1 / 4;   /* A–C */
+        grid-row: 1 / 3;
+        position: relative;
+        overflow: hidden;
+        background: var(--ink);
+        min-width: 0;
+        min-height: 0;
+    }
+    .page-felvetelek .m-rec-item--alt .m-rec-video { grid-column: 2 / 5; }   /* B–D */
+    .page-felvetelek .m-rec-video iframe {
+        display: block;
+        width: 100%;
+        height: 100%;
+        border: 0;
+    }
+    .page-felvetelek .m-rec-title {
+        grid-column: 4;   /* D */
+        grid-row: 1 / 3;
+        position: relative;
+        margin: 0;
+        padding: var(--cell-x) 0 0 var(--cell-x);
+        writing-mode: vertical-lr;
+        text-orientation: mixed;
+        overflow-wrap: anywhere;
+        font-family: var(--font-text);
+        font-weight: 400;
+        font-size: clamp(0.95rem, 4.2vw, 1.3rem);
+        line-height: 1.25;
+        letter-spacing: 0.01em;
+        color: var(--ink);
+        min-width: 0;
+        min-height: 0;
+        /* Keskeny nézeten nincs mozgás: a cím nem csúszik, nem tűnik el. */
+        transition: none;
+    }
+    /* Mobilon is: a tükrözött cím betűinek fenéke a videó felé néz
+       (180°-kal forgatva, lentről felfelé olvasva). */
+    .page-felvetelek .m-rec-item--alt .m-rec-title {
+        grid-column: 1;   /* A */
+        padding: var(--cell-x) 0 0 var(--cell-x);
+        writing-mode: vertical-lr;
+        transform: rotate(180deg);
+    }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   ADMIN MENÜPONT (bejelentkezve) — asztali vörös sáv + mobil 6. sor
+   A DOM-ot a main.js injektálja (GET /api/admin/session → ok:true), így
+   kijelentkezve semmi nem jelenik meg: a publikus lapok változatlanok.
+   Asztali fejléc: továbbra is 7 oszlop; a .lang oszlop vertikálisan osztva
+   (felül 1/3 vörös Admin sáv, alatta a 2/3-os HU/EN nyelvváltó).
+   ═══════════════════════════════════════════════════════════════════════ */
+.admin-strip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 0;
+    padding: 0 4px;
+    background: var(--accent);
+    color: var(--bg);
+    font-family: var(--font-text);
+    font-weight: 700;
+    font-size: 12px;
+    line-height: 1;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    text-decoration: none;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+}
+.admin-strip:hover { background: #980b11; }
+.admin-strip:focus-visible { outline: 2px solid var(--bg); outline-offset: -3px; }
+.admin-strip[aria-current="page"] {
+    text-decoration: none;
+}
+@media (min-width: 961px) {
+    .site-header .lang:has(.admin-strip) {
+        display: grid;
+        grid-template-rows: minmax(0, 1fr) minmax(0, 2fr);
+    }
+    .site-header .lang:has(.admin-strip) .lang-toggle {
+        position: relative;
+        inset: auto;
+        grid-row: 2;
+        min-height: 0;
+    }
+}
+/* Mobil menü: a 6. sor (Admin) a meglévő sor-anatómiával, accent címmel. */
+.site-header .m-menu:has(.m-move-admin) { grid-template-rows: auto repeat(6, minmax(64px, 1fr)); }
+.site-header .m-menu .m-row-admin .nav-label { color: var(--accent); }
+.site-header .m-menu .m-row-admin[aria-current="page"] .nav-staff i { background: var(--accent); }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   ADMIN LAP (/admin/) — „a munkaszoba"
+   Ugyanaz a fejléc és mobil menü, mint a site-on; alatta munkasáv,
+   szekciófülek, szerkesztő. Krém + tinta, hajszálvonalak (--grid-line),
+   Libre Baskerville; nincs kártya, árnyék, lekerekítés, ikon-készlet.
+   Accent vörös = Admin sáv (fent) + Közzététel / Belépés + hiba / piszkos.
+   Minden szabály a .page-admin alatt: a site más lapjait nem érinti.
+   ═══════════════════════════════════════════════════════════════════════ */
+.page-admin {
+    --ad-gap: clamp(12px, 1.5vw, 22px);
+    --ad-bar-pad: clamp(16px, 2.2vh, 26px);
+    background: var(--bg);
+    color: var(--ink);
+}
+.page-admin .ad-label,
+.page-admin .ad-tag,
+.page-admin .ad-status,
+.page-admin .ad-sub,
+.page-admin .ad-tab-title,
+.page-admin .ad-tab-num,
+.page-admin .ad-tab-state,
+.page-admin .ad-year,
+.page-admin .ad-year-count,
+.page-admin .ad-chip,
+.page-admin .ad-missing,
+.page-admin .ad-item-meta,
+.page-admin .ad-item-title,
+.page-admin .ad-item-sub,
+.page-admin .ad-confirm-text,
+.page-admin .ad-linkbtn,
+.page-admin .ad-btn,
+.page-admin .ad-add,
+.page-admin .ad-tool,
+.page-admin .ad-title,
+.page-admin .ad-login-title,
+.page-admin .ad-login-sub,
+.page-admin .ad-login-msg,
+.page-admin .ad-login-note,
+.page-admin .ad-loading,
+.page-admin .ad-empty p,
+.page-admin .ad-help {
+    font-family: var(--font-text);
+}
+
+/* ── Munkasáv (7 oszlopos rácson: cím balra, állapot + gombok jobbra) ──── */
+.page-admin .ad-bar {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    align-items: end;
+    padding: var(--ad-bar-pad) 0;
+}
+.page-admin .ad-bar-left { grid-column: 1 / 4; padding-left: var(--cell-x); min-width: 0; }
+.page-admin .ad-bar-right {
+    grid-column: 4 / 8;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 6px var(--ad-gap);
+    padding-right: var(--cell-x);
+    min-width: 0;
+}
+.page-admin .ad-title {
+    margin: 0;
+    font-weight: 400;
+    font-size: clamp(1.6rem, 2.4vw, 2.2rem);
+    line-height: 1.08;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+}
+.page-admin .ad-sub {
+    margin: 6px 0 0;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+}
+.page-admin .ad-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    line-height: 1.3;
+    color: var(--ink-2);
+    white-space: nowrap;
+}
+.page-admin .ad-status.is-dirty,
+.page-admin .ad-status.is-published { color: var(--ink); }
+.page-admin .ad-dot {
+    display: inline-block;
+    flex: 0 0 auto;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+}
+.page-admin .ad-dot[hidden] { display: none; }
+
+/* Gombok: szögletes, tipográfiai. Az elsődleges (Belépés / Közzététel)
+   tömör accent; letiltva üres, vonalas, kattinthatatlan. */
+.page-admin .ad-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    margin: 0;
+    padding: 0 20px;
+    border: 1px solid var(--accent);
+    border-radius: 0;
+    background: var(--accent);
+    color: var(--bg);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+.page-admin .ad-btn:hover { background: #980b11; border-color: #980b11; }
+.page-admin .ad-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.page-admin .ad-btn[disabled] {
+    background: transparent;
+    border-color: var(--rule);
+    color: var(--ink-2);
+    cursor: default;
+}
+.page-admin .ad-btn[disabled]:hover { background: transparent; border-color: var(--rule); }
+.page-admin .ad-linkbtn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    margin: 0;
+    padding: 0 2px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    line-height: 1.2;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+    white-space: nowrap;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+.page-admin a.ad-linkbtn { text-decoration-thickness: 1px; }
+.page-admin .ad-linkbtn:hover { color: var(--accent); }
+.page-admin .ad-linkbtn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.page-admin .ad-linkbtn.ad-danger { color: var(--accent); }
+.page-admin .ad-linkbtn.ad-danger:hover { color: var(--ink); }
+.page-admin .ad-linkbtn[disabled] { color: var(--rule); text-decoration: none; cursor: default; }
+.page-admin .ad-linkbtn[disabled]:hover { color: var(--rule); }
+.page-admin .ad-linkbtn[hidden] { display: none; }
+
+/* ── Értesítés-sáv a munkasáv alatt (hiba = piros, live:false = ink-2) ─── */
+.page-admin .ad-notice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    padding: 12px var(--cell-x);
+    border-top: 1px solid var(--grid-line);
+    border-bottom: 1px solid var(--grid-line);
+    font-family: var(--font-text);
+    font-size: 0.92rem;
+    line-height: 1.45;
+}
+.page-admin .ad-notice[hidden] { display: none; }
+.page-admin .ad-notice.is-error { color: var(--accent); }
+.page-admin .ad-notice.is-info { color: var(--ink-2); }
+.page-admin .ad-notice p { margin: 0; min-width: 0; max-width: 88ch; }
+
+/* ── Szekciófülek: 6 cella, aktív = tinta lap krémszöveggel ───────────── */
+.page-admin .ad-tabs {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    border-top: 1px solid var(--grid-line);
+    border-bottom: 1px solid var(--grid-line);
+}
+.page-admin .ad-tab {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+    min-height: 96px;
+    margin: 0;
+    padding: 14px var(--cell-x) 12px;
+    border: 0;
+    border-left: 1px solid var(--grid-line);
+    border-radius: 0;
+    background: transparent;
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 200ms ease, color 200ms ease;
+}
+.page-admin .ad-tab:first-child { border-left: 0; }
+.page-admin .ad-tab:hover:not([aria-current="page"]) { background: var(--cream); }
+.page-admin .ad-tab:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.page-admin .ad-tab[aria-current="page"] { background: var(--ink); color: var(--bg); }
+.page-admin .ad-tab-num {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    line-height: 1;
+    color: var(--ink-2);
+}
+.page-admin .ad-tab-title {
+    margin-top: 8px;
+    font-weight: 700;
+    font-size: 1.05rem;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+}
+.page-admin .ad-tab-state {
+    margin-top: auto;
+    padding-top: 10px;
+    font-size: 11px;
+    line-height: 1.3;
+    letter-spacing: 0.06em;
+    color: var(--ink-2);
+    overflow-wrap: anywhere;
+}
+.page-admin .ad-tab-state.is-warn { color: var(--accent); }
+.page-admin .ad-tab[aria-current="page"] .ad-tab-num,
+.page-admin .ad-tab[aria-current="page"] .ad-tab-state { color: var(--bg); opacity: 0.82; }
+.page-admin .ad-tab[aria-current="page"] .ad-tab-state.is-warn { color: var(--bg); opacity: 1; }
+
+/* ── Szerkesztő: sorok a 7 oszlopos rácson (címke 1–2, mező 3–6) ─────── */
+.page-admin .ad-editor { padding-bottom: 36px; }
+.page-admin .ad-editor:focus { outline: none; }
+.page-admin .ad-row {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    align-items: start;
+    padding: 18px 0;
+    border-bottom: 1px solid var(--grid-line);
+}
+.page-admin .ad-row-label {
+    grid-column: 1 / 3;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    padding-left: var(--cell-x);
+    padding-right: var(--ad-gap);
+    min-width: 0;
+}
+.page-admin .ad-row-control { grid-column: 3 / 7; min-width: 0; padding-right: var(--cell-x); }
+.page-admin .ad-label {
+    display: block;
+    margin: 0;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    line-height: 1.35;
+    text-transform: uppercase;
+    color: var(--ink-2);
+}
+.page-admin .ad-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 var(--ad-gap);
+    align-items: start;
+}
+.page-admin .ad-field { display: flex; flex-direction: column; min-width: 0; }
+.page-admin .ad-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    line-height: 1.3;
+    text-transform: uppercase;
+    color: var(--ink-2);
+}
+.page-admin .ad-input,
+.page-admin .ad-area {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 9px 2px;
+    border: 0;
+    border-bottom: 1px solid var(--grid-line);
+    border-radius: 0;
+    background: transparent;
+    color: var(--ink);
+    font-family: var(--font-text);
+    font-weight: 400;
+    font-size: 1.05rem;
+    line-height: 1.45;
+    -webkit-appearance: none;
+    appearance: none;
+}
+.page-admin .ad-input { min-height: 44px; }
+.page-admin .ad-area { min-height: 96px; resize: none; overflow: hidden; }
+.page-admin .ad-input::placeholder,
+.page-admin .ad-area::placeholder { color: var(--ink-2); opacity: 0.65; }
+.page-admin .ad-input:focus,
+.page-admin .ad-area:focus { outline: none; }
+.page-admin .ad-input:focus-visible,
+.page-admin .ad-area:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: -2px;
+    border-bottom-color: var(--ink);
+}
+.page-admin .ad-input.is-invalid,
+.page-admin .ad-area.is-invalid { border-bottom-color: var(--accent); }
+.page-admin .ad-input.is-invalid:focus-visible,
+.page-admin .ad-area.is-invalid:focus-visible { outline-color: var(--accent); }
+.page-admin .ad-field-foot {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 18px;
+    padding-top: 3px;
+}
+.page-admin .ad-err {
+    margin: 0;
+    font-family: var(--font-text);
+    font-size: 0.82rem;
+    line-height: 1.3;
+    color: var(--accent);
+}
+.page-admin .ad-err:empty { display: none; }
+.page-admin .ad-count {
+    margin-left: auto;
+    font-family: var(--font-text);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    color: var(--ink-2);
+    white-space: nowrap;
+}
+.page-admin .ad-count[hidden] { display: none; }
+.page-admin .ad-count.is-over { color: var(--accent); }
+.page-admin .ad-help {
+    margin: 4px 0 0;
+    font-size: 0.82rem;
+    line-height: 1.4;
+    color: var(--ink-2);
+}
+.page-admin .ad-missing {
+    display: inline-block;
+    padding: 2px 6px;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    line-height: 1.3;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+.page-admin .ad-missing[hidden] { display: none; }
+
+/* ── Listák (Koncertek, Projektek): sor + nyitható test ────────────────── */
+.page-admin .ad-year {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin: 0;
+    padding: 20px var(--cell-x) 8px;
+    border-bottom: 1px solid var(--grid-line);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+}
+.page-admin .ad-year-count {
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0.06em;
+    text-transform: none;
+    color: var(--ink-2);
+}
+.page-admin .ad-list { list-style: none; margin: 0; padding: 0; }
+.page-admin .ad-item { border-bottom: 1px solid var(--grid-line); }
+.page-admin .ad-item-row {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    align-items: center;
+}
+.page-admin .ad-item-toggle {
+    grid-column: 1 / 6;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 14px;
+    min-width: 0;
+    min-height: 52px;
+    margin: 0;
+    padding: 12px var(--cell-x);
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+.page-admin .ad-item-toggle:hover .ad-item-title {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+}
+.page-admin .ad-item-toggle:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.page-admin .ad-item-meta {
+    flex: 0 0 auto;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.page-admin .ad-item-title {
+    min-width: 0;
+    font-weight: 700;
+    font-size: 1rem;
+    line-height: 1.3;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+}
+.page-admin .ad-item-title.is-empty { font-weight: 400; font-style: italic; color: var(--ink-2); }
+.page-admin .ad-item-sub { font-size: 0.86rem; line-height: 1.3; color: var(--ink-2); overflow-wrap: anywhere; }
+.page-admin .ad-chip {
+    display: inline-block;
+    padding: 2px 6px;
+    border: 1px solid var(--rule);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    line-height: 1.3;
+    text-transform: uppercase;
+    color: var(--ink-2);
+    white-space: nowrap;
+}
+.page-admin .ad-tools {
+    grid-column: 6 / 8;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px 8px;
+    padding-right: var(--cell-x);
+    min-width: 0;
+}
+.page-admin .ad-tool {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--grid-line);
+    border-radius: 0;
+    background: transparent;
+    color: var(--ink);
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+.page-admin .ad-tool:hover:not([disabled]) { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.page-admin .ad-tool:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.page-admin .ad-tool[disabled] { color: var(--ink-2); border-color: var(--grid-line); background: var(--cream); cursor: default; }
+.page-admin .ad-confirm {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px 10px;
+}
+.page-admin .ad-confirm-text {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+}
+.page-admin .ad-item-body { padding: 2px 0 6px; border-top: 1px solid var(--grid-line); }
+.page-admin .ad-item-body[hidden] { display: none; }
+.page-admin .ad-item-body .ad-row { padding: 14px 0; }
+.page-admin .ad-item-body .ad-row:last-child { border-bottom: 0; }
+.page-admin .ad-item-body .ad-row-label { padding-left: var(--cell-x); }
+
+.page-admin .ad-prog-list { display: flex; flex-direction: column; }
+.page-admin .ad-prog-item { padding: 10px 0 8px; border-bottom: 1px solid var(--grid-line); }
+.page-admin .ad-prog-item:last-child { border-bottom: 0; }
+.page-admin .ad-prog-fields {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0 14px;
+}
+.page-admin .ad-prog-item .ad-field-foot { min-height: 16px; }
+.page-admin .ad-prog-item .ad-linkbtn { margin-top: 2px; }
+.page-admin .ad-add-wrap { padding: 6px 0 0; }
+
+.page-admin .ad-add {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    width: 100%;
+    min-height: 48px;
+    margin: 0;
+    padding: 0 var(--cell-x);
+    border: 0;
+    border-bottom: 1px solid var(--grid-line);
+    border-radius: 0;
+    background: transparent;
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+.page-admin .ad-add:hover { color: var(--accent); }
+.page-admin .ad-add:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+
+/* ── Üres állapot, betöltés ────────────────────────────────────────────── */
+.page-admin .ad-empty { padding: clamp(40px, 9vh, 88px) var(--cell-x); }
+.page-admin .ad-empty p { margin: 0; max-width: 46ch; font-size: 1.05rem; line-height: 1.6; color: var(--ink-2); }
+.page-admin .ad-loading {
+    margin: 0;
+    padding: clamp(36px, 8vh, 76px) var(--cell-x);
+    font-size: 1.05rem;
+    line-height: 1.5;
+    color: var(--ink-2);
+}
+
+/* ── Belépés (kijelentkezve): középre zárt, max 34ch oszlop ───────────── */
+.page-admin .ad-login {
+    display: block;
+    max-width: calc(34ch + 40px);
+    margin: 0 auto;
+    padding: clamp(44px, 10vh, 110px) 20px 80px;
+}
+.page-admin .ad-login-inner { max-width: 34ch; }
+/* A belépő lockup: [nagy tulipán] [Admin + alatta Csak Rebekának.].
+   A tulipán a szövegblokk teljes magasságát kitölti (Admin felső szélétől a
+   felirat aljáig): F*1.05 (a cím line-boxa) + 10px (felirat felső margó)
+   + 13.5px (12px-es felirat 1.1 line-height). */
+.page-admin .ad-login-lockup {
+    --ad-lockup-h: calc(clamp(2rem, 3.4vw, 2.6rem) * 1.05 + 23.5px);
+    display: flex;
+    align-items: flex-start;
+    gap: clamp(10px, 1.2vw, 18px);
+}
+.page-admin .ad-login-lockup .ad-tulip {
+    flex: none;
+    width: var(--ad-lockup-h);
+    height: var(--ad-lockup-h);
+    margin: 0;
+    fill: var(--accent);
+}
+.page-admin .ad-login-heading {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+}
+.page-admin .ad-login-title {
+    margin: 0;
+    font-weight: 400;
+    font-size: clamp(2rem, 3.4vw, 2.6rem);
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+}
+.page-admin .ad-login-sub {
+    margin: 10px 0 0;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+    white-space: nowrap;
+}
+.page-admin .ad-login-form { display: flex; flex-direction: column; max-width: 34ch; margin-top: clamp(28px, 5vh, 44px); }
+.page-admin .ad-login-form .ad-label { margin-bottom: 4px; }
+.page-admin .ad-login-form .ad-input { min-height: 48px; font-size: 1.1rem; }
+.page-admin .ad-login-form .ad-btn { width: 100%; min-height: 48px; margin-top: 24px; padding: 0 16px; }
+.page-admin .ad-login-msg {
+    min-height: 1.5em;
+    margin: 14px 0 0;
+    font-size: 0.95rem;
+    line-height: 1.45;
+    color: var(--accent);
+}
+.page-admin .ad-login-note { margin: 28px 0 0; font-size: 1.02rem; line-height: 1.6; color: var(--ink); }
+
+/* Mobil alsó sáv / láb: asztalon rejtve (a gombok a munkasávban) */
+.page-admin .ad-mbar { display: none; }
+.page-admin .ad-mfoot { display: none; }
+
+@media (max-width: 960px) {
+    .page-admin .ad-bar {
+        display: block;
+        padding: calc(env(safe-area-inset-top, 0px) + 68px) 20px 14px;
+    }
+    .page-admin .ad-bar-left { padding-left: 0; }
+    .page-admin .ad-bar-right { display: none; }
+    .page-admin .ad-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 0; }
+    .page-admin .ad-tab {
+        min-height: 68px;
+        padding: 10px 10px 9px;
+        border-bottom: 1px solid var(--grid-line);
+    }
+    .page-admin .ad-tab:nth-child(3n + 1) { border-left: 0; }
+    .page-admin .ad-tab-title { margin-top: 5px; font-size: 0.86rem; }
+    .page-admin .ad-tab-state { padding-top: 6px; font-size: 10px; }
+    .page-admin .ad-row { display: block; padding: 14px 20px; }
+    .page-admin .ad-row-label { padding: 0 0 8px; }
+    .page-admin .ad-row-control { padding: 0; }
+    .page-admin .ad-pair { grid-template-columns: 1fr; gap: 12px 0; }
+    .page-admin .ad-input, .page-admin .ad-area { font-size: 1rem; }
+    .page-admin .ad-item-row { display: flex; flex-direction: column; align-items: stretch; }
+    .page-admin .ad-item-toggle { min-height: 48px; padding: 12px 20px; }
+    .page-admin .ad-tools { padding: 0 20px 10px; justify-content: flex-start; }
+    .page-admin .ad-confirm { justify-content: flex-start; }
+    .page-admin .ad-tool { width: 44px; height: 44px; }
+    .page-admin .ad-linkbtn { min-height: 44px; }
+    .page-admin .ad-year { padding: 18px 20px 8px; }
+    .page-admin .ad-item-body .ad-row { padding: 14px 20px; }
+    .page-admin .ad-item-body .ad-row-label { padding-left: 0; }
+    .page-admin .ad-prog-fields { grid-template-columns: 1fr; gap: 10px 0; }
+    .page-admin .ad-add { padding: 0 20px; min-height: 52px; }
+    .page-admin .ad-notice { padding: 12px 20px; }
+    .page-admin .ad-empty { padding: 40px 20px; }
+    .page-admin .ad-btn { min-height: 44px; }
+    .page-admin .ad-mbar {
+        position: sticky;
+        bottom: 0;
+        z-index: 5;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 5px 12px;
+        padding: 7px 20px calc(8px + env(safe-area-inset-bottom, 0px));
+        background: var(--bg);
+        border-top: 1px solid var(--grid-line);
+    }
+    .page-admin .ad-mbar .ad-status { grid-column: 1 / -1; font-size: 10px; letter-spacing: 0.08em; min-height: 14px; }
+    .page-admin .ad-mbar .ad-linkbtn { grid-column: 1; justify-self: start; min-height: 44px; padding: 0; font-size: 11px; letter-spacing: 0.08em; }
+    .page-admin .ad-mbar .ad-btn { grid-column: 2; justify-self: end; min-width: 148px; padding: 0 14px; font-size: 11px; letter-spacing: 0.1em; }
+    .page-admin .ad-mfoot {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 18px;
+        padding: 18px 20px calc(20px + env(safe-area-inset-bottom, 0px));
+    }
+    .page-admin .ad-mfoot .ad-linkbtn { min-height: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .page-admin .ad-tab,
+    .page-admin .ad-btn { transition: none; }
+}
+
+/* ── Kijelentkezés az Admin menüpont helyén (csak az /admin/ lapon, bejelentkezve) ──
+   A main.js az /admin/ lapon a vörös sávot és a mobil 6. sort <button>-ként
+   építi fel (POST /api/admin/logout → reload); a gomb kap egy alap-resetet,
+   hogy pontosan úgy nézzen ki, mint az Admin link. A felirat hosszabb
+   („Kijelentkezés"), ezért a sáv betűmérete keskeny asztali nézeten kisebb. */
+button.admin-strip {
+    border: 0;
+    margin: 0;
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+    font-family: var(--font-text);
+    font-weight: 700;
+    font-size: clamp(10px, 0.85vw, 12px);
+    letter-spacing: 0.16em;
+}
+.site-header .m-menu button.m-row-admin {
+    width: 100%;
+    border: 0;
+    margin: 0;
+    padding: 0;
+    background: none;
+    appearance: none;
+    -webkit-appearance: none;
+    font: inherit;
+    color: inherit;
+    text-align: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
 }

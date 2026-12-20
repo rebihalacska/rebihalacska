@@ -166,6 +166,49 @@ function validateElerhetoseg(v) {
     };
 }
 
+const VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/;
+const FELVETELEK_MAX = 100;
+const FELVETEL_TITLE_MAX = 160;
+
+function validateFelvetelek(v) {
+    const field = "felvetelek";
+    if (!isPlainObject(v)) return fail(field, "Objektum szükséges.");
+    if (!Array.isArray(v.items)) return fail(field + ".items", "Lista szükséges.");
+    if (v.items.length > FELVETELEK_MAX) {
+        return fail(field + ".items", "Túl sok felvétel (legfeljebb " + FELVETELEK_MAX + ").");
+    }
+    const out = [];
+    for (let i = 0; i < v.items.length; i++) {
+        const base = field + ".items[" + i + "]";
+        const item = v.items[i];
+        if (!isPlainObject(item)) return fail(base, "Objektum szükséges.");
+        const keys = Object.keys(item);
+        for (const k of keys) {
+            if (k !== "video" && k !== "title") {
+                return fail(base + "." + String(k).slice(0, 40), "Ismeretlen mező.");
+            }
+        }
+        if (typeof item.video !== "string") return fail(base + ".video", "Szöveg szükséges.");
+        if (item.video.length === 0) return fail(base + ".video", "Ez a mező nem lehet üres.");
+        if (!VIDEO_ID_RE.test(item.video)) {
+            return fail(base + ".video", "Érvénytelen YouTube-azonosító (11 karakter: betű, szám, - vagy _).");
+        }
+        if (!isPlainObject(item.title)) return fail(base + ".title", "Objektum szükséges.");
+        for (const k of Object.keys(item.title)) {
+            if (k !== "hu" && k !== "en") {
+                return fail(base + ".title." + String(k).slice(0, 40), "Ismeretlen mező.");
+            }
+        }
+        const hu = checkString(item.title.hu, base + ".title.hu", FELVETEL_TITLE_MAX, { required: true });
+        if (!hu.ok) return hu;
+        const enRaw = item.title.en === undefined ? "" : item.title.en;
+        const en = checkString(enRaw, base + ".title.en", FELVETEL_TITLE_MAX);
+        if (!en.ok) return en;
+        out.push({ video: item.video, title: { hu: hu.value, en: en.value } });
+    }
+    return { ok: true, value: { items: out } };
+}
+
 function validateEmptyList(v, field) {
     if (!isPlainObject(v)) return fail(field, "Objektum szükséges.");
     if (!Array.isArray(v.items)) return fail(field + ".items", "Lista szükséges.");
@@ -270,7 +313,7 @@ const VALIDATORS = {
     altalanos: validateAltalanos,
     projektek: validateProjektek,
     elerhetoseg: validateElerhetoseg,
-    felvetelek: function (v) { return validateEmptyList(v, "felvetelek"); },
+    felvetelek: validateFelvetelek,
     eletrajz: function (v) { return validateEmptyList(v, "eletrajz"); },
     koncertek: validateKoncertek,
 };
@@ -309,5 +352,6 @@ module.exports = {
     validateAltalanos,
     validateProjektek,
     validateElerhetoseg,
+    validateFelvetelek,
     validateKoncertek,
 };

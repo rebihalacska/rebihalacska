@@ -157,49 +157,48 @@
         <h1 class="m-top-title" data-en="Recordings">Felvételek</h1>
     </div>
 
-    <!-- Keskeny nézet (≤960px): a 4 oszlopos rács (kép nélkül — az csak a főoldalé). -->
+    <!-- Keskeny nézet (≤960px): a 4 oszlopos rács (kép nélkül — az csak a főoldalé).
+         Nincs template-cella és nincs rácsvonal: a .m-page-grid a host, a
+         felvétel-elemeket ugyanabból a content/felvetelek.json tömbből a
+         main.js rendereli (a két demó elem itt a no-JS esés). Az 1. felvétel
+         A1–C2 videó + D oszlop függőleges cím; a 2. tükrözve: B–D videó + A
+         oszlop címe. Nincs animáció: a cím mindig ott áll. -->
     <div class="m-page">
         <div class="m-page-grid m-page-grid--head">
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">A1</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">B1</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">C1</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">D1</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">A2</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">B2</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">C2</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">D2</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">A3</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">B3</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">C3</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">D3</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">A4</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">B4</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">C4</span></span>
-            <span class="m-cell"><span class="m-cell-label" aria-hidden="true">D4</span></span>
-            <span class="m-cell m-last-row"><span class="m-cell-label" aria-hidden="true">A5</span></span>
-            <span class="m-cell m-last-row"><span class="m-cell-label" aria-hidden="true">B5</span></span>
-            <span class="m-cell m-last-row"><span class="m-cell-label" aria-hidden="true">C5</span></span>
-            <span class="m-cell m-last-row"><span class="m-cell-label" aria-hidden="true">D5</span></span>
+            <article class="m-rec-item">
+                <div class="m-rec-video">
+                    <iframe src="https://www.youtube-nocookie.com/embed/1F2lCXe9VbQ" title="Doppler Ferenc: Magyar fantázia, Op. 35" data-en-title="Franz Doppler: Hungarian Fantasy, Op. 35" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+                </div>
+                <h2 class="m-rec-title" data-en="Franz Doppler: Hungarian Fantasy, Op. 35">Doppler Ferenc: Magyar fantázia, Op. 35</h2>
+            </article>
+            <article class="m-rec-item m-rec-item--alt">
+                <div class="m-rec-video">
+                    <iframe src="https://www.youtube-nocookie.com/embed/IBy30oL3yxw" title="Bach: h-moll szonáta, BWV 1030" data-en-title="Bach: Sonata in B minor, BWV 1030" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+                </div>
+                <h2 class="m-rec-title" data-en="Bach: Sonata in B minor, BWV 1030">Bach: h-moll szonáta, BWV 1030</h2>
+            </article>
         </div>
     </div>
 
     <div class="temp-grid" data-temp-grid aria-hidden="true"></div>
 
     <!-- Asztali nézet: felvétel-sávok a 7 oszlopos rácson (a .temp-grid fölött).
-         Első felvétel: a videó B1–D3, a címe E1–E3 (függőleges sorként a videó
-         jobb éle mellett; hoverre balra a videó alá csúszik).
-         Második felvétel (tükrözve): a videó C5–E7, a címe B5–B7 (a videó bal
-         éle mellett; hoverre jobbra a videó alá csúszik). -->
+         Sávonként 3 sor, a sávok közt 1 üres sor. Első felvétel: a videó B1–D3,
+         a címe E1–E3 (függőleges sorként a videó jobb éle mellett; hoverre
+         balra a videó alá csúszik). Második felvétel (tükrözve): a videó C5–E7,
+         a címe B5–B7 (a videó bal éle mellett; hoverre jobbra a videó alá
+         csúszik). A main.js a felvetelek.items tömbből építi újra; ez a két
+         elem a no-JS esés. -->
     <div class="r-page">
         <article class="rec-item">
             <div class="rec-video">
-                <iframe src="https://www.youtube-nocookie.com/embed/1F2lCXe9VbQ" title="Doppler Ferenc: Magyar fantázia, Op. 35" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+                <iframe src="https://www.youtube-nocookie.com/embed/1F2lCXe9VbQ" title="Doppler Ferenc: Magyar fantázia, Op. 35" data-en-title="Franz Doppler: Hungarian Fantasy, Op. 35" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
             </div>
             <h2 class="rec-title" data-en="Franz Doppler: Hungarian Fantasy, Op. 35">Doppler Ferenc: Magyar fantázia, Op. 35</h2>
         </article>
         <article class="rec-item rec-item--alt">
             <div class="rec-video">
-                <iframe src="https://www.youtube-nocookie.com/embed/IBy30oL3yxw" title="Bach: h-moll szonáta, BWV 1030" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+                <iframe src="https://www.youtube-nocookie.com/embed/IBy30oL3yxw" title="Bach: h-moll szonáta, BWV 1030" data-en-title="Bach: Sonata in B minor, BWV 1030" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
             </div>
             <h2 class="rec-title" data-en="Bach: Sonata in B minor, BWV 1030">Bach: h-moll szonáta, BWV 1030</h2>
         </article>
@@ -215,6 +214,12 @@
         var key = "site-language";
         var q = new URLSearchParams(location.search).get("lang");
         var lang = (q === "hu" || q === "en") ? q : window.localStorage.getItem(key);
+        if (lang !== "hu" && lang !== "en") {
+            var pref = (navigator.languages && navigator.languages.length)
+                ? navigator.languages[0] : (navigator.language || "");
+            pref = String(pref || "").toLowerCase();
+            lang = pref.indexOf("hu") === 0 ? "hu" : "en";
+        }
         if (lang !== "en") return;
         document.documentElement.lang = "en";
         document.documentElement.setAttribute("data-lang", "en");
@@ -231,6 +236,10 @@
         document.querySelectorAll("[data-en-alt]").forEach(function (el) {
             el.dataset.huAlt = el.getAttribute("alt") || "";
             el.setAttribute("alt", el.dataset.enAlt || el.dataset.huAlt);
+        });
+        document.querySelectorAll("[data-en-title]").forEach(function (el) {
+            el.dataset.huTitle = el.getAttribute("title") || "";
+            el.setAttribute("title", el.dataset.enTitle || el.dataset.huTitle);
         });
         var t = document.querySelector("title");
         if (t && t.hasAttribute("data-en")) t.textContent = t.getAttribute("data-en");

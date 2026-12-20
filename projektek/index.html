@@ -418,6 +418,12 @@
         var key = "site-language";
         var q = new URLSearchParams(location.search).get("lang");
         var lang = (q === "hu" || q === "en") ? q : window.localStorage.getItem(key);
+        if (lang !== "hu" && lang !== "en") {
+            var pref = (navigator.languages && navigator.languages.length)
+                ? navigator.languages[0] : (navigator.language || "");
+            pref = String(pref || "").toLowerCase();
+            lang = pref.indexOf("hu") === 0 ? "hu" : "en";
+        }
         if (lang !== "en") return;
         document.documentElement.lang = "en";
         document.documentElement.setAttribute("data-lang", "en");
