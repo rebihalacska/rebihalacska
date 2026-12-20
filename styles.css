@@ -2412,10 +2412,13 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
        határon), a gombok fölött. A gomb sarka alá a tulipán körül egy krém
        kivágás (::before) vág egy kis négyszöget a tinta tömb sarkából, hogy a
        vörös a krémen üljön, ne a sötéten (ott elnyelődne). */
+    /* A tulipán a közösségi sor VONALÁBAN áll (a sor függőleges közepén),
+       a rács közepén (a B/C határon), a két link közti résben. A 3. sor a
+       translateY-jével 1 cellával lejjebb ül → a sor közepe 3,5 cellánál. */
     .page-elerhetoseg .c-m-flower {
         position: absolute;
         left: 50%;
-        top: calc(var(--m-cell-h, calc((100vw / 4) * 1.25)) * 2.75);
+        top: calc(var(--m-cell-h, calc((100vw / 4) * 1.25)) * 3.5);
         transform: translate(-50%, -50%);
         z-index: 3;
         display: block;
@@ -2470,7 +2473,9 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     .page-elerhetoseg .c-d-flower {
         position: absolute;
         left: 50%;
-        top: calc(var(--c-row-h, var(--header-h)) * 4);
+        /* A tulipán a közösségi sor vonalában áll: a sor 1,5 sorral lejjebb
+           ül (row 4 + 1,5), a közepe 5 sornál = a tulipán közepe. */
+        top: calc(var(--c-row-h, var(--header-h)) * 5);
         transform: translate(-50%, -50%);
         z-index: 3;
         display: block;
@@ -2568,13 +2573,13 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     /* Tükrözött felvétel: videó C–E, a cím B-ben, a videó bal éle mellé
        igazítva (vertical-rl: az első sor a jobb szélen, a videó mellett áll),
        hoverre jobbra — a bal oldalról — a videó alá csúszik. */
-    .page-felvetelek .rec-item--alt .rec-video { grid-column: 3 / 6; }
+    .page-felvetelek .rec-item--alt .rec-video { grid-column: 4 / 7; }   /* D–F */
     /* A tükrözött (alt) cím: a betűk FENÉKE (baseline) a videó felé néz —
        a szöveg 180°-kal elforgatva (CCW állás: a szó alja jobbra, a videó
        felé), így lentről felfelé olvasva; a vertical-lr + 180° a videó
        mellé (a B oszlop jobb szélére) teszi, mint az elsőnél. */
     .page-felvetelek .rec-item--alt .rec-title {
-        grid-column: 2;       /* B */
+        grid-column: 3;       /* C */
         padding: var(--cell-x) 0 0 var(--cell-x);
         writing-mode: vertical-lr;
         transform: rotate(180deg);
