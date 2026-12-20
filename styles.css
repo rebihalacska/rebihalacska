@@ -2439,7 +2439,10 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
         z-index: 1;
         display: grid;
         grid-template-columns: repeat(7, minmax(0, 1fr));
-        grid-template-rows: repeat(20, var(--c-row-h, var(--header-h)));
+        /* 7 sor elég: a tartalom a 6,5. sor aljáig ér (socials 4 + 1,5 sor
+           eltolás). Vonalrács nincs, ezért a 20 soros feltöltés csak üres
+           görgetést adna — a lap egy képernyőn áll. */
+        grid-template-rows: repeat(7, var(--c-row-h, var(--header-h)));
         container-type: inline-size;
         pointer-events: none;
     }
