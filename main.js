@@ -1125,6 +1125,11 @@
             document.querySelectorAll(".page-elerhetoseg .c-page").forEach(function (cp) {
                 cp.style.setProperty("--c-row-h", pRowH + "px");
             });
+            // Felvételek asztali sávjai: ugyanaz a sormagasság, mint a
+            // .temp-grid cellasora (a fejléc mért, egész px-e).
+            document.querySelectorAll(".page-felvetelek .r-page").forEach(function (rp) {
+                rp.style.setProperty("--r-row-h", pRowH + "px");
+            });
         }
         layoutProjectBands();
         document.querySelectorAll("[data-temp-grid]").forEach(function (grid) {
@@ -1147,6 +1152,7 @@
     }
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(scheduleGrids);
     buildAllGrids();
+    hydrateContent();
 
     // ── /projektek/ asztali sávok: text-aware sorok és betűméret ──────────
     // Minden sáv annyi rácssort kap, ahány a szövegblokk tartalmának kell
@@ -1206,6 +1212,233 @@
                 }
             }
         });
+    }
+
+    // ── Tartalom-hidratálás (content/*.json) ─────────────────────────────
+    // A statikus HTML marad az alapértelmezett (nincs JS / fetch-hiba esetén
+    // semmi nem törik). A JSON csak akkor ír a DOM-ba, ha a szöveg eltér.
+    // A fetch a böngésző HTTP-cache-ét használja (nincs cache: "no-store").
+    // (A változó deklarációja itt szándékos: a hydrateContent() már a fájl
+    // elején lefut, mielőtt ez a sor végrehajtódna — inicializálás nélkül
+    // nem írja felül a fetchContent() által létrehozott cache-t.)
+    var contentCache;
+
+    function fetchContent(name) {
+        if (!contentCache) contentCache = {};
+        if (contentCache[name]) return contentCache[name];
+        var p = fetch("/content/" + name + ".json").then(function (res) {
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            return res.json();
+        }).catch(function () {
+            delete contentCache[name];
+            return null;
+        });
+        contentCache[name] = p;
+        return p;
+    }
+
+    function contentLang() {
+        return document.documentElement.getAttribute("lang") === "en" ? "en" : "hu";
+    }
+
+    function setTextIfChanged(el, text) {
+        if (!el || typeof text !== "string") return;
+        if (el.textContent !== text) el.textContent = text;
+    }
+
+    function applyIntro(data) {
+        if (!data || !data.intro) return;
+        var hu = data.intro.hu;
+        var en = data.intro.en;
+        if (typeof hu !== "string" || typeof en !== "string") return;
+        var lang = contentLang();
+        document.querySelectorAll(".hero-intro, .m-cell.m-intro").forEach(function (el) {
+            if (!el.isConnected) return;
+            el.dataset.hu = hu;
+            el.dataset.en = en;
+            setTextIfChanged(el, lang === "en" ? en : hu);
+        });
+    }
+
+    function syncDesktopMembers(item, members) {
+        var box = item.querySelector(".p-members");
+        if (!members.length) {
+            if (box && box.parentNode) box.parentNode.removeChild(box);
+            return;
+        }
+        if (!box) {
+            var text = item.querySelector(".p-text");
+            if (!text) return;
+            box = document.createElement("p");
+            box.className = "p-members";
+            text.appendChild(box);
+        }
+        var cur = Array.prototype.map.call(box.querySelectorAll(".p-member"), function (sp) {
+            var clone = sp.cloneNode(true);
+            var seps = clone.querySelectorAll(".p-sep");
+            for (var k = 0; k < seps.length; k++) seps[k].parentNode.removeChild(seps[k]);
+            return clone.textContent.trim();
+        });
+        if (cur.length === members.length && cur.every(function (t, idx) { return t === members[idx]; })) return;
+        box.textContent = "";
+        members.forEach(function (mem, idx) {
+            if (idx > 0) box.appendChild(document.createTextNode(" "));
+            var span = document.createElement("span");
+            span.className = "p-member";
+            if (idx > 0) {
+                var sep = document.createElement("span");
+                sep.className = "p-sep";
+                sep.textContent = "·";
+                span.appendChild(sep);
+                span.appendChild(document.createTextNode(" " + mem));
+            } else {
+                span.textContent = mem;
+            }
+            box.appendChild(span);
+        });
+    }
+
+    function syncMobileMembers(item, members) {
+        var body = item.querySelector(".m-proj-body");
+        if (!body) return;
+        var ul = body.querySelector(".m-proj-members");
+        var label = body.querySelector(".m-proj-members-label");
+        if (!members.length) {
+            if (ul && ul.parentNode) ul.parentNode.removeChild(ul);
+            if (label && label.parentNode) label.parentNode.removeChild(label);
+            return;
+        }
+        if (!ul) {
+            label = document.createElement("p");
+            label.className = "m-proj-members-label";
+            label.textContent = "Tagjai:";
+            ul = document.createElement("ul");
+            ul.className = "m-proj-members";
+            body.appendChild(label);
+            body.appendChild(ul);
+        } else if (!label) {
+            label = document.createElement("p");
+            label.className = "m-proj-members-label";
+            label.textContent = "Tagjai:";
+            body.insertBefore(label, ul);
+        }
+        var cur = Array.prototype.map.call(ul.children, function (li) { return li.textContent; });
+        if (cur.length === members.length && cur.every(function (t, idx) { return t === members[idx]; })) return;
+        ul.textContent = "";
+        members.forEach(function (mem) {
+            var li = document.createElement("li");
+            li.textContent = mem;
+            ul.appendChild(li);
+        });
+    }
+
+    function applyProjects(list) {
+        if (!Array.isArray(list)) return;
+        var deskItems = document.querySelectorAll(".p-list .p-item");
+        var mobItems = document.querySelectorAll(".m-proj-grid .m-proj-item");
+        for (var i = 0; i < list.length; i++) {
+            var p = list[i] || {};
+            var title = typeof p.title === "string" ? p.title : "";
+            var sub = typeof p.sub === "string" ? p.sub : "";
+            var desc = typeof p.desc === "string" ? p.desc : "";
+            var members = Array.isArray(p.members)
+                ? p.members.filter(function (m) { return typeof m === "string" && m.length; })
+                : [];
+
+            var d = deskItems[i];
+            if (d && d.isConnected) {
+                setTextIfChanged(d.querySelector(".p-title"), title);
+                var dSub = d.querySelector(".p-sub");
+                if (sub) {
+                    if (dSub) {
+                        setTextIfChanged(dSub, sub);
+                    } else {
+                        var wrap = d.querySelector(".p-title-wrap");
+                        var ps = document.createElement("p");
+                        ps.className = "p-sub";
+                        ps.textContent = sub;
+                        if (wrap && wrap.parentNode) wrap.parentNode.insertBefore(ps, wrap.nextSibling);
+                    }
+                } else if (dSub && dSub.parentNode) {
+                    dSub.parentNode.removeChild(dSub);
+                }
+                setTextIfChanged(d.querySelector(".p-desc"), desc);
+                syncDesktopMembers(d, members);
+            }
+
+            var m = mobItems[i];
+            if (m && m.isConnected) {
+                setTextIfChanged(m.querySelector(".m-proj-title"), title);
+                var mSub = m.querySelector(".m-proj-sub");
+                var cell = m.querySelector(".m-proj-cell");
+                if (sub) {
+                    if (mSub) {
+                        setTextIfChanged(mSub, sub);
+                    } else if (cell) {
+                        var sp = document.createElement("span");
+                        sp.className = "m-proj-sub";
+                        sp.textContent = sub;
+                        cell.appendChild(sp);
+                    }
+                } else if (mSub && mSub.parentNode) {
+                    mSub.parentNode.removeChild(mSub);
+                }
+                setTextIfChanged(m.querySelector(".m-proj-desc"), desc);
+                syncMobileMembers(m, members);
+            }
+        }
+        // A sávok magassága a szövegtől függ: hidratálás után újramérünk.
+        layoutProjectBands();
+    }
+
+    function applyContact(data) {
+        if (!data) return;
+        if (typeof data.email === "string" && data.email) {
+            document.querySelectorAll('.page-elerhetoseg a[href^="mailto:"]').forEach(function (a) {
+                a.setAttribute("href", "mailto:" + data.email);
+                var val = a.querySelector(".c-val");
+                if (val) {
+                    val.dataset.hu = data.email;
+                    val.dataset.en = data.email;
+                    setTextIfChanged(val, data.email);
+                }
+            });
+        }
+        if (typeof data.phone === "string" && data.phone) {
+            document.querySelectorAll('.page-elerhetoseg a[href^="tel:"]').forEach(function (a) {
+                a.setAttribute("href", "tel:" + data.phone.replace(/\s+/g, ""));
+                var val = a.querySelector(".c-val");
+                if (val) {
+                    val.dataset.hu = data.phone;
+                    val.dataset.en = data.phone;
+                    setTextIfChanged(val, data.phone);
+                }
+            });
+        }
+        if (typeof data.instagram === "string" && /^https?:\/\//.test(data.instagram)) {
+            document.querySelectorAll(".page-elerhetoseg .c-soc--a").forEach(function (a) {
+                a.setAttribute("href", data.instagram);
+            });
+        }
+        if (typeof data.facebook === "string" && /^https?:\/\//.test(data.facebook)) {
+            document.querySelectorAll(".page-elerhetoseg .c-soc--b").forEach(function (a) {
+                a.setAttribute("href", data.facebook);
+            });
+        }
+    }
+
+    function hydrateContent() {
+        var main = document.querySelector("main.page");
+        if (!main) return;
+        if (main.querySelector(".hero-intro, .m-cell.m-intro")) {
+            fetchContent("altalanos").then(applyIntro);
+        }
+        if (main.querySelector(".p-list, .m-proj-grid")) {
+            fetchContent("projektek").then(applyProjects);
+        }
+        if (main.classList.contains("page-elerhetoseg")) {
+            fetchContent("elerhetoseg").then(applyContact);
+        }
     }
 
     // ── /koncertek/: félmagas naptár ────────────────────────────────────
@@ -3644,7 +3877,11 @@
 
     function slugFromPath(pathname) {
         var match = /^\/([a-z]+)\//.exec(pathname);
-        return match && SLUGS.indexOf(match[1]) !== -1 ? match[1] : null;
+        if (!match) return null;
+        // Az /admin/ saját szlugot kap (nincs a főmenüben): ha a lapon van
+        // data-nav="admin" cella (a bejelentkezett Admin menüpont), az lesz aktív.
+        if (match[1] === "admin") return "admin";
+        return SLUGS.indexOf(match[1]) !== -1 ? match[1] : null;
     }
 
     // Az aktuális aloldal menüpontja kap aria-current="page"-et: ettől a
@@ -3844,6 +4081,7 @@
                 setActive(url, true);
                 applyLanguage(currentLang(), false);
                 buildAllGrids();
+                hydrateContent();
                 calAfterSwap(imported);
                 window.scrollTo(0, 0);
 

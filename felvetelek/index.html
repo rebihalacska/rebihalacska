@@ -151,7 +151,7 @@
     </div>
 </header>
 
-<main class="page subpage" tabindex="-1">
+<main class="page subpage page-felvetelek" tabindex="-1">
     <!-- Keskeny nézet (≤960px): a lap címe a menü gomb sorában, balra. -->
     <div class="m-topbar">
         <h1 class="m-top-title" data-en="Recordings">Felvételek</h1>
@@ -184,7 +184,26 @@
     </div>
 
     <div class="temp-grid" data-temp-grid aria-hidden="true"></div>
-    <!-- A tartalom később a rács fölé kerül. -->
+
+    <!-- Asztali nézet: felvétel-sávok a 7 oszlopos rácson (a .temp-grid fölött).
+         Első felvétel: a videó B1–D3, a címe E1–E3 (függőleges sorként a videó
+         jobb éle mellett; hoverre balra a videó alá csúszik).
+         Második felvétel (tükrözve): a videó C5–E7, a címe B5–B7 (a videó bal
+         éle mellett; hoverre jobbra a videó alá csúszik). -->
+    <div class="r-page">
+        <article class="rec-item">
+            <div class="rec-video">
+                <iframe src="https://www.youtube-nocookie.com/embed/1F2lCXe9VbQ" title="Doppler Ferenc: Magyar fantázia, Op. 35" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+            </div>
+            <h2 class="rec-title" data-en="Franz Doppler: Hungarian Fantasy, Op. 35">Doppler Ferenc: Magyar fantázia, Op. 35</h2>
+        </article>
+        <article class="rec-item rec-item--alt">
+            <div class="rec-video">
+                <iframe src="https://www.youtube-nocookie.com/embed/IBy30oL3yxw" title="Bach: h-moll szonáta, BWV 1030" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+            </div>
+            <h2 class="rec-title" data-en="Bach: Sonata in B minor, BWV 1030">Bach: h-moll szonáta, BWV 1030</h2>
+        </article>
+    </div>
 </main>
 
 <!-- Nyelv-égés: a tárolt/URL-beli nyelvet már az első festés előtt alkalmazzuk,

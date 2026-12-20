@@ -1433,6 +1433,7 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 @media (min-width: 961px) {
     main.page-projektek > .temp-grid { display: none; }
     main.page-elerhetoseg > .temp-grid { display: none; }
+    main.page-felvetelek > .temp-grid { display: none; }
 }
 
 @media (max-width: 960px) {
@@ -2482,4 +2483,83 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 /* Csökkentett mozgás: nincs csúszás, a váltás azonnali. */
 @media (prefers-reduced-motion: reduce) {
     .page-elerhetoseg .c-slab { transition: none; }
+}
+
+/* ── Felvételek (asztali nézet): felvétel-sávok a 7 oszlopos rácson ───────
+   Első felvétel: a videó B1–D3 (3 oszlop × 3 sor), a címe E1–E3. A cím
+   függőleges sorként áll (vertical-lr: a szöveg fentről lefelé olvassa, a
+   sorok balról jobbra), a videó jobb éle mellé tolva, felülre igazítva; ha
+   az elemre visznek, balra a videó ALÁ csúszik (a videó z-indexe magasabb,
+   takarja). Az r-page a .temp-grid vonalai fölött ül; a sormagasságot a
+   main.js méri (--r-row-h, a fejléc offsetHeight-e). */
+.page-felvetelek .r-page { display: none; }
+
+@media (min-width: 961px) {
+    .page-felvetelek .r-page {
+        position: relative;
+        z-index: 1;
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        grid-template-rows: repeat(7, var(--r-row-h, var(--header-h)));
+    }
+    .page-felvetelek .rec-item {
+        grid-column: 1 / -1;
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        grid-template-rows: repeat(3, var(--r-row-h, var(--header-h)));
+    }
+    .page-felvetelek .rec-item:first-child { grid-row: 1 / 4; }
+    /* A tükrözött (alt) sáv a 4. sor üresen marad, 5–7. sor. */
+    .page-felvetelek .rec-item--alt { grid-row: 5 / 8; }
+    .page-felvetelek .rec-video {
+        grid-column: 2 / 5;   /* B–D */
+        grid-row: 1 / 4;      /* 1–3 */
+        position: relative;
+        z-index: 2;
+        overflow: hidden;
+        background: var(--ink);
+    }
+    .page-felvetelek .rec-video iframe {
+        display: block;
+        width: 100%;
+        height: 100%;
+        border: 0;
+    }
+    .page-felvetelek .rec-title {
+        grid-column: 5;       /* E */
+        grid-row: 1 / 4;      /* 1–3 */
+        position: relative;
+        z-index: 1;
+        align-self: stretch;
+        margin: 0;
+        padding: var(--cell-x) 0 0 var(--cell-x);
+        writing-mode: vertical-lr;
+        text-orientation: mixed;
+        overflow-wrap: anywhere;
+        font-family: var(--font-text);
+        font-weight: 400;
+        font-size: clamp(1.25rem, 1.9vw, 1.75rem);
+        line-height: 1.25;
+        letter-spacing: 0.01em;
+        color: var(--ink);
+        transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+        will-change: transform;
+    }
+    .page-felvetelek .rec-item:hover .rec-title { transform: translateX(-100%); }
+
+    /* Tükrözött felvétel: videó C–E, a cím B-ben, a videó bal éle mellé
+       igazítva (vertical-rl: az első sor a jobb szélen, a videó mellett áll),
+       hoverre jobbra — a bal oldalról — a videó alá csúszik. */
+    .page-felvetelek .rec-item--alt .rec-video { grid-column: 3 / 6; }
+    .page-felvetelek .rec-item--alt .rec-title {
+        grid-column: 2;       /* B */
+        padding: var(--cell-x) var(--cell-x) 0 0;
+        writing-mode: vertical-rl;
+    }
+    .page-felvetelek .rec-item--alt:hover .rec-title { transform: translateX(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .page-felvetelek .rec-title { transition: none; }
 }

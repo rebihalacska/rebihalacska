@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="hu">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title data-en="Admin — Pethő Rebeka">Admin — Pethő Rebeka</title>
+    <meta name="description" content="Pethő Rebeka — admin.">
+    <meta name="robots" content="noindex,nofollow">
+    <style>
+        /* Kritikus első festés: a styles.css megérkezése előtt (és széles,
+           ~980px-es reload-igazítás alatt) ne villanjon fel sem az asztali
+           menüsor, sem a mobil menü panelje. 961–1024px között a styles.css
+           állítja vissza az asztali fejlécet. */
+        html { background: #f4eddf; }
+        @media (max-width: 1024px) {
+            .site-header > .home-btn,
+            .site-header > .nav,
+            .site-header > .lang { display: none; }
+            .m-menu { display: none; }
+        }
+    </style>
+
+    <script>document.documentElement.classList.add("is-loading");</script>
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="preload" href="/fonts/librebaskerville-400.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/librebaskerville-700.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/librebaskerville-400-italic.woff2" as="font" type="font/woff2" crossorigin>
+</head>
+<body>
+
+<header class="site-header" id="top" data-lang="hu">
+    <a class="home-btn" href="/" aria-label="Főoldal" data-en-aria-label="Home">
+        <svg class="home-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M3.5 11.2 12 4l8.5 7.2"/>
+            <path d="M5.8 9.8v9.7h12.4V9.8"/>
+            <path d="M10 19.5v-5.2h4v5.2"/>
+        </svg>
+    </a>
+
+    <nav class="nav" aria-label="Főmenü">
+        <a class="nav-cell" href="/koncertek/" data-nav="koncertek">
+            <span class="cell-in">
+                <span class="nav-label" data-en="Concerts">Koncertek</span>
+                <span class="nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+            </span>
+        </a>
+        <a class="nav-cell" href="/projektek/" data-nav="projektek">
+            <span class="cell-in">
+                <span class="nav-label" data-en="Projects">Projektek</span>
+                <span class="nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+            </span>
+        </a>
+        <a class="nav-cell" href="/felvetelek/" data-nav="felvetelek">
+            <span class="cell-in">
+                <span class="nav-label" data-en="Recordings">Felvételek</span>
+                <span class="nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+            </span>
+        </a>
+        <a class="nav-cell" href="/eletrajz/" data-nav="eletrajz">
+            <span class="cell-in">
+                <span class="nav-label" data-en="Biography">Életrajz</span>
+                <span class="nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+            </span>
+        </a>
+        <a class="nav-cell" href="/elerhetoseg/" data-nav="elerhetoseg">
+            <span class="cell-in">
+                <span class="nav-label" data-en="Contact">Elérhetőség</span>
+                <span class="nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+            </span>
+        </a>
+    </nav>
+
+    <div class="lang">
+        <button type="button" class="lang-btn lang-toggle" aria-label="Váltás angolra" data-en-aria-label="Switch to Hungarian">
+            <span class="lang-thumb" aria-hidden="true"></span>
+            <span class="lang-opt" data-lang="hu" aria-hidden="true">HU</span>
+            <span class="lang-opt" data-lang="en" aria-hidden="true">EN</span>
+        </button>
+    </div>
+
+    <!-- Mobil menü (≤960px): a nap gomb jobb fent nyit és zár; a lap a
+         fejléc hét cellájának megfelelője. A tetején a ház (sötét tinta a
+         világoson) és a nyelvváltó (világos a sötéten, egy darab) áll, az
+         öt menüpont függőlegesen szellősen, a stáblapokkal. -->
+    <button type="button" class="m-sun" aria-expanded="false" aria-controls="m-menu" aria-label="Menü megnyitása">
+        <svg class="m-sun-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+            <g class="m-sun-rays">
+                <path d="M16.00 0.70 L18.95 4.99 L23.65 2.75 L24.06 7.94 L29.25 8.35 L27.01 13.05 L31.30 16.00 L27.01 18.95 L29.25 23.65 L24.06 24.06 L23.65 29.25 L18.95 27.01 L16.00 31.30 L13.05 27.01 L8.35 29.25 L7.94 24.06 L2.75 23.65 L4.99 18.95 L0.70 16.00 L4.99 13.05 L2.75 8.35 L7.94 7.94 L8.35 2.75 L13.05 4.99 Z M5.95 16.00 a10.05 10.05 0 1 0 20.10 0 a10.05 10.05 0 1 0 -20.10 0 Z" fill-rule="evenodd"/>
+            </g>
+            <circle class="m-sun-core" cx="16" cy="16" r="8.6"/>
+            <path class="m-sun-cross" d="M8.8 8.8L23.2 23.2 M23.2 8.8L8.8 23.2"/>
+        </svg>
+    </button>
+
+    <div class="m-menu" id="m-menu" role="dialog" aria-modal="true" aria-label="Menü" data-en-aria-label="Menu" tabindex="-1" inert>
+        <div class="m-move m-move--top" style="--i:0">
+            <div class="m-top-in">
+                <a class="home-btn m-home" href="/" aria-label="Főoldal" data-en-aria-label="Home">
+                    <svg class="home-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <path d="M3.5 11.2 12 4l8.5 7.2"/>
+                        <path d="M5.8 9.8v9.7h12.4V9.8"/>
+                        <path d="M10 19.5v-5.2h4v5.2"/>
+                    </svg>
+                </a>
+                <button type="button" class="lang-btn m-lang" data-lang="en" aria-pressed="false" aria-label="Váltás angolra">EN</button>
+            </div>
+        </div>
+        <div class="m-move" style="--i:1">
+            <a class="nav-cell m-row" href="/koncertek/" data-nav="koncertek">
+                <span class="m-row-in"><span class="m-word">
+                    <span class="nav-label" data-en="Concerts">Koncertek</span>
+                    <span class="nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                </span></span>
+            </a>
+        </div>
+        <div class="m-move" style="--i:2">
+            <a class="nav-cell m-row" href="/projektek/" data-nav="projektek">
+                <span class="m-row-in"><span class="m-word">
+                    <span class="nav-label" data-en="Projects">Projektek</span>
+                    <span class="nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                </span></span>
+            </a>
+        </div>
+        <div class="m-move" style="--i:3">
+            <a class="nav-cell m-row" href="/felvetelek/" data-nav="felvetelek">
+                <span class="m-row-in"><span class="m-word">
+                    <span class="nav-label" data-en="Recordings">Felvételek</span>
+                    <span class="nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                </span></span>
+            </a>
+        </div>
+        <div class="m-move" style="--i:4">
+            <a class="nav-cell m-row" href="/eletrajz/" data-nav="eletrajz">
+                <span class="m-row-in"><span class="m-word">
+                    <span class="nav-label" data-en="Biography">Életrajz</span>
+                    <span class="nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                </span></span>
+            </a>
+        </div>
+        <div class="m-move" style="--i:5">
+            <a class="nav-cell m-row" href="/elerhetoseg/" data-nav="elerhetoseg">
+                <span class="m-row-in"><span class="m-word">
+                    <span class="nav-label" data-en="Contact">Elérhetőség</span>
+                    <span class="nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                </span></span>
+            </a>
+        </div>
+    </div>
+</header>
+
+<main class="page page-admin" tabindex="-1"></main>
+
+<!-- Nyelv-égés: a tárolt/URL-beli nyelvet már az első festés előtt alkalmazzuk,
+     hogy ne villanjon fel a másik nyelv szövege. Ugyanazokat a data-* mezőket
+     állítjuk, amikre a main.js applyLanguage()-je épül. -->
+<script>
+(function () {
+    try {
+        var key = "site-language";
+        var q = new URLSearchParams(location.search).get("lang");
+        var lang = (q === "hu" || q === "en") ? q : window.localStorage.getItem(key);
+        if (lang !== "en") return;
+        document.documentElement.lang = "en";
+        document.documentElement.setAttribute("data-lang", "en");
+        var h = document.querySelector(".site-header");
+        if (h) h.setAttribute("data-lang", "en");
+        document.querySelectorAll("[data-en]").forEach(function (el) {
+            el.dataset.hu = el.textContent;
+            el.textContent = el.dataset.en || el.dataset.hu;
+        });
+        document.querySelectorAll("[data-en-aria-label]").forEach(function (el) {
+            el.dataset.huAriaLabel = el.getAttribute("aria-label") || "";
+            el.setAttribute("aria-label", el.dataset.enAriaLabel || el.dataset.huAriaLabel);
+        });
+        document.querySelectorAll("[data-en-alt]").forEach(function (el) {
+            el.dataset.huAlt = el.getAttribute("alt") || "";
+            el.setAttribute("alt", el.dataset.enAlt || el.dataset.huAlt);
+        });
+        var t = document.querySelector("title");
+        if (t && t.hasAttribute("data-en")) t.textContent = t.getAttribute("data-en");
+    } catch (e) { /* ignore */ }
+})();
+</script>
+    <script src="/main.js" defer></script>
+</body>
+</html>
