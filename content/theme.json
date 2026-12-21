@@ -1,0 +1,11 @@
+{
+  "font": "librebaskerville",
+  "colors": {
+    "bg": "#f4eddf",
+    "dim": "#eadfcc",
+    "ink": "#221d15",
+    "ink2": "#62594a",
+    "rule": "#c6b9a1",
+    "accent": "#b00d14"
+  }
+}

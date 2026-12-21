@@ -21,6 +21,43 @@
         "júl.", "aug.", "szept.", "okt.", "nov.", "dec."];
     var EMPTY_TEXT = "Ehhez az oldalhoz még nincs tartalom. Ha meglesz, ide kerül a szerkesztő.";
 
+    // ── Téma (a méretezés a „Megjelenés” szekcióban) ─────────────────────
+    // A modell ugyanaz, mint a content/theme.json-é: font kulcs + 6 hex szín.
+    // Az alkalmazást a main.js applyTheme()-je végzi (window.rebiTheme).
+    var THEME_FONTS = [
+        { key: "librebaskerville", name: "Libre Baskerville", family: '"Libre Baskerville", Georgia, "Times New Roman", serif' },
+        { key: "ebgaramond", name: "EB Garamond", family: '"EB Garamond", Georgia, "Times New Roman", serif' },
+        { key: "newsreader", name: "Newsreader", family: '"Newsreader", Georgia, "Times New Roman", serif' },
+        { key: "spectral", name: "Spectral", family: '"Spectral", Georgia, "Times New Roman", serif' },
+        { key: "literata", name: "Literata", family: '"Literata", Georgia, "Times New Roman", serif' },
+        { key: "lora", name: "Lora", family: '"Lora", Georgia, "Times New Roman", serif' }
+    ];
+    var THEME_FONT_KEYS = THEME_FONTS.map(function (f) { return f.key; });
+    var THEME_COLOR_ROWS = [
+        { key: "bg", label: "Háttér" },
+        { key: "dim", label: "Süllyedt" },
+        { key: "ink", label: "Tinta" },
+        { key: "ink2", label: "Halk tinta" },
+        { key: "rule", label: "Vonal" },
+        { key: "accent", label: "Kiemelés" }
+    ];
+    var THEME_COLOR_KEYS = THEME_COLOR_ROWS.map(function (r) { return r.key; });
+    var THEME_COLOR_VARS = { bg: "--bg", dim: "--dim", ink: "--ink", ink2: "--ink-2", rule: "--rule", accent: "--accent" };
+    var THEME_HEX_RE = /^#[0-9a-fA-F]{6}$/;
+    var THEME_DEFAULT = {
+        font: "librebaskerville",
+        colors: { bg: "#f4eddf", dim: "#eadfcc", ink: "#221d15", ink2: "#62594a", rule: "#c6b9a1", accent: "#b00d14" }
+    };
+    var THEME_PRESETS = [
+        { key: "vanilia", name: "Vanília", colors: { bg: "#f4eddf", dim: "#eadfcc", ink: "#221d15", ink2: "#62594a", rule: "#c6b9a1", accent: "#b00d14" } },
+        { key: "ejszaka", name: "Éjszaka", colors: { bg: "#1c1813", dim: "#2b251d", ink: "#f2ebdc", ink2: "#b7ab95", rule: "#4a4234", accent: "#e2604f" } },
+        { key: "kreta-indigo", name: "Kréta–indigó", colors: { bg: "#f3efe4", dim: "#e6dfcc", ink: "#1f2230", ink2: "#565a6b", rule: "#c3bda9", accent: "#283a7a" } },
+        { key: "homok-oliv", name: "Homok–olív", colors: { bg: "#f2eddf", dim: "#e5dcc6", ink: "#23261b", ink2: "#5d6249", rule: "#c4bda6", accent: "#4a5a2a" } },
+        { key: "csont-tinta", name: "Csont–tinta", colors: { bg: "#f6f3ea", dim: "#e8e1d2", ink: "#14120e", ink2: "#5a5447", rule: "#cbc3b0", accent: "#14120e" } }
+    ];
+    var THEME_MIN_CONTRAST = 4.5;
+    var THEME_MIN_ACCENT_CONTRAST = 3.0;
+
     var state = {
         view: "loading",
         server: null,
@@ -36,6 +73,7 @@
         published: null,
         notice: null,
         touched: {},
+        themeError: null,
         uid: 0,
         loginMsg: "",
         loginBlocked: ""
@@ -300,6 +338,11 @@
         if (!Array.isArray(c.projektek)) return false;
         if (!c.elerhetoseg || typeof c.elerhetoseg !== "object") return false;
         if (!c.koncertek || typeof c.koncertek !== "object" || !Array.isArray(c.koncertek.concerts)) return false;
+        // A téma hiányozhat (régi piszkozat) → a normalizeDraft alapértelmezettet ad;
+        // ha viszont ott van, objektumnak kell lennie.
+        if (c.theme !== undefined && (c.theme === null || typeof c.theme !== "object" || Array.isArray(c.theme))) {
+            return false;
+        }
         return true;
     }
     function writeStoredDraft(content) {
@@ -328,6 +371,101 @@
         syncBar();
     }
 
+    // ── Téma-segédek (normalizálás, alkalmazás, kontraszt, preset-egyezés) ─
+    function themeDefault() {
+        return { font: THEME_DEFAULT.font, colors: clone(THEME_DEFAULT.colors) };
+    }
+    function normalizeTheme(raw) {
+        if (window.rebiTheme && typeof window.rebiTheme.normalizeTheme === "function") {
+            return window.rebiTheme.normalizeTheme(raw);
+        }
+        var t = raw && typeof raw === "object" ? raw : {};
+        var font = typeof t.font === "string" && THEME_FONT_KEYS.indexOf(t.font) !== -1
+            ? t.font : THEME_DEFAULT.font;
+        var src = t.colors && typeof t.colors === "object" ? t.colors : {};
+        var colors = {};
+        THEME_COLOR_KEYS.forEach(function (k) {
+            var v = src[k];
+            colors[k] = typeof v === "string" && THEME_HEX_RE.test(v)
+                ? v.toLowerCase() : THEME_DEFAULT.colors[k];
+        });
+        return { font: font, colors: colors };
+    }
+    function applyTheme(theme) {
+        var t = normalizeTheme(theme);
+        if (window.rebiTheme && typeof window.rebiTheme.applyTheme === "function") {
+            t = window.rebiTheme.applyTheme(t);
+        } else {
+            var root = document.documentElement;
+            root.setAttribute("data-font", t.font);
+            THEME_COLOR_KEYS.forEach(function (k) {
+                root.style.setProperty(THEME_COLOR_VARS[k], t.colors[k]);
+            });
+        }
+        return t;
+    }
+    function setDraftThemeColor(key, value) {
+        if (!state.draft || !state.draft.theme) state.draft.theme = themeDefault();
+        if (!state.draft.theme.colors || typeof state.draft.theme.colors !== "object") {
+            state.draft.theme.colors = clone(THEME_DEFAULT.colors);
+        }
+        state.draft.theme.colors[key] = value;
+    }
+    function hexLuminance(hex) {
+        var channels = [1, 3, 5].map(function (i) {
+            var c = parseInt(hex.slice(i, i + 2), 16) / 255;
+            return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+    }
+    function contrastRatio(hexA, hexB) {
+        var a = hexLuminance(hexA);
+        var b = hexLuminance(hexB);
+        var hi = Math.max(a, b);
+        var lo = Math.min(a, b);
+        return (hi + 0.05) / (lo + 0.05);
+    }
+    function colorsMatch(a, b) {
+        for (var i = 0; i < THEME_COLOR_KEYS.length; i++) {
+            var k = THEME_COLOR_KEYS[i];
+            if (String(a[k] || "").toLowerCase() !== String(b[k] || "").toLowerCase()) return false;
+        }
+        return true;
+    }
+    function matchingPreset(colors) {
+        for (var i = 0; i < THEME_PRESETS.length; i++) {
+            if (colorsMatch(colors, THEME_PRESETS[i].colors)) return THEME_PRESETS[i].key;
+        }
+        return null;
+    }
+    function fontEntry(key) {
+        for (var i = 0; i < THEME_FONTS.length; i++) {
+            if (THEME_FONTS[i].key === key) return THEME_FONTS[i];
+        }
+        return THEME_FONTS[0];
+    }
+    function validateThemeModel(theme) {
+        var t = theme && typeof theme === "object" ? theme : {};
+        if (typeof t.font !== "string" || THEME_FONT_KEYS.indexOf(t.font) === -1) {
+            return { section: "appearance", path: "theme.font", message: "Érvénytelen betűcsalád." };
+        }
+        var colors = t.colors && typeof t.colors === "object" ? t.colors : {};
+        for (var i = 0; i < THEME_COLOR_ROWS.length; i++) {
+            var k = THEME_COLOR_ROWS[i].key;
+            var v = colors[k];
+            if (typeof v !== "string" || !THEME_HEX_RE.test(v)) {
+                return { section: "appearance", path: "theme.colors." + k, message: "Érvénytelen szín (pl. #f4eddf)." };
+            }
+        }
+        if (contrastRatio(colors.ink, colors.bg) < THEME_MIN_CONTRAST) {
+            return {
+                section: "appearance", path: "theme.colors.ink",
+                message: "A tinta és a háttér kontrasztja 4.5:1 alatt van."
+            };
+        }
+        return null;
+    }
+
     function normalizeDraft(c) {
         if (!c.altalanos || typeof c.altalanos !== "object") c.altalanos = {};
         if (!c.altalanos.intro || typeof c.altalanos.intro !== "object") c.altalanos.intro = {};
@@ -352,6 +490,8 @@
         });
         if (!c.eletrajz || typeof c.eletrajz !== "object") c.eletrajz = { items: [] };
         if (!Array.isArray(c.eletrajz.items)) c.eletrajz.items = [];
+        // A téma (betű + 6 szín) a piszkozat része; hiányában alapértelmezett.
+        c.theme = normalizeTheme(c.theme);
         return c;
     }
 
@@ -635,6 +775,266 @@
         refs.notice.replaceChildren.apply(refs.notice, kids);
     }
 
+    // ── Megjelenés szekció (a fül-tartalom ALATT, mindig látható) ────────
+    function clearThemeError() {
+        if (!state.themeError) return;
+        state.themeError = null;
+        if (refs.colorRows) {
+            THEME_COLOR_KEYS.forEach(function (k) {
+                var entry = refs.colorRows[k];
+                if (entry) entry.hex.classList.remove("is-invalid");
+            });
+        }
+    }
+    function updateContrast(colors) {
+        if (!refs.contrast) return;
+        Object.keys(refs.contrast).forEach(function (k) {
+            var entry = refs.contrast[k];
+            var ratio = contrastRatio(colors[k], colors.bg);
+            var ok = ratio >= entry.min;
+            entry.val.textContent = ratio.toFixed(1) + ":1";
+            entry.node.classList.toggle("is-ok", ok);
+            entry.node.classList.toggle("is-bad", !ok);
+            entry.node.setAttribute("data-ratio", ratio.toFixed(2));
+            entry.node.setAttribute("title", ok ? "Megfelelő kontraszt" : "Alacsony kontraszt");
+        });
+    }
+    function refreshAppearance(opts) {
+        if (!refs.appearanceFontName || !state.draft || !state.draft.theme) return;
+        var o = opts || {};
+        var theme = state.draft.theme;
+        var colors = theme.colors;
+        refs.appearanceFontName.textContent = fontEntry(theme.font).name.toUpperCase();
+        THEME_FONTS.forEach(function (f) {
+            var card = refs.fontCards && refs.fontCards[f.key];
+            if (!card) return;
+            var on = f.key === theme.font;
+            card.setAttribute("aria-pressed", on ? "true" : "false");
+            card.classList.toggle("is-selected", on);
+        });
+        var matched = matchingPreset(colors);
+        THEME_PRESETS.forEach(function (p) {
+            var card = refs.presetCards && refs.presetCards[p.key];
+            if (!card) return;
+            var on = p.key === matched;
+            card.setAttribute("aria-pressed", on ? "true" : "false");
+            card.classList.toggle("is-selected", on);
+        });
+        if (refs.customSwatch) refs.customSwatch.style.backgroundColor = colors.bg;
+        THEME_COLOR_KEYS.forEach(function (k) {
+            var dot = refs.customDots && refs.customDots[k];
+            if (dot) dot.style.backgroundColor = colors[k];
+        });
+        if (refs.customCard) {
+            var customOn = matched === null;
+            refs.customCard.classList.toggle("is-selected", customOn);
+            refs.customCard.setAttribute("data-selected", customOn ? "true" : "false");
+        }
+        THEME_COLOR_ROWS.forEach(function (row) {
+            var entry = refs.colorRows && refs.colorRows[row.key];
+            if (!entry) return;
+            var val = colors[row.key];
+            entry.pick.value = val;
+            if (entry.hex !== o.activeHex) {
+                entry.hex.value = val;
+                var errHere = !!(state.themeError && state.themeError.path === "theme.colors." + row.key);
+                entry.hex.classList.toggle("is-invalid", errHere);
+            }
+        });
+        updateContrast(colors);
+    }
+    function selectFont(key) {
+        if (!state.draft || !state.draft.theme) return;
+        if (THEME_FONT_KEYS.indexOf(key) === -1) return;
+        state.draft.theme.font = key;
+        clearThemeError();
+        applyTheme(state.draft.theme);
+        refreshAppearance();
+        markDirty();
+    }
+    function selectPreset(key) {
+        var preset = null;
+        THEME_PRESETS.forEach(function (p) { if (p.key === key) preset = p; });
+        if (!preset || !state.draft) return;
+        if (!state.draft.theme) state.draft.theme = themeDefault();
+        state.draft.theme.colors = clone(preset.colors);
+        clearThemeError();
+        applyTheme(state.draft.theme);
+        refreshAppearance();
+        markDirty();
+    }
+    function resetTheme() {
+        if (!state.draft) return;
+        state.draft.theme = themeDefault();
+        clearThemeError();
+        applyTheme(state.draft.theme);
+        refreshAppearance();
+        markDirty();
+    }
+
+    function buildAppearance() {
+        var section = el("section", {
+            class: "ad-appearance", id: "megjelenes",
+            "aria-labelledby": "ad-appearance-title"
+        });
+        var fontName = el("p", { class: "ad-appearance-sub", id: "ad-appearance-font", text: "" });
+        var reset = el("button", {
+            class: "ad-linkbtn ad-appearance-reset", type: "button", text: "Visszaállítás",
+            "aria-label": "Téma visszaállítása alapértelmezésre (Vanília, Libre Baskerville)"
+        });
+        reset.addEventListener("click", resetTheme);
+        section.appendChild(el("div", { class: "ad-appearance-head" },
+            el("div", { class: "ad-appearance-headtext" },
+                el("h2", { class: "ad-appearance-title", id: "ad-appearance-title", text: "Megjelenés" }),
+                fontName),
+            reset));
+        refs.appearanceFontName = fontName;
+
+        // Betűk: 6 kártya, mindegyik a saját családjával renderelt mintával.
+        refs.fontCards = {};
+        var fontsGrid = el("div", { class: "ad-fonts", role: "group", "aria-label": "Betűcsalád" });
+        THEME_FONTS.forEach(function (f) {
+            var card = el("button", {
+                class: "ad-font-card", type: "button", "data-font": f.key,
+                "aria-pressed": "false"
+            });
+            card.style.fontFamily = f.family;
+            card.appendChild(el("span", { class: "ad-font-name", text: f.name }));
+            card.appendChild(el("span", { class: "ad-font-title", text: "Pethő Rebeka" }));
+            card.appendChild(el("span", { class: "ad-font-meta", text: "fuvola · Koncertek — 2026. március 14." }));
+            card.appendChild(el("span", {
+                class: "ad-font-prose",
+                text: "A hajnali próba után a terem csendje még sokáig velünk maradt."
+            }));
+            card.appendChild(el("span", { class: "ad-font-specimens" },
+                el("span", { class: "ad-font-bold", text: "Bold" }),
+                el("span", { class: "ad-font-italic", text: "dőlt" })));
+            card.addEventListener("click", function () { selectFont(f.key); });
+            refs.fontCards[f.key] = card;
+            fontsGrid.appendChild(card);
+        });
+        section.appendChild(el("div", { class: "ad-appearance-block" },
+            el("h3", { class: "ad-appearance-h", text: "Betűk" }),
+            fontsGrid));
+
+        // Színkombinációk: 5 preset + „Egyedi” kártya (a jelenlegi színekkel).
+        refs.presetCards = {};
+        var presetsGrid = el("div", { class: "ad-presets", role: "group", "aria-label": "Színkombinációk" });
+        THEME_PRESETS.forEach(function (p) {
+            var card = el("button", {
+                class: "ad-preset", type: "button", "data-preset": p.key, "aria-pressed": "false"
+            });
+            card.appendChild(el("span", { class: "ad-preset-name", text: p.name }));
+            var swatch = el("span", { class: "ad-preset-swatch" });
+            swatch.style.backgroundColor = p.colors.bg;
+            THEME_COLOR_KEYS.forEach(function (k) {
+                var dot = el("i", { class: "ad-preset-dot", "aria-hidden": "true" });
+                dot.style.backgroundColor = p.colors[k];
+                swatch.appendChild(dot);
+            });
+            card.appendChild(swatch);
+            card.addEventListener("click", function () { selectPreset(p.key); });
+            refs.presetCards[p.key] = card;
+            presetsGrid.appendChild(card);
+        });
+        var customCard = el("div", {
+            class: "ad-preset ad-preset--custom", "data-preset": "egyedi", role: "status",
+            "aria-label": "Egyedi színkombináció"
+        });
+        customCard.appendChild(el("span", { class: "ad-preset-name", text: "Egyedi" }));
+        var customSwatch = el("span", { class: "ad-preset-swatch" });
+        var customDots = {};
+        THEME_COLOR_KEYS.forEach(function (k) {
+            var dot = el("i", { class: "ad-preset-dot", "aria-hidden": "true" });
+            customSwatch.appendChild(dot);
+            customDots[k] = dot;
+        });
+        customCard.appendChild(customSwatch);
+        refs.customCard = customCard;
+        refs.customSwatch = customSwatch;
+        refs.customDots = customDots;
+        presetsGrid.appendChild(customCard);
+        section.appendChild(el("div", { class: "ad-appearance-block" },
+            el("h3", { class: "ad-appearance-h", text: "Színkombinációk" }),
+            presetsGrid));
+
+        // Egyéni színek: 6 sor (color picker + hex mező) + kontraszt-kijelzés.
+        refs.colorRows = {};
+        var colorsBox = el("div", { class: "ad-colors" });
+        THEME_COLOR_ROWS.forEach(function (row) {
+            var id = "ad-color-" + row.key;
+            var pick = el("input", {
+                class: "ad-color-pick", type: "color", id: id, "data-color-key": row.key,
+                "aria-label": row.label + " színe"
+            });
+            var hex = el("input", {
+                class: "ad-input ad-hex", type: "text", maxlength: "7",
+                pattern: "#[0-9a-fA-F]{6}", spellcheck: "false", autocomplete: "off",
+                "data-path": "theme.colors." + row.key, "data-color-hex": row.key,
+                "aria-label": row.label + " hex kód", placeholder: "#rrggbb"
+            });
+            pick.addEventListener("input", function () {
+                var v = String(pick.value || "").toLowerCase();
+                if (!THEME_HEX_RE.test(v)) return;
+                setDraftThemeColor(row.key, v);
+                clearThemeError();
+                hex.value = v;
+                hex.classList.remove("is-invalid");
+                applyTheme(state.draft.theme);
+                refreshAppearance({ activeHex: hex });
+                markDirty();
+            });
+            hex.addEventListener("input", function () {
+                var raw = String(hex.value || "");
+                if (THEME_HEX_RE.test(raw)) {
+                    hex.classList.remove("is-invalid");
+                    clearThemeError();
+                    setDraftThemeColor(row.key, raw.toLowerCase());
+                    applyTheme(state.draft.theme);
+                    refreshAppearance({ activeHex: hex });
+                    markDirty();
+                } else {
+                    hex.classList.add("is-invalid");
+                }
+            });
+            hex.addEventListener("blur", function () {
+                var raw = String(hex.value || "").trim();
+                if (THEME_HEX_RE.test(raw)) {
+                    hex.value = raw.toLowerCase();
+                    hex.classList.remove("is-invalid");
+                }
+            });
+            colorsBox.appendChild(el("div", { class: "ad-color-row" },
+                el("label", { class: "ad-label", "for": id, text: row.label }),
+                pick,
+                hex));
+            refs.colorRows[row.key] = { pick: pick, hex: hex };
+        });
+        section.appendChild(el("div", { class: "ad-appearance-block" },
+            el("h3", { class: "ad-appearance-h", text: "Egyéni színek" }),
+            colorsBox));
+
+        refs.contrast = {};
+        var contrastBox = el("div", {
+            class: "ad-contrast", role: "group", "aria-label": "Kontrasztarányok (WCAG)"
+        });
+        [
+            { key: "ink", label: "Tinta / háttér", min: THEME_MIN_CONTRAST },
+            { key: "ink2", label: "Halk tinta / háttér", min: THEME_MIN_CONTRAST },
+            { key: "accent", label: "Kiemelés / háttér", min: THEME_MIN_ACCENT_CONTRAST }
+        ].forEach(function (c) {
+            var valEl = el("span", { class: "ad-contrast-val", text: "" });
+            var item = el("p", { class: "ad-contrast-item", "data-contrast": c.key },
+                el("span", { class: "ad-contrast-label", text: c.label }), valEl);
+            contrastBox.appendChild(item);
+            refs.contrast[c.key] = { node: item, val: valEl, min: c.min };
+        });
+        section.appendChild(contrastBox);
+
+        refreshAppearance();
+        return section;
+    }
+
     // ── Editor váz ───────────────────────────────────────────────────────
     function buildEditor() {
         state.view = "editor";
@@ -700,6 +1100,11 @@
         var mbar = el("div", { class: "ad-mbar" }, refs.statusMob, refs.previewMob, refs.publishMob);
 
         main.replaceChildren(bar, refs.notice, refs.tabs, refs.editor, mfoot, mbar, refs.live);
+
+        state.draft.theme = normalizeTheme(state.draft.theme);
+        applyTheme(state.draft.theme);
+        refs.appearance = buildAppearance();
+        refs.editor.after(refs.appearance);
 
         updateTabStates();
         renderSection();
@@ -1452,6 +1857,8 @@
     function validateModel() {
         var d = state.draft;
         var e;
+        e = validateThemeModel(d.theme);
+        if (e) return e;
         e = validateValue({ max: 3000, required: true }, d.altalanos.intro.hu);
         if (e) return { section: "altalanos", path: "altalanos.intro.hu", message: e };
         e = validateValue({ max: 3000 }, d.altalanos.intro.en);
@@ -1566,6 +1973,26 @@
         var err = validateModel();
         if (!err) return true;
         state.touched[err.path] = true;
+        if (err.section === "appearance") {
+            state.themeError = err;
+            refreshAppearance();
+            syncBar();
+            state.notice = {
+                kind: "error",
+                text: "A közzététel előtt javítsd a megjelenést: " + err.message,
+                retry: false
+            };
+            renderNotice();
+            if (err.path === "theme.font") {
+                var card = refs.fontCards && refs.fontCards[state.draft.theme.font];
+                if (card) {
+                    try { card.focus({ preventScroll: false }); } catch (e2) { card.focus(); }
+                }
+            } else {
+                focusPath(err.path);
+            }
+            return false;
+        }
         revealPath(err.path);
         if (state.active !== err.section) {
             state.active = err.section;
@@ -1660,15 +2087,18 @@
         state.draftStored = false;
         state.published = null;
         state.notice = null;
+        state.themeError = null;
         state.openConcert = null;
         state.openProject = null;
         state.openFelvetel = null;
         state.touched = {};
         videoRaw = new WeakMap();
         removeStoredDraft();
+        applyTheme(state.draft.theme);
         renderNotice();
         updateTabStates();
         renderSection();
+        refreshAppearance();
         syncBar();
     }
 
@@ -1699,7 +2129,7 @@
             var server = normalizeDraft(clone(r.data));
             // csak az ismert szekciók kerülnek a szerkesztőbe
             var picked = {};
-            ["altalanos", "projektek", "elerhetoseg", "felvetelek", "eletrajz", "koncertek"]
+            ["altalanos", "projektek", "elerhetoseg", "felvetelek", "eletrajz", "koncertek", "theme"]
                 .forEach(function (key) { if (server[key] !== undefined) picked[key] = server[key]; });
             server = normalizeDraft(picked);
             state.server = server;

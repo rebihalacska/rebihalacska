@@ -13,6 +13,7 @@ const FILES = {
     felvetelek: "content/felvetelek.json",
     eletrajz: "content/eletrajz.json",
     koncertek: "concerts.json",
+    theme: "content/theme.json",
 };
 
 const LIMITS = {
@@ -106,6 +107,71 @@ function checkFree(v, field, depth) {
     return fail(field, "Érvénytelen érték.");
 }
 
+// A főoldal hero képe (Card 2). Régi fájl (hero nélkül) is érvényes: a hiányzó
+// hero (vagy annak hiányzó mezője) az alapértékkel töltődik.
+const DEFAULT_HERO = {
+    src: "/assets/photos/0328.jpg",
+    focus: "50% 0%",
+    alt: { hu: "Pethő Rebeka fuvolával", en: "Pethő Rebeka with her flute" },
+};
+const HERO_PATH_RE = /^\/(?!\/)(?!.*\.\.)\S*$/;
+const HERO_URL_RE = /^https:\/\/\S+$/i;
+const HERO_FOCUS_RE = /^(\d{1,3})% (\d{1,3})%$/;
+const HERO_ALT_MAX = 200;
+
+function defaultHero() {
+    return { src: DEFAULT_HERO.src, focus: DEFAULT_HERO.focus, alt: { hu: DEFAULT_HERO.alt.hu, en: DEFAULT_HERO.alt.en } };
+}
+
+function validateHero(v) {
+    const field = "altalanos.hero";
+    if (v === undefined || v === null) return { ok: true, value: defaultHero() };
+    if (!isPlainObject(v)) return fail(field, "Objektum szükséges.");
+    const hero = defaultHero();
+
+    if (v.src !== undefined) {
+        if (typeof v.src !== "string") return fail(field + ".src", "Szöveg szükséges.");
+        if (v.src.length > LIMITS.photo) {
+            return fail(field + ".src", "Túl hosszú útvonal (legfeljebb " + LIMITS.photo + " karakter).");
+        }
+        if (!HERO_PATH_RE.test(v.src) && !HERO_URL_RE.test(v.src)) {
+            return fail(field + ".src", "Érvénytelen képútvonal (/… vagy https://… szükséges).");
+        }
+        hero.src = v.src;
+    }
+
+    if (v.focus !== undefined) {
+        if (typeof v.focus !== "string") return fail(field + ".focus", "Szöveg szükséges.");
+        const m = HERO_FOCUS_RE.exec(v.focus.trim());
+        if (!m) return fail(field + ".focus", "Érvénytelen fókuszpont (pl. 50% 0%).");
+        const fx = Number(m[1]);
+        const fy = Number(m[2]);
+        if (fx > 100 || fy > 100) return fail(field + ".focus", "A fókuszpont 0–100% között lehet.");
+        hero.focus = fx + "% " + fy + "%";
+    }
+
+    if (v.alt !== undefined && v.alt !== null) {
+        if (!isPlainObject(v.alt)) return fail(field + ".alt", "Objektum szükséges.");
+        for (const k of Object.keys(v.alt)) {
+            if (k !== "hu" && k !== "en") {
+                return fail(field + ".alt." + String(k).slice(0, 40), "Ismeretlen mező.");
+            }
+        }
+        if (v.alt.hu !== undefined) {
+            const hu = checkString(v.alt.hu, field + ".alt.hu", HERO_ALT_MAX);
+            if (!hu.ok) return hu;
+            hero.alt.hu = hu.value;
+        }
+        if (v.alt.en !== undefined) {
+            const en = checkString(v.alt.en, field + ".alt.en", HERO_ALT_MAX);
+            if (!en.ok) return en;
+            hero.alt.en = en.value;
+        }
+    }
+
+    return { ok: true, value: hero };
+}
+
 function validateAltalanos(v) {
     const field = "altalanos";
     if (!isPlainObject(v)) return fail(field, "Objektum szükséges.");
@@ -114,7 +180,9 @@ function validateAltalanos(v) {
     if (!hu.ok) return hu;
     const en = checkString(v.intro.en, "altalanos.intro.en", LIMITS.long);
     if (!en.ok) return en;
-    return { ok: true, value: { intro: { hu: hu.value, en: en.value } } };
+    const hero = validateHero(v.hero);
+    if (!hero.ok) return hero;
+    return { ok: true, value: { intro: { hu: hu.value, en: en.value }, hero: hero.value } };
 }
 
 function validateProjektek(v) {
@@ -309,6 +377,51 @@ function validateKoncertek(v) {
     return { ok: true, value: out };
 }
 
+// Téma-modell (content/theme.json): 6 betűcsalád whitelist + 6 hex szín.
+// Kontraszt-őr: a tinta (ink) és a háttér (bg) aránya legalább 4.5:1 (WCAG AA).
+const THEME_FONTS = ["librebaskerville", "ebgaramond", "newsreader", "spectral", "literata", "lora"];
+const THEME_COLORS = ["bg", "dim", "ink", "ink2", "rule", "accent"];
+const THEME_HEX_RE = /^#[0-9a-fA-F]{6}$/;
+const MIN_CONTRAST = 4.5;
+
+function hexLuminance(hex) {
+    const channels = [1, 3, 5].map(function (i) {
+        const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+        return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+}
+
+function contrastRatio(hexA, hexB) {
+    const a = hexLuminance(hexA);
+    const b = hexLuminance(hexB);
+    const hi = Math.max(a, b);
+    const lo = Math.min(a, b);
+    return (hi + 0.05) / (lo + 0.05);
+}
+
+function validateTheme(v) {
+    const field = "theme";
+    if (!isPlainObject(v)) return fail(field, "Objektum szükséges.");
+    if (typeof v.font !== "string" || THEME_FONTS.indexOf(v.font) === -1) {
+        return fail(field + ".font", "Érvénytelen betűcsalád.");
+    }
+    if (!isPlainObject(v.colors)) return fail(field + ".colors", "Objektum szükséges.");
+    // Ismeretlen színkulcs eldobva; mind a 6 ismert kulcs kötelező érvényes hex.
+    const colors = {};
+    for (const k of THEME_COLORS) {
+        const c = v.colors[k];
+        if (typeof c !== "string" || !THEME_HEX_RE.test(c)) {
+            return fail(field + ".colors." + k, "Érvénytelen szín (pl. #f4eddf).");
+        }
+        colors[k] = c.toLowerCase();
+    }
+    if (contrastRatio(colors.ink, colors.bg) < MIN_CONTRAST) {
+        return fail(field + ".colors." + "ink", "A tinta és a háttér kontrasztja 4.5:1 alatt van.");
+    }
+    return { ok: true, value: { font: v.font, colors: colors } };
+}
+
 const VALIDATORS = {
     altalanos: validateAltalanos,
     projektek: validateProjektek,
@@ -316,6 +429,7 @@ const VALIDATORS = {
     felvetelek: validateFelvetelek,
     eletrajz: function (v) { return validateEmptyList(v, "eletrajz"); },
     koncertek: validateKoncertek,
+    theme: validateTheme,
 };
 
 // Bemenet: a publish body `content` mezője. Kimenet: {ok:true, files:[{name,path,text}]}
@@ -348,10 +462,17 @@ module.exports = {
     MAX_FILE_BYTES,
     FILES,
     LIMITS,
+    DEFAULT_HERO,
+    THEME_FONTS,
+    THEME_COLORS,
+    MIN_CONTRAST,
+    contrastRatio,
     validateContent,
+    validateHero,
     validateAltalanos,
     validateProjektek,
     validateElerhetoseg,
     validateFelvetelek,
     validateKoncertek,
+    validateTheme,
 };

@@ -11,7 +11,7 @@
            ~980px-es reload-igazítás alatt) ne villanjon fel sem az asztali
            menüsor, sem a mobil menü panelje. 961–1024px között a styles.css
            állítja vissza az asztali fejlécet. */
-        html { background: #f4eddf; }
+        html { background: var(--bg); }
         @media (max-width: 1024px) {
             .site-header > .home-btn,
             .site-header > .nav,
@@ -20,7 +20,34 @@
         }
     </style>
 
-    <script>document.documentElement.classList.add("is-loading");</script>
+    <script>
+    document.documentElement.classList.add("is-loading");
+    /* Téma-égés: a localStorage cache-ből még a styles.css előtt, első festésre
+       (data-font az <html>-re + a 6 szín inline style-ként). Cache nélkül az
+       alapértelmezések (Libre Baskerville, Vanília). A main.js hydration a
+       content/theme.json-nal frissíti a cache-t. */
+    (function () {
+        var FONTS = ["librebaskerville", "ebgaramond", "newsreader", "spectral", "literata", "lora"];
+        var DEF_FONT = "librebaskerville";
+        var DEF_COLORS = { bg: "#f4eddf", dim: "#eadfcc", ink: "#221d15", ink2: "#62594a", rule: "#c6b9a1", accent: "#b00d14" };
+        var VARS = { bg: "--bg", dim: "--dim", ink: "--ink", ink2: "--ink-2", rule: "--rule", accent: "--accent" };
+        var HEX = /^#[0-9a-fA-F]{6}$/;
+        var theme = null;
+        try {
+            var raw = window.localStorage.getItem("rebi_theme_v1");
+            if (raw) theme = JSON.parse(raw);
+        } catch (e) { theme = null; }
+        var font = theme && typeof theme.font === "string" && FONTS.indexOf(theme.font) !== -1 ? theme.font : DEF_FONT;
+        var colors = theme && theme.colors && typeof theme.colors === "object" ? theme.colors : {};
+        var root = document.documentElement;
+        root.setAttribute("data-font", font);
+        for (var k in VARS) {
+            var v = colors[k];
+            if (typeof v !== "string" || !HEX.test(v)) v = DEF_COLORS[k];
+            root.style.setProperty(VARS[k], v);
+        }
+    })();
+    </script>
     <link rel="stylesheet" href="/styles.css">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="icon" href="/favicon.ico" sizes="any">

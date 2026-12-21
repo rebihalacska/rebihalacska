@@ -1250,6 +1250,78 @@
         });
     }
 
+    // ── Téma (content/theme.json → font + 6 szín) ────────────────────────
+    // A pre-paint script a localStorage cache-ből már az első festésre
+    // alkalmazza; itt a hydration a friss content/theme.json-nel szinkronizál
+    // és frissíti a cache-t. data-font az <html>-re, a 6 szín inline
+    // style-ként a document.documentElement-en (a származtatott --cream /
+    // --band / --grid-line a CSS-ben ezekből képződik).
+    // ?draft=1 előnézetben a draft `theme`-je nyer, a cache-hez nem nyúlunk.
+    var THEME_KEY = "rebi_theme_v1";
+    var THEME_FONTS = ["librebaskerville", "ebgaramond", "newsreader", "spectral", "literata", "lora"];
+    var THEME_COLOR_VARS = { bg: "--bg", dim: "--dim", ink: "--ink", ink2: "--ink-2", rule: "--rule", accent: "--accent" };
+    var THEME_DEFAULT = {
+        font: "librebaskerville",
+        colors: { bg: "#f4eddf", dim: "#eadfcc", ink: "#221d15", ink2: "#62594a", rule: "#c6b9a1", accent: "#b00d14" }
+    };
+    var THEME_HEX_RE = /^#[0-9a-fA-F]{6}$/;
+
+    function normalizeTheme(raw) {
+        var t = raw && typeof raw === "object" ? raw : {};
+        var font = typeof t.font === "string" && THEME_FONTS.indexOf(t.font) !== -1 ? t.font : THEME_DEFAULT.font;
+        var src = t.colors && typeof t.colors === "object" ? t.colors : {};
+        var colors = {};
+        for (var k in THEME_COLOR_VARS) {
+            if (!Object.prototype.hasOwnProperty.call(THEME_COLOR_VARS, k)) continue;
+            var v = src[k];
+            colors[k] = typeof v === "string" && THEME_HEX_RE.test(v) ? v.toLowerCase() : THEME_DEFAULT.colors[k];
+        }
+        return { font: font, colors: colors };
+    }
+
+    function applyTheme(theme) {
+        var t = normalizeTheme(theme);
+        var root = document.documentElement;
+        root.setAttribute("data-font", t.font);
+        for (var k in THEME_COLOR_VARS) {
+            if (!Object.prototype.hasOwnProperty.call(THEME_COLOR_VARS, k)) continue;
+            root.style.setProperty(THEME_COLOR_VARS[k], t.colors[k]);
+        }
+        return t;
+    }
+
+    function cacheTheme(theme) {
+        try { window.localStorage.setItem(THEME_KEY, JSON.stringify(theme)); } catch (err) { /* ignore */ }
+    }
+
+    function hydrateTheme() {
+        var draftTheme = draftSection("theme");
+        if (draftTheme !== null) {
+            applyTheme(draftTheme);
+            return Promise.resolve();
+        }
+        return fetch("/content/theme.json", { cache: "no-store" })
+            .then(function (res) {
+                if (!res.ok) throw new Error("HTTP " + res.status);
+                return res.json();
+            })
+            .then(function (data) {
+                var t = applyTheme(data);
+                cacheTheme(t);
+            })
+            .catch(function () { /* a pre-paint cache (vagy alap) marad */ });
+    }
+
+    // A /admin/ (Card B) innen hívja a témát a kliensoldali előnézethez.
+    window.rebiTheme = {
+        applyTheme: applyTheme,
+        normalizeTheme: normalizeTheme,
+        cacheTheme: cacheTheme,
+        KEY: THEME_KEY,
+        DEFAULT: THEME_DEFAULT,
+        FONTS: THEME_FONTS
+    };
+
     // ── Tartalom-hidratálás (content/*.json) ─────────────────────────────
     // A statikus HTML marad az alapértelmezett (nincs JS / fetch-hiba esetén
     // semmi nem törik). A JSON csak akkor ír a DOM-ba, ha a szöveg eltér.
@@ -1314,6 +1386,100 @@
     function setTextIfChanged(el, text) {
         if (!el || typeof text !== "string") return;
         if (el.textContent !== text) el.textContent = text;
+    }
+
+    // ── Főoldal hero képe (content/altalanos.json → hero) ───────────────
+    // A statikus HTML a 0328-as alapképet hozza (srcset/sizes + preload).
+    // Ha a hero.src az alapértelmezett 0328, MARAD a srcset/sizes; feltöltött
+    // (más) képnél csak a src él — a srcset/sizes törlődik, és a head
+    // <link rel="preload" as="image"> href-je is a hero.src lesz
+    // (imagesrcset/imagesizes nélkül). A fókusz (object-position) és az alt
+    // a modellből jön; a data-en-alt a nyelvváltáshoz szinkronban marad.
+    var HERO_DEFAULT = {
+        src: "/assets/photos/0328.jpg",
+        focus: "50% 0%",
+        alt: { hu: "Pethő Rebeka fuvolával", en: "Pethő Rebeka with her flute" }
+    };
+    var HERO_FOCUS_RE = /^\d{1,3}% \d{1,3}%$/;
+    var heroOrigAttrs = typeof WeakMap === "function" ? new WeakMap() : null;
+
+    function normalizeHero(raw) {
+        var h = raw && typeof raw === "object" ? raw : {};
+        var alt = h.alt && typeof h.alt === "object" ? h.alt : {};
+        var src = typeof h.src === "string" && h.src ? h.src : HERO_DEFAULT.src;
+        var focus = typeof h.focus === "string" && HERO_FOCUS_RE.test(h.focus) ? h.focus : HERO_DEFAULT.focus;
+        return {
+            src: src,
+            focus: focus,
+            alt: {
+                hu: typeof alt.hu === "string" ? alt.hu : HERO_DEFAULT.alt.hu,
+                en: typeof alt.en === "string" ? alt.en : HERO_DEFAULT.alt.en
+            }
+        };
+    }
+
+    function applyHeroPreload(hero, isDefault) {
+        var link = document.querySelector('link[rel="preload"][as="image"]');
+        if (!link) return;
+        if (isDefault) {
+            if (link.dataset.heroOrigHref !== undefined) {
+                link.setAttribute("href", link.dataset.heroOrigHref);
+                if (link.dataset.heroOrigSrcset) link.setAttribute("imagesrcset", link.dataset.heroOrigSrcset);
+                else link.removeAttribute("imagesrcset");
+                if (link.dataset.heroOrigSizes) link.setAttribute("imagesizes", link.dataset.heroOrigSizes);
+                else link.removeAttribute("imagesizes");
+                delete link.dataset.heroOrigHref;
+                delete link.dataset.heroOrigSrcset;
+                delete link.dataset.heroOrigSizes;
+            }
+            return;
+        }
+        if (link.dataset.heroOrigHref === undefined) {
+            link.dataset.heroOrigHref = link.getAttribute("href") || "";
+            link.dataset.heroOrigSrcset = link.getAttribute("imagesrcset") || "";
+            link.dataset.heroOrigSizes = link.getAttribute("imagesizes") || "";
+        }
+        link.setAttribute("href", hero.src);
+        link.removeAttribute("imagesrcset");
+        link.removeAttribute("imagesizes");
+    }
+
+    function applyHero(data) {
+        var hero = normalizeHero(data && data.hero);
+        var isDefault = hero.src === HERO_DEFAULT.src;
+        var lang = contentLang();
+        var enAlt = hero.alt.en || hero.alt.hu;
+        var altText = lang === "en" ? enAlt : hero.alt.hu;
+        document.querySelectorAll(".hero-frame img, .m-page-photo img").forEach(function (img) {
+            if (!img.isConnected) return;
+            if (heroOrigAttrs && !heroOrigAttrs.has(img)) {
+                heroOrigAttrs.set(img, {
+                    srcset: img.getAttribute("srcset"),
+                    sizes: img.getAttribute("sizes")
+                });
+            }
+            var orig = heroOrigAttrs ? heroOrigAttrs.get(img) : null;
+            img.style.objectFit = "cover";
+            img.style.objectPosition = hero.focus;
+            img.dataset.huAlt = hero.alt.hu;
+            img.dataset.enAlt = enAlt;
+            img.setAttribute("data-en-alt", enAlt);
+            if (img.getAttribute("alt") !== altText) img.setAttribute("alt", altText);
+            if (img.getAttribute("src") !== hero.src) img.setAttribute("src", hero.src);
+            if (isDefault) {
+                if (orig && orig.srcset && img.getAttribute("srcset") !== orig.srcset) img.setAttribute("srcset", orig.srcset);
+                if (orig && orig.sizes && img.getAttribute("sizes") !== orig.sizes) img.setAttribute("sizes", orig.sizes);
+            } else {
+                img.removeAttribute("srcset");
+                img.removeAttribute("sizes");
+            }
+        });
+        applyHeroPreload(hero, isDefault);
+    }
+
+    function applyAltalanos(data) {
+        applyIntro(data);
+        applyHero(data);
     }
 
     function applyIntro(data) {
@@ -1631,19 +1797,27 @@
 
     function hydrateContent() {
         var main = document.querySelector("main.page");
-        if (!main) return;
+        if (!main) return Promise.resolve();
+        var tasks = [];
         if (main.querySelector(".hero-intro, .m-cell.m-intro")) {
-            fetchContent("altalanos").then(applyIntro);
+            tasks.push(fetchContent("altalanos").then(applyAltalanos));
         }
         if (main.querySelector(".p-list, .m-proj-grid")) {
-            fetchContent("projektek").then(applyProjects);
+            tasks.push(fetchContent("projektek").then(applyProjects));
         }
         if (main.classList.contains("page-elerhetoseg")) {
-            fetchContent("elerhetoseg").then(applyContact);
+            tasks.push(fetchContent("elerhetoseg").then(applyContact));
         }
         if (main.classList.contains("page-felvetelek")) {
-            fetchContent("felvetelek").then(applyFelvetelek);
+            tasks.push(fetchContent("felvetelek").then(applyFelvetelek));
         }
+        // A helyben szerkesztő (inline-edit.js) a hidratálás UTÁN köti a
+        // data-edit attribútumokat (a mezőtérkép a tartalom-modellre épül).
+        return Promise.all(tasks).then(function () {
+            try {
+                window.dispatchEvent(new CustomEvent("site:hydrated"));
+            } catch (err) { /* ignore */ }
+        });
     }
 
     // ── /koncertek/: félmagas naptár ────────────────────────────────────
@@ -4178,6 +4352,48 @@
     // hogy a fejléc újratöltés nélkül is megkapja a sávot és a sort.
     var adminNavBusy = false;
 
+    // Az admin-session állapot megosztása a helyben szerkesztővel
+    // (inline-edit.js): null = még nem tudjuk, true/false = a
+    // GET /api/admin/session (vagy az admin:session esemény) eredménye.
+    var adminSessionState = null;
+    var adminSessionListeners = [];
+    function reportAdminSession(ok) {
+        var v = ok === true;
+        if (adminSessionState === v) return;
+        adminSessionState = v;
+        if (v) document.documentElement.setAttribute("data-admin", "1");
+        else document.documentElement.removeAttribute("data-admin");
+        adminSessionListeners.slice().forEach(function (fn) {
+            try { fn(v); } catch (err) { /* ignore */ }
+        });
+        try {
+            window.dispatchEvent(new CustomEvent("site:admin", { detail: { ok: v } }));
+        } catch (err) { /* ignore */ }
+    }
+
+    // Publikus horog a helyben szerkesztőnek (inline-edit.js).
+    window.RebiSite = {
+        adminState: function () { return adminSessionState; },
+        onAdmin: function (fn) {
+            if (typeof fn !== "function") return;
+            if (adminSessionState !== null) {
+                try { fn(adminSessionState); } catch (err) { /* ignore */ }
+            } else {
+                adminSessionListeners.push(fn);
+            }
+        },
+        lang: currentLang,
+        applySection: function (name, section) {
+            if (name === "altalanos") applyAltalanos(section);
+            else if (name === "projektek") applyProjects(section);
+            else if (name === "elerhetoseg") applyContact(section);
+            else if (name === "felvetelek") applyFelvetelek(section);
+        },
+        layoutProjectBands: layoutProjectBands,
+        buildAllGrids: buildAllGrids,
+        finishMorph: finishMorph
+    };
+
     // Kijelentkezés a fejléc Admin gombjának helyén (csak az /admin/ lapon,
     // bejelentkezve): POST /api/admin/logout → reload a login nézetre.
     function doAdminSignOut() {
@@ -4259,7 +4475,10 @@
 
     function ensureAdminNav() {
         if (adminNavBusy || !header) return;
-        if (header.querySelector(".admin-strip") || header.querySelector(".m-row-admin")) return;
+        if (header.querySelector(".admin-strip") || header.querySelector(".m-row-admin")) {
+            reportAdminSession(true);
+            return;
+        }
         adminNavBusy = true;
         fetch("/api/admin/session", { cache: "no-store", credentials: "same-origin" })
             .then(function (res) {
@@ -4267,9 +4486,14 @@
                 return res.json();
             })
             .then(function (data) {
-                if (data && data.ok === true) buildAdminNav(header);
+                if (data && data.ok === true) {
+                    buildAdminNav(header);
+                    reportAdminSession(true);
+                } else {
+                    reportAdminSession(false);
+                }
             })
-            .catch(function () { /* nincs API (serve.py) → csendben semmi */ })
+            .catch(function () { /* nincs API → csendben semmi */ reportAdminSession(false); })
             .then(function () { adminNavBusy = false; });
     }
 
@@ -4278,12 +4502,14 @@
         if (!detail || !header) return;
         if (detail.ok) {
             buildAdminNav(header);
+            reportAdminSession(true);
         } else if (detail.ok === false) {
             var strip = header.querySelector(".admin-strip");
             if (strip && strip.parentNode) strip.parentNode.removeChild(strip);
             var move = header.querySelector(".m-move-admin");
             if (move && move.parentNode) move.parentNode.removeChild(move);
             setActive(window.location.pathname, true);
+            reportAdminSession(false);
         }
     });
 
@@ -4559,6 +4785,7 @@
 
     setActive(window.location.pathname, true);
     ensureAdminNav();
+    hydrateTheme();
     prefetchOnIntent();
     // Keskeny nézet: a menü gombja / a menü nyitása előtt a linkekre mutatás
     // (pointerdown / touchstart / focus) előtölti a céloldalt — azonnali

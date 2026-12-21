@@ -6,6 +6,7 @@
 const REPO = "rebihalacska/rebihalacska";
 const BRANCH = "main";
 const COMMIT_MESSAGE = "Tartalom: admin felületről közzétéve";
+const HERO_COMMIT_MESSAGE = "Fő kép cseréje — admin";
 const API = "https://api.github.com";
 
 function headers(token) {
@@ -39,8 +40,9 @@ async function gh(token, path, options) {
     return data;
 }
 
-// files: [{path, text}] -> {commit: sha}
-async function publishFiles(token, files) {
+// entries: [{path, base64}] — a blobokat base64-ként tölti fel, egy tree-be
+// teszi, commitolja a main-re és a ref-et nem-force módon lépteti.
+async function commitBlobs(token, entries, message) {
     const repoPath = "/repos/" + REPO;
     const ref = await gh(token, repoPath + "/git/ref/heads/" + BRANCH);
     if (!ref || !ref.object || typeof ref.object.sha !== "string") {
@@ -54,16 +56,16 @@ async function publishFiles(token, files) {
     const baseTree = parentCommit.tree.sha;
 
     const tree = [];
-    for (const file of files) {
+    for (const entry of entries) {
         const blob = await gh(token, repoPath + "/git/blobs", {
             method: "POST",
             body: {
-                content: Buffer.from(file.text, "utf8").toString("base64"),
+                content: entry.base64,
                 encoding: "base64",
             },
         });
         if (!blob || typeof blob.sha !== "string") throw new Error("A GitHub blob válasz érvénytelen.");
-        tree.push({ path: file.path, mode: "100644", type: "blob", sha: blob.sha });
+        tree.push({ path: entry.path, mode: "100644", type: "blob", sha: blob.sha });
     }
 
     const newTree = await gh(token, repoPath + "/git/trees", {
@@ -74,7 +76,7 @@ async function publishFiles(token, files) {
 
     const newCommit = await gh(token, repoPath + "/git/commits", {
         method: "POST",
-        body: { message: COMMIT_MESSAGE, tree: newTree.sha, parents: [headSha] },
+        body: { message: message || COMMIT_MESSAGE, tree: newTree.sha, parents: [headSha] },
     });
     if (!newCommit || typeof newCommit.sha !== "string") throw new Error("A GitHub commit válasz érvénytelen.");
 
@@ -86,4 +88,21 @@ async function publishFiles(token, files) {
     return { commit: newCommit.sha };
 }
 
-module.exports = { REPO, BRANCH, COMMIT_MESSAGE, publishFiles };
+// files: [{path, text}] -> {commit: sha}
+async function publishFiles(token, files) {
+    const entries = files.map(function (file) {
+        return { path: file.path, base64: Buffer.from(file.text, "utf8").toString("base64") };
+    });
+    return commitBlobs(token, entries, COMMIT_MESSAGE);
+}
+
+// file: {path, base64, message?} -> {commit: sha} — bináris (kép) feltöltés.
+async function publishImage(token, file) {
+    return commitBlobs(
+        token,
+        [{ path: file.path, base64: file.base64 }],
+        file.message || HERO_COMMIT_MESSAGE
+    );
+}
+
+module.exports = { REPO, BRANCH, COMMIT_MESSAGE, HERO_COMMIT_MESSAGE, publishFiles, publishImage };

@@ -11,6 +11,7 @@ const elerhetoseg = require("../../content/elerhetoseg.json");
 const felvetelek = require("../../content/felvetelek.json");
 const eletrajz = require("../../content/eletrajz.json");
 const koncertek = require("../../concerts.json");
+const theme = require("../../content/theme.json");
 
 module.exports = async function handler(req, res) {
     if (!requireMethod(req, res, "GET")) return;
@@ -18,5 +19,5 @@ module.exports = async function handler(req, res) {
         sendError(res, 401, "unauthorized", "Bejelentkezés szükséges.");
         return;
     }
-    sendJson(res, 200, { altalanos, projektek, elerhetoseg, felvetelek, eletrajz, koncertek });
+    sendJson(res, 200, { altalanos, projektek, elerhetoseg, felvetelek, eletrajz, koncertek, theme });
 };

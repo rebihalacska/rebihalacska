@@ -6,8 +6,8 @@
     "style": "normal",
     "file": "librebaskerville-400.woff2",
     "source": "ofl/librebaskerville/LibreBaskerville[wght].ttf#wght=400",
-    "bytes": 21192,
-    "sha256": "57b9f23915fcbb98"
+    "bytes": 21240,
+    "sha256": "4f0aa6a9deae9067"
   },
   {
     "key": "librebaskerville-700",
@@ -16,8 +16,8 @@
     "style": "normal",
     "file": "librebaskerville-700.woff2",
     "source": "ofl/librebaskerville/LibreBaskerville[wght].ttf#wght=700",
-    "bytes": 21984,
-    "sha256": "ffca9c7f72c31a73"
+    "bytes": 21952,
+    "sha256": "d086e8942bdd413e"
   },
   {
     "key": "librebaskerville-400-italic",
@@ -26,7 +26,157 @@
     "style": "italic",
     "file": "librebaskerville-400-italic.woff2",
     "source": "ofl/librebaskerville/LibreBaskerville-Italic[wght].ttf#wght=400",
-    "bytes": 23572,
-    "sha256": "014e1d9783a4080b"
+    "bytes": 23640,
+    "sha256": "139b0488f9ecdcd7"
+  },
+  {
+    "key": "ebgaramond-400",
+    "family": "EB Garamond",
+    "weight": "400",
+    "style": "normal",
+    "file": "ebgaramond-400.woff2",
+    "source": "ofl/ebgaramond/EBGaramond[wght].ttf#wght=400",
+    "bytes": 22960,
+    "sha256": "35475858c68ae565"
+  },
+  {
+    "key": "ebgaramond-700",
+    "family": "EB Garamond",
+    "weight": "700",
+    "style": "normal",
+    "file": "ebgaramond-700.woff2",
+    "source": "ofl/ebgaramond/EBGaramond[wght].ttf#wght=700",
+    "bytes": 24568,
+    "sha256": "9fd330f9f708e768"
+  },
+  {
+    "key": "ebgaramond-400-italic",
+    "family": "EB Garamond",
+    "weight": "400",
+    "style": "italic",
+    "file": "ebgaramond-400-italic.woff2",
+    "source": "ofl/ebgaramond/EBGaramond-Italic[wght].ttf#wght=400",
+    "bytes": 23716,
+    "sha256": "14911fabf2adcdf9"
+  },
+  {
+    "key": "newsreader-400",
+    "family": "Newsreader",
+    "weight": "400",
+    "style": "normal",
+    "file": "newsreader-400.woff2",
+    "source": "ofl/newsreader/Newsreader[opsz,wght].ttf#opsz=36,wght=400",
+    "bytes": 27936,
+    "sha256": "e83252d16f7e5096"
+  },
+  {
+    "key": "newsreader-700",
+    "family": "Newsreader",
+    "weight": "700",
+    "style": "normal",
+    "file": "newsreader-700.woff2",
+    "source": "ofl/newsreader/Newsreader[opsz,wght].ttf#opsz=36,wght=700",
+    "bytes": 30016,
+    "sha256": "6aa481943d2824f3"
+  },
+  {
+    "key": "newsreader-400-italic",
+    "family": "Newsreader",
+    "weight": "400",
+    "style": "italic",
+    "file": "newsreader-400-italic.woff2",
+    "source": "ofl/newsreader/Newsreader-Italic[opsz,wght].ttf#opsz=36,wght=400",
+    "bytes": 30304,
+    "sha256": "9302f1613c1d6fdb"
+  },
+  {
+    "key": "spectral-400",
+    "family": "Spectral",
+    "weight": "400",
+    "style": "normal",
+    "file": "spectral-400.woff2",
+    "source": "ofl/spectral/Spectral-Regular.ttf",
+    "bytes": 22464,
+    "sha256": "1895882c4d1f010c"
+  },
+  {
+    "key": "spectral-700",
+    "family": "Spectral",
+    "weight": "700",
+    "style": "normal",
+    "file": "spectral-700.woff2",
+    "source": "ofl/spectral/Spectral-Bold.ttf",
+    "bytes": 23936,
+    "sha256": "da016c9a041fab99"
+  },
+  {
+    "key": "spectral-400-italic",
+    "family": "Spectral",
+    "weight": "400",
+    "style": "italic",
+    "file": "spectral-400-italic.woff2",
+    "source": "ofl/spectral/Spectral-Italic.ttf",
+    "bytes": 23480,
+    "sha256": "720cc3fd8dde89db"
+  },
+  {
+    "key": "literata-400",
+    "family": "Literata",
+    "weight": "400",
+    "style": "normal",
+    "file": "literata-400.woff2",
+    "source": "ofl/literata/Literata[opsz,wght].ttf#opsz=24,wght=400",
+    "bytes": 23324,
+    "sha256": "f3459d346aac4f4a"
+  },
+  {
+    "key": "literata-700",
+    "family": "Literata",
+    "weight": "700",
+    "style": "normal",
+    "file": "literata-700.woff2",
+    "source": "ofl/literata/Literata[opsz,wght].ttf#opsz=24,wght=700",
+    "bytes": 24504,
+    "sha256": "eda47d32f8565ad3"
+  },
+  {
+    "key": "literata-400-italic",
+    "family": "Literata",
+    "weight": "400",
+    "style": "italic",
+    "file": "literata-400-italic.woff2",
+    "source": "ofl/literata/Literata-Italic[opsz,wght].ttf#opsz=24,wght=400",
+    "bytes": 24292,
+    "sha256": "fc5ea81379cd5ce8"
+  },
+  {
+    "key": "lora-400",
+    "family": "Lora",
+    "weight": "400",
+    "style": "normal",
+    "file": "lora-400.woff2",
+    "source": "ofl/lora/Lora[wght].ttf#wght=400",
+    "bytes": 22748,
+    "sha256": "a47a5f30bce89f49"
+  },
+  {
+    "key": "lora-700",
+    "family": "Lora",
+    "weight": "700",
+    "style": "normal",
+    "file": "lora-700.woff2",
+    "source": "ofl/lora/Lora[wght].ttf#wght=700",
+    "bytes": 23312,
+    "sha256": "0a241ac016eb45c9"
+  },
+  {
+    "key": "lora-400-italic",
+    "family": "Lora",
+    "weight": "400",
+    "style": "italic",
+    "file": "lora-400-italic.woff2",
+    "source": "ofl/lora/Lora-Italic[wght].ttf#wght=400",
+    "bytes": 24896,
+    "sha256": "b99eb08cc6f55de5"
   }
 ]
