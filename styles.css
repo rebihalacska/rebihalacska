@@ -592,6 +592,41 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 
 .cal-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 
+/* Üres állapot (0 koncert): a <main> tetejére úszó sor, a rács bal szélétől
+   var(--cell-x)-szel beljebb, a lap szövegtörzsének stílusában. A naptár
+   (a .cal) a sor mért magasságával (--cal-empty-h) lejjebb kezdődik, a rács
+   változatlanul áll alatta. main.js mutatja/rejti (cal-empty + is-cal-empty). */
+.cal-empty {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 5;
+    margin: 0;
+    padding: calc(var(--row-h, 108px) * 0.24) var(--cell-x) calc(var(--row-h, 108px) * 0.1);
+    font-family: var(--font-text);
+    font-weight: 400;
+    font-size: clamp(1rem, 1.3vw, 1.2rem);
+    line-height: 1.35;
+    color: var(--ink-2);
+    pointer-events: none;
+}
+.cal-empty[hidden] { display: none; }
+main.page-koncert.is-cal-empty > .cal { top: var(--cal-empty-h, 0px); }
+
+@media (max-width: 960px) {
+    /* Keskeny nézet: a sor a .k-up lista fölött normál folyamban, a gutterrel. */
+    .cal-empty {
+        position: static;
+        padding: 18px var(--gutter) 16px;
+    }
+    /* Bejelentkezve a Szerkesztés fab a jobb felső sarokban ül: a sor jobbra
+       ne fusson alá. */
+    html[data-admin="1"] main.page-koncert > .cal-empty {
+        padding-right: calc(var(--gutter) + 162px);
+    }
+}
+
 .cal { position: absolute; inset: 0; }
 
 /* A keskeny nézetű közelgő-koncert lista csak ≤960px-en látszik. */
@@ -1089,6 +1124,57 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     stroke-width: 1.7;
     stroke-linecap: round;
 }
+
+/* Admin kuka gomb: a ✕ mellé balra, azonos méret és tömör ink négyzet
+   (bg színű ikon). Első kattintásra „?” megerősítés (is-confirm): a kuka
+   helyén álló „?” accent háttéren, bg színnel. Csak bejelentkezve van a
+   DOM-ban (a main.js építi). */
+.cal-panel-del {
+    position: absolute;
+    top: 0;
+    right: var(--cp-close);
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--cp-close);
+    height: var(--cp-close);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--ink);
+    color: var(--bg);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 180ms ease, color 180ms ease;
+}
+.cal-panel-del:hover { background: var(--bg); color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.cal-panel-del:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.cal-panel-del-icon {
+    display: block;
+    width: 46%;
+    height: auto;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.cal-panel-del-q {
+    display: none;
+    font-family: var(--font-text);
+    font-weight: 700;
+    font-size: 1rem;
+    line-height: 1;
+}
+.cal-panel-del.is-confirm,
+.cal-panel-del.is-confirm:hover {
+    background: var(--accent);
+    color: var(--bg);
+    box-shadow: none;
+}
+.cal-panel-del.is-confirm .cal-panel-del-icon { display: none; }
+.cal-panel-del.is-confirm .cal-panel-del-q { display: block; }
 
 /* ── Naptár gombok (Korábbi / Következő koncertek) ────────────────────── */
 .cal-controls {
@@ -2221,6 +2307,57 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
         transition: grid-template-rows 620ms cubic-bezier(0.22, 0.61, 0.36, 1);
     }
     .k-panel-in { overflow: hidden; min-height: 0; }
+    /* Admin kuka gomb a mobil akkordion-panel tetején jobbra (36×36 tömör
+       ink négyzet, bg színű kuka ikon); „?” megerősítés accent háttéren.
+       Csak bejelentkezve van a DOM-ban (a main.js építi). */
+    .k-del-bar {
+        display: flex;
+        justify-content: flex-end;
+        padding: 8px 8px 0;
+    }
+    .conc-del {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: var(--ink);
+        color: var(--bg);
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+        transition: background-color 180ms ease, color 180ms ease;
+    }
+    .conc-del:hover { background: var(--bg); color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+    .conc-del:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    .conc-del-icon {
+        display: block;
+        width: 18px;
+        height: 18px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+    .conc-del-q {
+        display: none;
+        font-family: var(--font-text);
+        font-weight: 700;
+        font-size: 1rem;
+        line-height: 1;
+    }
+    .conc-del.is-confirm,
+    .conc-del.is-confirm:hover {
+        background: var(--accent);
+        color: var(--bg);
+        box-shadow: none;
+    }
+    .conc-del.is-confirm .conc-del-icon { display: none; }
+    .conc-del.is-confirm .conc-del-q { display: block; }
     .k-photo {
         margin: 0;
         width: 100%;
@@ -2289,6 +2426,8 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     .cal-tulip,
     .cal-panel,
     .cal-panel-close,
+    .cal-panel-del,
+    .conc-del,
     .k-panel,
     .m-proj-panel,
     .p-photo img,
@@ -3191,6 +3330,21 @@ html.is-editing .page-elerhetoseg .c-social-add { display: inline-flex; }
 .site-header .m-menu:has(.m-move-admin) { grid-template-rows: auto repeat(6, minmax(64px, 1fr)); }
 .site-header .m-menu .m-row-admin .nav-label { color: var(--accent); }
 .site-header .m-menu .m-row-admin[aria-current="page"] .nav-staff i { background: var(--accent); }
+
+/* Kijelentkezve: a belépési pont. Asztalon a .lang oszlop felső sávja
+   tinta (nem accent) „BELÉPÉS” / „LOG IN”; a mobil menü 6. sora ugyanaz
+   a sor-anatómia, tinta felirattal. Bejelentkezve a main.js lecseréli
+   az accent Admin sávra / sorra. */
+.admin-strip--login {
+    background: var(--ink);
+    color: var(--bg);
+    font-size: clamp(10px, 0.85vw, 11px);
+    letter-spacing: 0.14em;
+}
+.admin-strip--login:hover { background: color-mix(in srgb, var(--ink) 82%, #000); }
+.site-header .m-menu:has(.m-move-login) { grid-template-rows: auto repeat(6, minmax(64px, 1fr)); }
+.site-header .m-menu .m-row-login .nav-label { color: var(--ink); }
+.site-header .m-menu .m-row-login[aria-current="page"] .nav-staff i { background: var(--ink); }
 
 /* ═══════════════════════════════════════════════════════════════════════
    HELYBEN SZERKESZTŐ (bejelentkezett admin) — „Szerkesztés” gomb a lap
@@ -5537,6 +5691,7 @@ button.admin-strip {
 }
 /* Szerkesztő módban a naptár-réteg rejtve (a naptár DOM-ja érintetlen). */
 html.is-editing main.page-koncert > .cal,
+html.is-editing main.page-koncert > .cal-empty,
 html.is-editing main.page-koncert > .k-up,
 html.is-editing .cal-panel { display: none !important; }
 /* A naptár asztali magasság-rögzítése (main.js inline height) szerkesztés
@@ -5584,4 +5739,137 @@ html.is-editing:has(main.page-felvetelek) .e-felv .ad-conc-detail { padding-top:
    tovább nyomjuk, hogy a vissza-link a fab alatt kezdődjön. */
 @media (max-width: 960px) {
     html.is-editing:has(main.page-felvetelek) .e-felv .ad-conc-detail { padding-top: 92px; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   MOBIL „SIMPLE-UI" SZERKESZTÉS (≤960px, html.is-editing)
+   - .m-edit-top: in-flow sticky felső sáv a <main.page> első gyermeke
+     (bal „← Mentés és kilépés", jobb az oldal neve); a fixed .edit-fab
+     mobilon rejtve.
+   - A szerkesztő-listák (.ad-conc-list-col) ≈ 1 képernyő magasak, belső
+     görgetéssel; a sor címe 1 sor (ellipsis).
+   - Touch méretek: .p-zoom csík ≥44px, range thumb ≥24px, 390-en belül.
+   - A tartalom alja ne érjen a fixed .edit-bar alá.
+   A DOM-ot az inline-edit.js injektálja (.m-edit-top csak edit módban).
+   ═══════════════════════════════════════════════════════════════════════ */
+.m-edit-top { display: none; }
+
+@media (max-width: 960px) {
+    .m-edit-top {
+        display: flex;
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        box-sizing: border-box;
+        height: 48px;
+        /* jobb: 64px a fix nap-gombnak (52px + 6px + 6px) */
+        padding: 0 calc(env(safe-area-inset-right, 0px) + 64px) 0 calc(env(safe-area-inset-left, 0px) + var(--gutter));
+        background: var(--bg);
+        border-bottom: 1px solid var(--grid-line);
+    }
+    .m-edit-exit {
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        color: var(--accent);
+        font-family: var(--font-text);
+        font-weight: 700;
+        font-size: 12px;
+        line-height: 1;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        white-space: nowrap;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .m-edit-exit:hover { color: color-mix(in srgb, var(--accent) 82%, #000); }
+    .m-edit-exit:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    .m-edit-page {
+        flex: 0 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        font-family: var(--font-text);
+        font-weight: 700;
+        font-size: 11px;
+        line-height: 1;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--ink-2);
+    }
+
+    /* Szerkesztés mód: a fenti sáv (z 40) fölött maradjon a fejléc
+       kontextusa (nap-gomb, nyitott menü, edit-bar) — ezért a fejléc
+       stacking contextje 41. */
+    html.is-editing .site-header { z-index: 41; }
+    /* Szerkesztés mód: a fixed fab mobilon nincs — helyette a fenti sáv. */
+    html.is-editing .edit-fab,
+    html.is-editing:has(main.page-koncert) .edit-fab,
+    html.is-editing:has(main.page-felvetelek) .edit-fab { display: none; }
+
+    /* A tartalom alja ne érjen a fixed .edit-bar alá (a szerkesztő-hostok
+       saját padding-bottom-ja megvan). */
+    html.is-editing main.page:not(.page-koncert):not(.page-felvetelek) {
+        box-sizing: border-box;
+        padding-bottom: calc(var(--edit-bar-h, 58px) + 24px);
+    }
+
+    /* Mobil szerkesztő-listák: a lista-oszlop ≈ 1 képernyő magas, belső
+       görgetéssel (a hosszú dokumentumflow helyett). A gomb/szűrő sáv a
+       görgető tetején sticky marad. */
+    html.is-editing .ad-scope .ad-conc-list-col {
+        max-height: calc(100dvh - 48px - 64px - 96px);
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+    }
+    html.is-editing .ad-scope .ad-conc-tools {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: var(--bg);
+    }
+    /* A sor címe 1 sor (ellipsis). */
+    html.is-editing .ad-scope .ad-conc-row-title {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        overflow-wrap: normal;
+    }
+    /* A régi fab-hely miatti felső térköz mobilon nem kell. */
+    html.is-editing:has(main.page-koncert) .e-konc .ad-conc-detail,
+    html.is-editing:has(main.page-felvetelek) .e-felv .ad-conc-detail { padding-top: 0; }
+
+    /* Touch méretek: .p-zoom csík ≥44px, range thumb ≥24px, 390-en belül. */
+    .p-photo .p-zoom,
+    .m-proj-photo .p-zoom { height: 44px; gap: 8px; padding: 0 10px; }
+    .p-zoom-range { -webkit-appearance: none; appearance: none; height: 44px; background: transparent; }
+    .p-zoom-range::-webkit-slider-runnable-track { height: 2px; background: var(--bg); }
+    .p-zoom-range::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 24px;
+        height: 24px;
+        margin-top: -11px;
+        border: 0;
+        border-radius: 0;
+        background: var(--bg);
+    }
+    .p-zoom-range::-moz-range-track { height: 2px; background: var(--bg); }
+    .p-zoom-range::-moz-range-thumb {
+        width: 24px;
+        height: 24px;
+        border: 0;
+        border-radius: 0;
+        background: var(--bg);
+    }
 }

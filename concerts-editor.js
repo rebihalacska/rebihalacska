@@ -121,10 +121,10 @@
             try { return window.matchMedia("(max-width: 960px)").matches; }
             catch (e) { return window.innerWidth <= 960; }
         }
-        function focusFocus(focusId) {
+        function focusFocus(focusId, preventScroll) {
             var node = host.querySelector('[data-focus-id="' + focusId + '"]');
             if (node && !node.disabled) {
-                try { node.focus({ preventScroll: false }); } catch (e) { node.focus(); }
+                try { node.focus({ preventScroll: !!preventScroll }); } catch (e) { node.focus(); }
                 return true;
             }
             return false;
@@ -470,6 +470,34 @@
                 !!(ui.concertDetailOpen && ui.selectedConcert));
         }
 
+        // Mobil: a felső sticky szerkesztő sáv (.m-edit-top) magassága, ha
+        // látszik (a /admin/ lapon nincs ilyen → 0).
+        function topChromeOffset() {
+            var bar = document.querySelector(".m-edit-top");
+            if (!bar || !bar.getClientRects().length) return 0;
+            var h = bar.getBoundingClientRect().height;
+            return h > 0 ? h : 0;
+        }
+        // Mobil: a lista belső görgetési pozíciója (a .ad-conc-list-col a
+        // görgető) a részlet-nézetbe lépéskor megőrződik, és a „← Vissza a
+        // listához” után ugyanoda áll vissza (a display:none különben
+        // nullázza).
+        function saveListScroll() {
+            if (listCol && listCol.getClientRects().length) ui.concertListScroll = listCol.scrollTop;
+        }
+        function restoreListScroll() {
+            if (!listCol || typeof ui.concertListScroll !== "number") return;
+            listCol.scrollTop = ui.concertListScroll;
+        }
+        function scrollWindowToList() {
+            if (!listCol) return;
+            var y = listCol.getBoundingClientRect().top + (window.pageYOffset || 0) - topChromeOffset() - 8;
+            var maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+            if (y > maxY) y = 0;   // rövid lap: a lista a lap tetejére kerüljön
+            if (y > 0) window.scrollTo(0, y);
+            else window.scrollTo(0, 0);
+        }
+
         function renderList() {
             var entries = filteredConcertEntries();
             rowUpdaters = [];
@@ -496,12 +524,11 @@
             var meta = el("span", { class: "ad-conc-row-meta" });
             var title = el("span", { class: "ad-conc-row-title" });
             var sub = el("span", { class: "ad-conc-row-sub" });
-            var chip = el("span", { class: "ad-chip", text: "Demó", hidden: true });
             var btn = el("button", {
                 class: "ad-conc-row", type: "button",
                 "data-focus-id": "concert-row-" + idx,
                 "aria-current": selected ? "true" : null
-            }, meta, title, sub, chip);
+            }, meta, title, sub);
             function update() {
                 meta.textContent = formatConcertDate(c.date) + ((c.time || "").trim() ? " · " + c.time.trim() : "");
                 var t = (c.title || "").trim();
@@ -510,7 +537,6 @@
                 var city = (c.city || "").trim();
                 sub.textContent = c.city || "";
                 sub.hidden = !city;
-                chip.hidden = c.demo !== true;
             }
             update();
             rowUpdaters.push(update);
@@ -521,6 +547,7 @@
         function selectConcert(c) {
             ui.selectedConcert = c;
             ui.concertDetailOpen = true;
+            if (isNarrow()) saveListScroll();
             renderList();
             renderDetail();
             syncMode();
@@ -529,7 +556,7 @@
                 if (back) {
                     try { back.focus({ preventScroll: true }); } catch (e) { back.focus(); }
                 }
-                var top = detailCol.getBoundingClientRect().top + (window.pageYOffset || 0) - 8;
+                var top = detailCol.getBoundingClientRect().top + (window.pageYOffset || 0) - 8 - topChromeOffset();
                 if (top > 0) window.scrollTo(0, top);
             } else {
                 focusFocus("concert-row-" + model.concerts.indexOf(c));
@@ -592,37 +619,27 @@
             backBtn.addEventListener("click", function () {
                 ui.concertDetailOpen = false;
                 syncMode();
+                var narrow = isNarrow();
+                var keepScroll = narrow && topChromeOffset() > 0;
+                if (keepScroll) {
+                    scrollWindowToList();
+                    restoreListScroll();
+                }
                 var i2 = model.concerts.indexOf(c);
-                if (i2 !== -1 && !focusFocus("concert-row-" + i2)) {
-                    window.setTimeout(function () { if (!destroyed) focusFocus("concert-row-" + i2); }, 0);
+                if (i2 !== -1 && !focusFocus("concert-row-" + i2, keepScroll)) {
+                    window.setTimeout(function () { if (!destroyed) focusFocus("concert-row-" + i2, keepScroll); }, 0);
                 }
             });
             wrap.appendChild(backBtn);
 
             var headTitle = el("h2", { class: "ad-conc-head-title" });
-            var chip = el("span", { class: "ad-chip", text: "Demó", hidden: true });
             var tools = el("div", { class: "ad-conc-head-tools" });
             var delBtn = el("button", {
-                class: "ad-linkbtn ad-danger", type: "button", text: "Törlés",
+                class: "ad-linkbtn ad-danger", type: "button", text: "Biztos?",
                 "aria-label": "Koncert törlése", "data-focus-id": "concert-del"
             });
-            function showDel() { tools.replaceChildren(delBtn); }
-            delBtn.addEventListener("click", function () {
-                var yes = el("button", {
-                    class: "ad-linkbtn ad-danger", type: "button", text: "Igen",
-                    "data-focus-id": "concert-del-yes"
-                });
-                var no = el("button", {
-                    class: "ad-linkbtn", type: "button", text: "Mégse",
-                    "data-focus-id": "concert-del-no"
-                });
-                yes.addEventListener("click", function () { deleteConcert(c); });
-                no.addEventListener("click", function () { showDel(); focusFocus("concert-del"); });
-                tools.replaceChildren(el("span", { class: "ad-confirm" },
-                    el("span", { class: "ad-confirm-text", text: "Biztosan?" }), yes, no));
-                try { no.focus(); } catch (e) { /* ignore */ }
-            });
-            showDel();
+            delBtn.addEventListener("click", function () { deleteConcert(c); });
+            tools.replaceChildren(delBtn);
 
             var trSummary = el("p", { class: "ad-tr-summary" });
             var trMissing = el("p", { class: "ad-tr-missing", hidden: true });
@@ -632,7 +649,6 @@
                 if ((c.time || "").trim()) parts.push(c.time.trim());
                 parts.push((c.title || "").trim() || "Cím nélküli koncert");
                 headTitle.textContent = parts.join(" · ");
-                chip.hidden = c.demo !== true;
             }
             function refreshSummary() {
                 var st = translationStats(c);
@@ -654,7 +670,7 @@
             refreshSummary();
 
             wrap.appendChild(el("div", { class: "ad-conc-head" },
-                el("div", { class: "ad-conc-head-main" }, headTitle, chip),
+                el("div", { class: "ad-conc-head-main" }, headTitle),
                 tools));
             wrap.appendChild(el("div", { class: "ad-tr" }, trSummary, trMissing));
 

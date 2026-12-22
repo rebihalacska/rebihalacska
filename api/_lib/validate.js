@@ -537,10 +537,8 @@ function validateConcert(c, base) {
         }
         out.programme = prog;
     }
-    if (c.demo !== undefined) {
-        if (typeof c.demo !== "boolean") return fail(base + ".demo", "Logikai érték szükséges.");
-        out.demo = c.demo;
-    }
+    // Az ismeretlen / elavult jelölők (pl. a régi demó-flag) eldobva: a kimenet
+    // csak a fenti ismert kulcsokat tartalmazza, és a bejövő extra kulcs nem hiba.
     return { ok: true, value: out };
 }
 
@@ -549,10 +547,6 @@ function validateKoncertek(v) {
     if (!Array.isArray(v.concerts)) return fail("koncertek.concerts", "Lista szükséges.");
     if (v.concerts.length > LIMITS.listMax) return fail("koncertek.concerts", "Túl sok koncert.");
     const out = {};
-    if (v.demo !== undefined) {
-        if (typeof v.demo !== "boolean") return fail("koncertek.demo", "Logikai érték szükséges.");
-        out.demo = v.demo;
-    }
     const concerts = [];
     for (let i = 0; i < v.concerts.length; i++) {
         const r = validateConcert(v.concerts[i], "koncertek.concerts[" + i + "]");

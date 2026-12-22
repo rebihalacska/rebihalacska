@@ -400,6 +400,21 @@ def normalize_elerhetoseg(value):
     return {"email": email, "phone": phone, "socials": socials}
 
 
+def normalize_koncertek(value):
+    """A koncertek normalizálása: a régi `demo` jelölő eldobva (top-level és
+    koncertenként is), más kulcs érintetlen; hibánál ValueError."""
+    if not isinstance(value, dict):
+        raise ValueError("Objektum szükséges.")
+    out = {k: v for k, v in value.items() if k != "demo"}
+    concerts = out.get("concerts")
+    if isinstance(concerts, list):
+        out["concerts"] = [
+            {k: v for k, v in c.items() if k != "demo"} if isinstance(c, dict) else c
+            for c in concerts
+        ]
+    return out
+
+
 def hex_luminance(hex_color):
     chans = []
     for i in (1, 3, 5):
@@ -694,6 +709,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                             return self._send_json(
                                 400,
                                 {"error": "invalid", "message": str(exc), "field": "elerhetoseg"},
+                            )
+                    # A koncertek: a régi `demo` jelölő eldobva (mint a validate.js-ben).
+                    if key == "koncertek":
+                        try:
+                            value = normalize_koncertek(value)
+                        except ValueError as exc:
+                            return self._send_json(
+                                400,
+                                {"error": "invalid", "message": str(exc), "field": "koncertek"},
                             )
                     target = os.path.join(ROOT, rel)
                     tmp = target + ".tmp"

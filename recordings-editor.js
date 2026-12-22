@@ -204,10 +204,10 @@
             try { return window.matchMedia("(max-width: 960px)").matches; }
             catch (e) { return window.innerWidth <= 960; }
         }
-        function focusFocus(focusId) {
+        function focusFocus(focusId, preventScroll) {
             var node = host.querySelector('[data-focus-id="' + focusId + '"]');
             if (node && !node.disabled) {
-                try { node.focus({ preventScroll: false }); } catch (e) { node.focus(); }
+                try { node.focus({ preventScroll: !!preventScroll }); } catch (e) { node.focus(); }
                 return true;
             }
             return false;
@@ -433,6 +433,32 @@
                 !!(ui.felvetelDetailOpen && ui.selectedFelvetel));
         }
 
+        // Mobil: a felső sticky szerkesztő sáv (.m-edit-top) magassága, ha
+        // látszik (a /admin/ lapon nincs ilyen → 0).
+        function topChromeOffset() {
+            var bar = document.querySelector(".m-edit-top");
+            if (!bar || !bar.getClientRects().length) return 0;
+            var h = bar.getBoundingClientRect().height;
+            return h > 0 ? h : 0;
+        }
+        // Mobil: a lista belső görgetése (a .ad-conc-list-col a görgető)
+        // megmarad a részlet-nézetből visszatérve.
+        function saveListScroll() {
+            if (listCol && listCol.getClientRects().length) ui.felvetelListScroll = listCol.scrollTop;
+        }
+        function restoreListScroll() {
+            if (!listCol || typeof ui.felvetelListScroll !== "number") return;
+            listCol.scrollTop = ui.felvetelListScroll;
+        }
+        function scrollWindowToList() {
+            if (!listCol) return;
+            var y = listCol.getBoundingClientRect().top + (window.pageYOffset || 0) - topChromeOffset() - 8;
+            var maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+            if (y > maxY) y = 0;   // rövid lap: a lista a lap tetejére kerüljön
+            if (y > 0) window.scrollTo(0, y);
+            else window.scrollTo(0, 0);
+        }
+
         var addBtn = el("button", {
             class: "ad-add ad-conc-add", type: "button", text: "+ Új felvétel",
             "data-focus-id": "felv-add"
@@ -504,6 +530,7 @@
         function selectFelvetel(f) {
             ui.selectedFelvetel = f;
             ui.felvetelDetailOpen = true;
+            if (isNarrow()) saveListScroll();
             renderList();
             renderDetail();
             syncMode();
@@ -512,7 +539,7 @@
                 if (back) {
                     try { back.focus({ preventScroll: true }); } catch (e) { back.focus(); }
                 }
-                var top = detailCol.getBoundingClientRect().top + (window.pageYOffset || 0) - 8;
+                var top = detailCol.getBoundingClientRect().top + (window.pageYOffset || 0) - 8 - topChromeOffset();
                 if (top > 0) window.scrollTo(0, top);
             } else {
                 focusFocus("felv-row-" + items.indexOf(f));
@@ -570,9 +597,15 @@
             backBtn.addEventListener("click", function () {
                 ui.felvetelDetailOpen = false;
                 syncMode();
+                var narrow = isNarrow();
+                var keepScroll = narrow && topChromeOffset() > 0;
+                if (keepScroll) {
+                    scrollWindowToList();
+                    restoreListScroll();
+                }
                 var i2 = items.indexOf(f);
-                if (i2 !== -1 && !focusFocus("felv-row-" + i2)) {
-                    window.setTimeout(function () { if (!destroyed) focusFocus("felv-row-" + i2); }, 0);
+                if (i2 !== -1 && !focusFocus("felv-row-" + i2, keepScroll)) {
+                    window.setTimeout(function () { if (!destroyed) focusFocus("felv-row-" + i2, keepScroll); }, 0);
                 }
             });
             wrap.appendChild(backBtn);

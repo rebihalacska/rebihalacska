@@ -1068,14 +1068,15 @@
         if (!width) return;
 
         // Minden aloldal (és a főoldal) rácsa: hét oszlop (A–G).
-        // A főoldal (félig kész landing) marad a régi 10 soros, 1:1 cellás
-        // rácsa; a többi aloldal a naptár cellaméretét veszi át (a sor
-        // magassága = a fejléc cellájának magassága), 20 sorral, görgethetően.
+        // A főoldal 1:1 cellás rácsa 4 soros (A1–G4): a hero 1–4. sorig tart,
+        // az A5–G10 sorok elavultak voltak (üres rács a hajtás alatt) — ki.
+        // A többi aloldal a naptár cellaméretét veszi át (a sor magassága = a
+        // fejléc cellájának magassága), 20 sorral, görgethetően.
         var isHome = host.classList.contains("home");
         var cell = width / 7;
         var ROWS, rowH;
         if (isHome) {
-            ROWS = 10;
+            ROWS = 4;
             rowH = cell;
         } else {
             ROWS = 20;
@@ -1419,6 +1420,24 @@
         if (!draft) return null;
         var sec = draft[name];
         return sec === undefined || sec === null ? null : sec;
+    }
+
+    // A piszkozat szekciója bejelentkezve, ?draft=1 nélkül is (a /koncertek/
+    // naptára a bejelentkezett adminnak a piszkozat koncertjeit mutatja,
+    // ugyanazt, amit a szerkesztő nézet lát — így a panelen törölt koncert
+    // újratöltés után sem jön vissza, amíg nincs közzétéve).
+    function adminDraftSection(name) {
+        try {
+            var raw = window.localStorage.getItem(ADMIN_DRAFT_KEY);
+            if (!raw) return null;
+            var parsed = JSON.parse(raw);
+            var content = parsed && parsed.content;
+            if (!content || typeof content !== "object") return null;
+            var sec = content[name];
+            return sec === undefined || sec === null ? null : sec;
+        } catch (err) {
+            return null;
+        }
     }
 
     function fetchContent(name) {
@@ -2502,7 +2521,9 @@
             upcomingEmpty: "Hamarosan új koncertek.",
             contact: "Kapcsolat",
             tickets: "Jegyek",
-            close: "Bezárás"
+            close: "Bezárás",
+            delConcert: "Koncert törlése",
+            delConcertConfirm: "Biztosan törlöd? Kattints újra"
         },
         en: {
             wdShort: ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"],
@@ -2520,7 +2541,9 @@
             upcomingEmpty: "New concerts coming soon.",
             contact: "Contact",
             tickets: "Tickets",
-            close: "Close"
+            close: "Close",
+            delConcert: "Delete concert",
+            delConcertConfirm: "Delete this concert? Click again"
         }
     };
 
@@ -2668,6 +2691,28 @@
         cal.concerts = arr;
     }
 
+    // Üres állapot a /koncertek/ lapon: 0 koncertnél a .cal-empty sor a
+    // naptár/lista fölött látszik. Betöltés közben (cal.loaded false) rejtve
+    // marad, hogy ne villanjon. Visszaadja a sor mért magasságát (px).
+    function syncCalEmpty(main) {
+        if (!main) main = cal.main;
+        if (!main || !main.isConnected) return 0;
+        var el = main.querySelector(".cal-empty");
+        if (!el) return 0;
+        var empty = !!cal.loaded && (cal.concerts || []).length === 0;
+        el.hidden = !empty;
+        main.classList.toggle("is-cal-empty", empty);
+        var h = empty ? (el.offsetHeight || 0) : 0;
+        if (h > 0) main.style.setProperty("--cal-empty-h", h + "px");
+        else main.style.removeProperty("--cal-empty-h");
+        return h;
+    }
+    function calEmptyOffset(main) {
+        var el = main && main.querySelector(".cal-empty");
+        if (!el || el.hidden) return 0;
+        return el.offsetHeight || 0;
+    }
+
     // Szerkesztés után (Kilépés a /koncertek/ szerkesztő nézetéből): a naptár
     // adata a `state.model.koncertek`-ből, majd újrarajzolás. Ha a betöltés
     // közben futott le egy régebbi kérés, azt a dataVersion eldobja.
@@ -2692,6 +2737,9 @@
             .then(function (data) {
                 if ((cal.dataVersion || 0) !== version) return;
                 var draft = draftSection("koncertek");
+                if (!draft && (adminSessionState === true || isAdminLoggedIn())) {
+                    draft = adminDraftSection("koncertek");
+                }
                 if (draft && Array.isArray(draft.concerts)) data = draft;
                 var list = data && Array.isArray(data.concerts) ? data.concerts : [];
                 setConcertData(list);
@@ -2729,9 +2777,13 @@
         // 1440×1080: 9). A maradék alsó sáv a rács alatt marad (main magasabb
         // lesz), nem nyújtjuk szét a sorokat.
         var rowH = headerH;
-        var N = Math.max(4, Math.floor(avail / rowH));
+        // A .cal-empty sor (0 koncertnél) helyet foglal a rács fölött: a
+        // sorok száma a maradék magasságból jön, a <main> maga változatlan.
+        var emptyH = calEmptyOffset(main);
+        var gridAvail = Math.max(1, avail - emptyH);
+        var N = Math.max(4, Math.floor(gridAvail / rowH));
         if (!isFinite(N)) return null;
-        return { N: N, rowH: rowH, avail: avail };
+        return { N: N, rowH: rowH, avail: avail, emptyH: emptyH, gridAvail: gridAvail };
     }
 
     function buildCalCells(N) {
@@ -3556,7 +3608,12 @@
             if (cal.upOpen === key) { cal.upOpen = null; setConcertParam(null); }
             else if (!cal.upOpen) setConcertParam(null);
         }
-        if (!open) { li.classList.remove("is-open"); return; }
+        if (!open) {
+            li.classList.remove("is-open");
+            var confDel = li.querySelector(".conc-del.is-confirm");
+            if (confDel) setConcertDelState(confDel, false, calLang());
+            return;
+        }
 
         // Nyitáskor a kép betöltése (data-src → src), majd ha a kép kész,
         // a panel kinyílik — a kép a panelal együtt jelenik meg, nem úszik
@@ -3575,6 +3632,44 @@
         img.removeAttribute("data-src");
         var wait = img.decode ? img.decode().catch(function () {}) : Promise.resolve();
         Promise.race([wait, new Promise(function (resolve) { setTimeout(resolve, 400); })]).then(openPanel);
+    }
+
+    // Mobil akkordion-panel kuka gombja (csak bejelentkezve): a panel tetején
+    // jobbra, 36×36 tömör ink négyzet; ugyanaz a „?” → törlés viselkedés,
+    // a kattintás nem nyitja/csukja az akkordiont (stopPropagation).
+    function buildUpcomingDelBar(item) {
+        var bar = document.createElement("div");
+        bar.className = "k-del-bar";
+        var btn = makeConcertDelButton("conc-del", "conc-del-icon", "conc-del-q");
+        setConcertDelState(btn, false, calLang());
+        btn.addEventListener("click", function (event) {
+            event.preventDefault();
+            event.stopPropagation();
+            onUpcomingDelClick(btn, item);
+        });
+        bar.appendChild(btn);
+        return bar;
+    }
+
+    function onUpcomingDelClick(btn, item) {
+        var lang = calLang();
+        if (!btn.classList.contains("is-confirm")) {
+            setConcertDelState(btn, true, lang);
+            return;
+        }
+        setConcertDelState(btn, false, lang);
+        var li = btn.closest ? btn.closest(".k-item") : null;
+        var key = li ? li.getAttribute("data-key") : null;
+        // Az akkordion zárul (és a ?concert= is törlődik), majd a törlés a
+        // modellből; a lista a modellel újraépül.
+        if (li) setOpenUpcoming(li, false, false);
+        deleteConcertViaHook(item, function (ok) {
+            if (ok) { focusCalMain(); return; }
+            if (key && cal.main && cal.main.isConnected) {
+                cal.upOpen = key;
+                rebuildCal();
+            }
+        });
     }
 
     function buildUpcomingList() {
@@ -3693,6 +3788,7 @@
             panel.setAttribute("aria-hidden", "true");
             var inner = document.createElement("div");
             inner.className = "k-panel-in";
+            if (isAdminLoggedIn()) inner.appendChild(buildUpcomingDelBar(rec.item || {}));
 
             if (item.photo) {
                 var fig = document.createElement("figure");
@@ -3832,6 +3928,7 @@
             main.style.height = "";
             main.style.removeProperty("--row-h");
             document.documentElement.classList.remove("page-lock");
+            syncCalEmpty(main);
             buildUpcomingList();
             return;
         }
@@ -3840,6 +3937,7 @@
         if (!document.documentElement.classList.contains("is-editing")) {
             document.documentElement.classList.add("page-lock");
         }
+        syncCalEmpty(main);
         var m = calMeasure(main);
         if (!m) return;
         cal.N = m.N;
@@ -3866,7 +3964,7 @@
         if (cal.fadeEl) {
             var fadeTop = (m.N - 1) * m.rowH;
             cal.fadeEl.style.top = fadeTop + "px";
-            cal.fadeEl.style.height = Math.max(1, m.avail - fadeTop) + "px";
+            cal.fadeEl.style.height = Math.max(1, m.gridAvail - fadeTop) + "px";
         }
 
         cal.rowsEl.style.gridTemplateColumns = "repeat(7, minmax(0, 1fr))";
@@ -4144,6 +4242,110 @@
         return svg;
     }
 
+    // ── Admin kuka gomb a koncert-panelen (csak bejelentkezve) ───────────
+    // Bejelentkezve (a „Szerkesztés” fab / admin-sáv megvan, html[data-admin])
+    // a koncert-panelben egy kuka négyzet ül: asztali .cal-panel-del a ✕
+    // mellé balra, mobil .conc-del a panel tetején jobbra. Első kattintásra
+    // „?” megerősítés (is-confirm), másodikra törlés az inline-edit.js
+    // hookján át (window.RebiAdminDeleteConcert — ott él a state.model).
+    function isAdminLoggedIn() {
+        return document.documentElement.getAttribute("data-admin") === "1";
+    }
+
+    function concertDelIcon(iconClass) {
+        var svg = document.createElementNS(SVG_NS, "svg");
+        svg.setAttribute("class", iconClass);
+        svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("aria-hidden", "true");
+        svg.setAttribute("focusable", "false");
+        ["M4 6.5h16", "M9.5 6.5V4.2h5v2.3", "M6.5 6.5l1 13h9l1-13", "M10 10v5.5M14 10v5.5"]
+            .forEach(function (d) {
+                var p = document.createElementNS(SVG_NS, "path");
+                p.setAttribute("d", d);
+                svg.appendChild(p);
+            });
+        return svg;
+    }
+
+    // A kuka gomb felirata + „?” állapota (a látható ikon/szöveg CSS-sel vált).
+    function setConcertDelState(btn, confirm, lang) {
+        if (!btn) return;
+        var t = I18N[lang] || I18N.hu;
+        var label = confirm ? t.delConcertConfirm : t.delConcert;
+        btn.classList.toggle("is-confirm", !!confirm);
+        btn.setAttribute("aria-label", label);
+        btn.setAttribute("title", label);
+    }
+
+    function makeConcertDelButton(btnClass, iconClass, qClass) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = btnClass;
+        btn.appendChild(concertDelIcon(iconClass));
+        var q = document.createElement("span");
+        q.className = qClass;
+        q.setAttribute("aria-hidden", "true");
+        q.textContent = "?";
+        btn.appendChild(q);
+        return btn;
+    }
+
+    // Törlés az inline-edit.js state.model-jéből (hook): siker → true.
+    function deleteConcertViaHook(item, done) {
+        var hook = window.RebiAdminDeleteConcert;
+        var result = false;
+        if (typeof hook === "function" && item) {
+            try { result = hook(item); } catch (err) { result = false; }
+        }
+        Promise.resolve(result).then(function (ok) {
+            var v = ok === true;
+            if (!v) closeConcertDelConfirms();
+            if (typeof done === "function") done(v);
+        }, function () {
+            closeConcertDelConfirms();
+            if (typeof done === "function") done(false);
+        });
+    }
+
+    function closeConcertDelConfirms(except) {
+        var btns = document.querySelectorAll(".cal-panel-del.is-confirm, .conc-del.is-confirm");
+        var lang = calLang();
+        for (var i = 0; i < btns.length; i++) {
+            if (btns[i] !== except) setConcertDelState(btns[i], false, lang);
+        }
+    }
+
+    function focusCalMain() {
+        if (!cal.main || !cal.main.isConnected) return;
+        try { cal.main.focus({ preventScroll: true }); } catch (err) {
+            try { cal.main.focus(); } catch (e) { /* ignore */ }
+        }
+    }
+
+    // Asztali panel kuka-kattintás: első → „?”, második → törlés + zárás.
+    function onCalPanelDelClick(btn) {
+        var lang = calLang();
+        if (!btn.classList.contains("is-confirm")) {
+            setConcertDelState(btn, true, lang);
+            return;
+        }
+        var item = cal.panelItem;
+        var date = cal.panelDate;
+        var origin = cal.panelButton || null;
+        setConcertDelState(btn, false, lang);
+        if (!item || !date) return;
+        // A panelt még a naptár-újrarender ELŐTT zárjuk, hogy a rebuildCal ne
+        // restaurálja a törölt koncert paneljét (a keep csak nyitott panelre él).
+        closeCalPanel(false);
+        deleteConcertViaHook(item, function (ok) {
+            if (ok) { focusCalMain(); return; }
+            // Sikertelen törlés: a panel újra kinyílik, ne maradjon üres hely.
+            if (cal.main && cal.main.isConnected && !cal.panelOpen) {
+                openCalPanel(date, item, origin);
+            }
+        });
+    }
+
     function buildCalPanelEl() {
         var panel = document.createElement("aside");
         panel.className = "cal-panel";
@@ -4167,7 +4369,19 @@
             closeCalPanel(true);
         });
 
+        var delBtn = null;
+        if (isAdminLoggedIn()) {
+            delBtn = makeConcertDelButton("cal-panel-del", "cal-panel-del-icon", "cal-panel-del-q");
+            delBtn.addEventListener("click", function (event) {
+                event.preventDefault();
+                event.stopPropagation();
+                onCalPanelDelClick(delBtn);
+            });
+            setConcertDelState(delBtn, false, calLang());
+        }
+
         panel.appendChild(scroll);
+        if (delBtn) panel.appendChild(delBtn);
         panel.appendChild(closeBtn);
         return panel;
     }
@@ -4216,6 +4430,10 @@
         if (!inner) return;
         var closeBtn = panel.querySelector(".cal-panel-close");
         if (closeBtn) closeBtn.setAttribute("aria-label", t.close);
+        // A kuka gomb friss állapotban (kuka ikon, nem „?”) és a nyelv
+        // szerinti felirattal — tartalomcsere / nyelvváltás után is.
+        var delBtn = panel.querySelector(".cal-panel-del");
+        if (delBtn) setConcertDelState(delBtn, false, lang);
 
         inner.replaceChildren();
         // A panel két hasábra bomlik: balra a szöveg, jobbra a (kivágott) kép.
@@ -4600,6 +4818,16 @@
         var target = event.target;
         if (target && target.closest && (target.closest(".cal-panel") || target.closest(".cal-tulip-btn") || target.closest(".site-header"))) return;
         closeCalPanel(true);
+    }, true);
+
+    // Bármi más kattintás (nem a „?” gombra): a megerősítő állapot megszűnik
+    // — a következő szándék újra kuka ikonról indul.
+    document.addEventListener("click", function (event) {
+        var target = event.target;
+        var keep = target && target.closest
+            ? target.closest(".cal-panel-del.is-confirm, .conc-del.is-confirm")
+            : null;
+        closeConcertDelConfirms(keep);
     }, true);
 
     document.addEventListener("keydown", function (event) {
@@ -5101,12 +5329,90 @@
             });
     }
 
+    // Mobilsor a menü sor-anatómiájával (m-row + nav-label + 5 stáb).
+    // labelEn nélkül a felirat nyelvfüggetlen (pl. „Admin”).
+    function buildNavRow(cls, href, dataNav, labelHu, labelEn) {
+        var row = document.createElement("a");
+        row.className = "nav-cell m-row " + cls;
+        row.href = href;
+        if (dataNav) row.setAttribute("data-nav", dataNav);
+        var rowIn = document.createElement("span");
+        rowIn.className = "m-row-in";
+        var word = document.createElement("span");
+        word.className = "m-word";
+        var label = document.createElement("span");
+        label.className = "nav-label";
+        if (labelEn) {
+            label.dataset.hu = labelHu;
+            label.dataset.en = labelEn;
+            label.setAttribute("data-en", labelEn);
+            label.textContent = currentLang() === "en" ? labelEn : labelHu;
+        } else {
+            label.textContent = labelHu;
+        }
+        var staff = document.createElement("span");
+        staff.className = "nav-staff";
+        staff.setAttribute("aria-hidden", "true");
+        for (var i = 0; i < 5; i++) staff.appendChild(document.createElement("i"));
+        word.appendChild(label);
+        word.appendChild(staff);
+        rowIn.appendChild(word);
+        row.appendChild(rowIn);
+        return row;
+    }
+
+    // Kijelentkezve (vagy amíg a munkamenet állapota nem ismert) a belépési
+    // pont: a .lang oszlopban tinta „Belépés” / „LOG IN” szalag, a mobil
+    // menüben pedig a 6. sor ugyanazzal a sor-anatómiával (tinta, nem
+    // accent). Bejelentkezve ez eltűnik, helyette az accent Admin sáv / sor.
+    function buildLoginNav(root) {
+        if (!root) return false;
+        // Bejelentkezve az Admin sáv / sor az illetékes.
+        if (root.querySelector(".admin-strip:not(.admin-strip--login)") || root.querySelector(".m-row-admin")) return false;
+        var added = false;
+        var en = currentLang() === "en";
+        var langBox = root.querySelector(".lang");
+        if (langBox && !langBox.querySelector(".admin-strip--login")) {
+            var strip = document.createElement("a");
+            strip.className = "admin-strip admin-strip--login";
+            strip.href = "/admin/";
+            strip.dataset.hu = "Belépés";
+            strip.dataset.en = "Log in";
+            strip.setAttribute("data-en", "Log in");
+            strip.setAttribute("data-hu-aria-label", "Belépés");
+            strip.setAttribute("data-en-aria-label", "Log in");
+            strip.setAttribute("aria-label", en ? "Log in" : "Belépés");
+            strip.textContent = en ? "Log in" : "Belépés";
+            langBox.insertBefore(strip, langBox.firstChild);
+            added = true;
+        }
+        var menu = root.querySelector(".m-menu");
+        if (menu && !menu.querySelector(".m-move-login")) {
+            var move = document.createElement("div");
+            move.className = "m-move m-move-login";
+            move.style.setProperty("--i", "6");
+            move.appendChild(buildNavRow("m-row-login", "/admin/", "admin", "Belépés", "Log in"));
+            menu.appendChild(move);
+            added = true;
+        }
+        if (added) setActive(window.location.pathname, true);
+        return added;
+    }
+
+    function removeLoginNav(root) {
+        if (!root) return;
+        Array.prototype.forEach.call(root.querySelectorAll(".admin-strip--login, .m-move-login"), function (node) {
+            if (node.parentNode) node.parentNode.removeChild(node);
+        });
+    }
+
     function buildAdminNav(root) {
         if (!root) return false;
         var added = false;
         // Az /admin/ lapon bejelentkezve az Admin menüpont HELYÉN
         // Kijelentkezés gomb áll (a többi lapon marad az Admin link).
         var onAdmin = slugFromPath(window.location.pathname) === "admin";
+        removeLoginNav(root);
 
         var langBox = root.querySelector(".lang");
         if (langBox && !langBox.querySelector(".admin-strip")) {
@@ -5171,7 +5477,7 @@
 
     function ensureAdminNav() {
         if (adminNavBusy || !header) return;
-        if (header.querySelector(".admin-strip") || header.querySelector(".m-row-admin")) {
+        if (header.querySelector(".admin-strip:not(.admin-strip--login)") || header.querySelector(".m-row-admin")) {
             reportAdminSession(true);
             return;
         }
@@ -5186,10 +5492,11 @@
                     buildAdminNav(header);
                     reportAdminSession(true);
                 } else {
+                    buildLoginNav(header);
                     reportAdminSession(false);
                 }
             })
-            .catch(function () { /* nincs API → csendben semmi */ reportAdminSession(false); })
+            .catch(function () { /* nincs API → csendben a belépési pont */ buildLoginNav(header); reportAdminSession(false); })
             .then(function () { adminNavBusy = false; });
     }
 
@@ -5204,9 +5511,31 @@
             if (strip && strip.parentNode) strip.parentNode.removeChild(strip);
             var move = header.querySelector(".m-move-admin");
             if (move && move.parentNode) move.parentNode.removeChild(move);
+            buildLoginNav(header);
             setActive(window.location.pathname, true);
             reportAdminSession(false);
         }
+    });
+
+    // A bejelentkezés állapota vált (pl. az /api/admin/session válasza a lap
+    // betöltése után érkezik): a koncert-panel kuka gombja a pillanatnyi
+    // állapot szerint épül, ezért a nyitott koncert-nézetet újraépítjük.
+    window.addEventListener("site:admin", function (event) {
+        if (!cal.main || !cal.main.isConnected) return;
+        var ok = !!(event && event.detail && event.detail.ok);
+        if (ok) {
+            // Bejelentkezve a naptár a piszkozat koncertjeit mutatja (ha van
+            // ilyen) — a panelen törölt koncert így újratöltés után is hiányzik.
+            var dsec = adminDraftSection("koncertek");
+            if (cal.loaded && dsec && Array.isArray(dsec.concerts)) {
+                applyConcerts(dsec);
+                return;
+            }
+            rebuildCal();
+            return;
+        }
+        if (!document.querySelector(".cal-panel-del, .conc-del")) return;
+        rebuildCal();
     });
 
     // ── Fejléc stáblap oldalváltáskor: ki (jobb horgony, fentről lefelé

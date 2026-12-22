@@ -95,6 +95,89 @@
         concEditor = { host: host, api: handle };
     }
 
+    // ── Admin kuka a nyilvános koncert-panelen (main.js → ide hív) ───────
+    // A /koncertek/ koncert-panelének (asztal .cal-panel, mobil .k-panel)
+    // kuka gombja „?” megerősítés után töröl: a koncertet a draft
+    // koncertek.concerts listájából splice-olja, a piszkozatot menti, és a
+    // naptárat/listát a modellel újrarendeli (api.applyConcerts).
+    //  - szerkesztés módban az élő state.model-ből;
+    //  - csak bejelentkezve (nézet módban, ahol nincs state.model): a szerver
+    //    tartalom + a mentett piszkozat betöltése, splice, piszkozat mentése.
+    function stableJson(v) {
+        if (Array.isArray(v)) return "[" + v.map(stableJson).join(",") + "]";
+        if (isObj(v)) {
+            return "{" + Object.keys(v).sort().map(function (k) {
+                return JSON.stringify(k) + ":" + stableJson(v[k]);
+            }).join(",") + "}";
+        }
+        return JSON.stringify(v === undefined ? null : v);
+    }
+
+    function findConcertIndex(list, item) {
+        if (!Array.isArray(list) || !isObj(item)) return -1;
+        var i = list.indexOf(item);
+        if (i >= 0) return i;
+        var want = stableJson(item);
+        for (var k = 0; k < list.length; k++) {
+            if (isObj(list[k]) && stableJson(list[k]) === want) return k;
+        }
+        // Tartalmi egyezés (ha valamelyik oldal normalizálta a rekordot).
+        var fields = ["date", "time", "title", "city", "place"];
+        for (i = 0; i < list.length; i++) {
+            var e = list[i];
+            if (!isObj(e)) continue;
+            var same = true;
+            for (var j = 0; j < fields.length; j++) {
+                var f = fields[j];
+                if (String(e[f] == null ? "" : e[f]).trim() !== String(item[f] == null ? "" : item[f]).trim()) {
+                    same = false;
+                    break;
+                }
+            }
+            if (same) return i;
+        }
+        return -1;
+    }
+
+    function deleteConcertFromPanel(item) {
+        if (!state.authed || !isObj(item)) return Promise.resolve(false);
+        function spliceModel(model) {
+            if (!isObj(model) || !isObj(model.koncertek) || !Array.isArray(model.koncertek.concerts)) return false;
+            var list = model.koncertek.concerts;
+            var idx = findConcertIndex(list, item);
+            if (idx < 0) return false;
+            list.splice(idx, 1);
+            return true;
+        }
+        if (state.editing && state.model) {
+            if (!spliceModel(state.model)) return Promise.resolve(false);
+            onModelChanged();
+            if (api.applyConcerts) api.applyConcerts(state.model.koncertek);
+            return Promise.resolve(true);
+        }
+        return fetch("/api/admin/content", { credentials: "same-origin", cache: "no-store" })
+            .then(function (res) {
+                if (!res.ok) throw new Error("HTTP " + res.status);
+                return res.json();
+            })
+            .then(function (data) {
+                if (!state.authed || state.editing) return false;
+                var server = normalizeModel(clone(data));
+                var serverJson = JSON.stringify(server);
+                var stored = readStoredDraft();
+                var model = stored ? normalizeModel(clone(stored)) : clone(server);
+                if (!spliceModel(model)) return false;
+                if (JSON.stringify(model) === serverJson) removeStoredDraft();
+                else writeStoredDraft(model);
+                if (api.applyConcerts) api.applyConcerts(model.koncertek);
+                return true;
+            })
+            .catch(function (err) {
+                try { console.warn("concert delete:", err); } catch (e) { /* ignore */ }
+                return false;
+            });
+    }
+
     // ── /felvetelek/: szerkesztő nézet a felvétel-sávok helyett ───────────
     // Szerkesztés módban (html.is-editing) a felvétel-sávok rejtve (CSS), a
     // <main>-ben megjelenik az #e-felv-edit host: ugyanaz a mester–részlet
@@ -1253,6 +1336,78 @@
         fab = null;
     }
 
+    // ── Mobil felső szerkesztő sáv (.m-edit-top) ─────────────────────────
+    // ≤960px-en a fixed .edit-fab rejtve (CSS): helyette a <main.page> első
+    // gyermekeként egy in-flow, sticky sáv ül (48px, --bg, alsó hairline) —
+    // bal az „← Mentés és kilépés” gomb (ugyanaz a művelet: aktív mező
+    // commitja + exitEdit), jobb az oldal neve. Csak szerkesztés módban
+    // létezik; >960px-en a CSS rejti, ott a fab a régi helyén marad.
+    // A sáv a normál flow-ban van, így nem takar tartalmat.
+    var editTop = null;
+    var editTopRefs = {};
+    var EDIT_TOP_PAGES = [
+        ["home", "Főoldal", "Home"],
+        ["page-koncert", "Koncertek", "Concerts"],
+        ["page-projektek", "Projektek", "Projects"],
+        ["page-felvetelek", "Felvételek", "Recordings"],
+        ["page-eletrajz", "Életrajz", "Biography"],
+        ["page-elerhetoseg", "Elérhetőség", "Contact"]
+    ];
+    function editTopPageName() {
+        var main = document.querySelector("main.page");
+        for (var i = 0; main && i < EDIT_TOP_PAGES.length; i++) {
+            if (main.classList.contains(EDIT_TOP_PAGES[i][0])) {
+                return { hu: EDIT_TOP_PAGES[i][1], en: EDIT_TOP_PAGES[i][2] };
+            }
+        }
+        return { hu: "Oldal", en: "Page" };
+    }
+    function renderEditTop() {
+        if (!editTop) return;
+        var en = lang() === "en";
+        var exitHu = "← Mentés és kilépés";
+        var exitEn = "← Save & exit";
+        setLabel(editTopRefs.exit, exitHu, exitEn);
+        editTopRefs.exit.setAttribute("data-hu-aria-label", "Mentés és kilépés");
+        editTopRefs.exit.setAttribute("data-en-aria-label", "Save & exit");
+        editTopRefs.exit.setAttribute("aria-label", en ? "Save & exit" : "Mentés és kilépés");
+        var pn = editTopPageName();
+        setLabel(editTopRefs.page, pn.hu, pn.en);
+    }
+    function removeEditTop() {
+        if (editTop && editTop.parentNode) editTop.parentNode.removeChild(editTop);
+        editTop = null;
+        editTopRefs = {};
+    }
+    function ensureEditTop() {
+        if (!state.editing) return;
+        var mainEl = document.querySelector("main.page");
+        if (!mainEl) { removeEditTop(); return; }
+        if (editTop && editTop.parentNode === mainEl && editTop.isConnected) {
+            renderEditTop();
+            return;
+        }
+        removeEditTop();
+        editTop = document.createElement("div");
+        editTop.className = "m-edit-top";
+        var exitBtn = document.createElement("button");
+        exitBtn.type = "button";
+        exitBtn.className = "m-edit-exit";
+        exitBtn.addEventListener("click", function (event) {
+            event.preventDefault();
+            event.stopPropagation();
+            if (state.active) commitActive();
+            exitEdit();
+        });
+        var nameEl = document.createElement("span");
+        nameEl.className = "m-edit-page";
+        editTop.appendChild(exitBtn);
+        editTop.appendChild(nameEl);
+        editTopRefs = { exit: exitBtn, page: nameEl };
+        mainEl.insertBefore(editTop, mainEl.firstChild);
+        renderEditTop();
+    }
+
     // ── Munkasáv (fixed alul, csak szerkesztő módban) ────────────────────
     function setLabel(el, hu, en) {
         el.dataset.hu = hu;
@@ -1380,6 +1535,7 @@
                 if (api.unlockContactLinks) api.unlockContactLinks();
                 renderFab();
                 ensureBar();
+                ensureEditTop();
                 applyModelToPage(state.model);
                 bindAll();
                 ensureHeroPanel();
@@ -1395,6 +1551,7 @@
                 root.classList.remove("is-editing");
                 renderFab();
                 removeBar();
+                removeEditTop();
                 try { console.warn("inline editor:", err); } catch (e) { /* ignore */ }
             });
     }
@@ -1418,6 +1575,7 @@
         if (api.relockContactLinks) api.relockContactLinks();
         renderFab();
         removeBar();
+        removeEditTop();
         removeHeroPanel();
         try { root.style.removeProperty("--edit-bar-h"); } catch (err) { /* ignore */ }
         state.message = "";
@@ -2394,9 +2552,11 @@
     function onAdminChange(ok) {
         state.authed = ok === true;
         if (state.authed) {
+            window.RebiAdminDeleteConcert = deleteConcertFromPanel;
             if (!fab) makeFab();
             bindAll();
         } else {
+            try { delete window.RebiAdminDeleteConcert; } catch (err) { window.RebiAdminDeleteConcert = undefined; }
             state.loadToken++;
             var lostConcerts = state.model && isObj(state.model.koncertek) ? state.model.koncertek : null;
             var lostRecordings = state.model && isObj(state.model.felvetelek) ? state.model.felvetelek : null;
@@ -2412,6 +2572,7 @@
                 root.classList.remove("is-editing");
                 if (api.relockContactLinks) api.relockContactLinks();
                 removeBar();
+                removeEditTop();
                 // /koncertek/: lejárt munkamenet — a naptár a szerkesztett
                 // modellel tér vissza, nem a hidegen hagyott régivel.
                 if (lostConcerts && isKoncertsPage() && api.applyConcerts) {
@@ -2428,6 +2589,7 @@
             }
             removeHeroPanel();
             try { root.style.removeProperty("--edit-bar-h"); } catch (err) { /* ignore */ }
+            removeEditTop();
             removeFab();
             closeListEditor(false, false);
             clearEditAttrs();
@@ -2453,6 +2615,7 @@
         bindAll();
         if (state.editing) {
             ensureHeroPanel();
+            ensureEditTop();
             syncConcertsEditor();
             syncRecordingsEditor();
             renderBar();
@@ -2467,6 +2630,7 @@
         if (state.editing && state.active) commitActive();
         if (eListEditor) closeListEditor(false, false);
         renderFab();
+        renderEditTop();
         bindAll();
         if (!state.editing) return;
         // A morphSwap az applyLanguage UTÁN állítja be a futó animációt; a
@@ -2481,6 +2645,7 @@
             refreshHeroPanel();
             refreshProjectZoomBar();
             renderFab();
+            renderEditTop();
             renderBar();
         }, 0);
     });
