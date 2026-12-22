@@ -136,6 +136,19 @@
             }
         }
 
+        // ── URL mező normalizálás: scheme nélküli, domain-szerű → https:// ─
+        function normalizeUrlInput(v) {
+            var s = typeof v === "string" ? v.trim() : "";
+            if (!s) return "";
+            if (/^[a-z][a-z0-9+.-]*:/i.test(s)) return s;
+            if (s.indexOf("//") === 0) return "https:" + s;
+            if (!/\s/.test(s)) {
+                var host = s.split(/[\/?#]/)[0];
+                if (/^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/.test(host)) return "https://" + s;
+            }
+            return s;
+        }
+
         // ── Mező-építő (label, input/textarea, hiba + lágy számláló) ────
         function makeField(o) {
             var id = o.id || fid(o.path);
@@ -185,12 +198,20 @@
                 count.classList.toggle("is-over", val.length > max);
             }
             input.addEventListener("input", function () {
-                o.commit(input.value);
+                var val = input.value;
+                if (o.spec && o.spec.type === "url") {
+                    var nv = normalizeUrlInput(val);
+                    if (nv !== val) {
+                        input.value = nv;
+                        val = nv;
+                    }
+                }
+                o.commit(val);
                 touched[o.path] = true;
-                applyError(validateValue(o.spec, input.value));
-                applyCount(input.value);
+                applyError(validateValue(o.spec, val));
+                applyCount(val);
                 if (o.multiline) autosize(input);
-                if (o.after) o.after(input.value);
+                if (o.after) o.after(val);
                 onChange();
             });
             applyCount(input.value);

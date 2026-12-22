@@ -156,16 +156,33 @@
     var HERO_DEFAULT = {
         src: "/assets/photos/0328.jpg",
         focus: "50% 0%",
+        zoom: 1,
         alt: { hu: "Pethő Rebeka fuvolával", en: "Pethő Rebeka with her flute" }
     };
     var HERO_FOCUS_RE = /^\d{1,3}% \d{1,3}%$/;
     var HERO_MAX_SIDE = 1600;
     var HERO_JPEG_Q = 0.82;
     var HERO_MAX_BYTES = 1536 * 1024;
+    // Nagyítás (hero.zoom / projektek[i].photoZoom): 1–3, 2 tizedes, default 1.
+    function normPhotoZoom(v) {
+        var n = typeof v === "number" ? v : (typeof v === "string" && v.trim() !== "" ? Number(v) : NaN);
+        if (!isFinite(n)) return 1;
+        n = Math.round(n * 100) / 100;
+        if (n < 1) n = 1;
+        if (n > 3) n = 3;
+        return n;
+    }
+    function formatZoom(z) { return normPhotoZoom(z).toFixed(2) + "×"; }
+    var HERO_DRAG_THRESHOLD = 5;
     var heroPanel = null;
     var heroFileInput = null;
     var heroRefs = {};
     var heroUploading = false;
+    var heroDrag = null;
+    // A húzás után a böngésző saját kattintása (a felengedés pontján) ne
+    // nyisson fájlválasztót: ezt a {x, y, t} rekord nyeli el. Egy ÚJ
+    // pointerdown (bármely új kattintás/tap) azonnal törli.
+    var heroDragClickSuppress = null;
 
     // ── Nyelv + apró segédek ─────────────────────────────────────────────
     function lang() {
@@ -218,6 +235,7 @@
         var hero = c.altalanos.hero;
         if (typeof hero.src !== "string" || !hero.src) hero.src = HERO_DEFAULT.src;
         if (typeof hero.focus !== "string" || !HERO_FOCUS_RE.test(hero.focus)) hero.focus = HERO_DEFAULT.focus;
+        hero.zoom = normPhotoZoom(hero.zoom);
         if (!isObj(hero.alt)) hero.alt = clone(HERO_DEFAULT.alt);
         if (typeof hero.alt.hu !== "string") hero.alt.hu = HERO_DEFAULT.alt.hu;
         if (typeof hero.alt.en !== "string") hero.alt.en = HERO_DEFAULT.alt.en;
@@ -240,7 +258,8 @@
                 photo: typeof p.photo === "string" ? p.photo : "",
                 photoFocus: typeof p.photoFocus === "string" && HERO_FOCUS_RE.test(p.photoFocus.trim())
                     ? p.photoFocus.trim()
-                    : "50% 20%"
+                    : "50% 20%",
+                photoZoom: normPhotoZoom(p.photoZoom)
             };
         });
         // Elérhetőség: {email, phone, socials:[{name, url}]} (max 3) — a régi
@@ -426,9 +445,11 @@
             }
         });
 
-        // /eletrajz/: szekciók — kicker címe, bekezdés, listacím, elemek
-        // (szöveg + jelölő). Az asztali .e-item és a mobil .e-m-item
-        // ugyanazt a modell-útvonalat szerkeszti (azonos index-sorrend).
+        // /eletrajz/: szekciók — kicker címe és a bekezdés inline szerkeszthető.
+        // A lista (cím + elemek) NEM data-edit mező: szerkesztés módban a
+        // lista-oszlopra kattintva a per-item lista-szerkesztő panel nyílik
+        // (openListEditor). Az asztali .e-item és a mobil .e-m-item ugyanazt
+        // a modell-útvonalat szerkeszti (azonos index-sorrend).
         function bindEletrajzItem(item, index) {
             if (!item) return;
             var base = "eletrajz.sections." + index;
@@ -436,19 +457,24 @@
                 base + ".title");
             setField(item.querySelector(".e-body"), base + ".text." + L, "text", true, 3000,
                 base + ".text");
-            setField(item.querySelector(".e-ltitle"), base + ".list.title." + L, "text", false, 120,
-                base + ".list.title");
-            var lis = item.querySelectorAll(".e-items > li");
-            for (var j = 0; j < lis.length; j++) {
-                var ib = base + ".list.items." + j;
-                setField(lis[j].querySelector(".e-label"), ib + ".label", "text", false, 40);
-                setField(lis[j].querySelector(".e-val"), ib + "." + L, "text", false, 300, ib);
-            }
         }
         var eDesk = main.querySelectorAll(".e-list .e-item");
         for (var ei = 0; ei < eDesk.length; ei++) bindEletrajzItem(eDesk[ei], ei);
         var eMob = main.querySelectorAll(".e-m-list .e-m-item");
         for (var ej = 0; ej < eMob.length; ej++) bindEletrajzItem(eMob[ej], ej);
+        // A lista-oszlop csak szerkesztés módban kattintható (role=button,
+        // tabindex=0); kilépve / nem szerkesztve a publikus DOM tiszta marad.
+        main.querySelectorAll(".page-eletrajz .e-col-list").forEach(function (col) {
+            if (state.editing) {
+                col.setAttribute("role", "button");
+                col.setAttribute("tabindex", "0");
+                col.setAttribute("aria-label", tr("Lista szerkesztése", "Edit list"));
+            } else {
+                col.removeAttribute("role");
+                col.removeAttribute("tabindex");
+                col.removeAttribute("aria-label");
+            }
+        });
 
         // /elerhetoseg/: e-mail, telefon (nem nyelvfüggő); közösségi linkek:
         // a név (a látható felirat) és az URL (a név alatti apró sor) — a
@@ -477,6 +503,11 @@
             el.removeAttribute("data-edit-max");
             el.removeAttribute("data-edit-base");
         });
+        document.querySelectorAll(".page-eletrajz .e-col-list").forEach(function (el) {
+            el.removeAttribute("role");
+            el.removeAttribute("tabindex");
+            el.removeAttribute("aria-label");
+        });
     }
 
     function editableCount() {
@@ -498,8 +529,9 @@
     // szerkesztő módban a képre kattintva fájlválasztó nyílik; a kiválasztott
     // képet a kliens canvas-szal ≤1600px-es JPEG-re (q≈0.82) kicsinyíti és
     // POST /api/admin/upload-ra küldi. A válasz `path`-ja a draft
-    // altalanos.hero.src-jébe kerül. A fókusz (object-position) két csúszkával,
-    // az alt szöveg a panel mezőjével (altalanos.hero.alt.hu|en) szerkeszthető.
+    // altalanos.hero.src-jébe kerül. A fókuszt a képen húzva (drag) lehet
+    // állítani, a nagyítás EGY zoom csúszkával (hero.zoom 1–3), az alt szöveg
+    // a panel mezőjével (altalanos.hero.alt.hu|en) szerkeszthető.
     function heroImages() {
         return document.querySelectorAll(".hero-frame img, .m-page-photo img");
     }
@@ -512,6 +544,7 @@
         if (!isObj(state.model.altalanos.hero)) state.model.altalanos.hero = clone(HERO_DEFAULT);
         var h = state.model.altalanos.hero;
         if (!isObj(h.alt)) h.alt = clone(HERO_DEFAULT.alt);
+        h.zoom = normPhotoZoom(h.zoom);
         return h;
     }
     function parseFocus(focus) {
@@ -670,14 +703,12 @@
         try { heroFileInput.click(); } catch (err) { /* ignore */ }
     }
 
-    function onHeroFocusInput() {
+    function onHeroZoomInput() {
         var hero = heroModel();
-        if (!hero || !heroRefs.fx || !heroRefs.fy) return;
-        var x = Math.max(0, Math.min(100, parseInt(heroRefs.fx.input.value, 10) || 0));
-        var y = Math.max(0, Math.min(100, parseInt(heroRefs.fy.input.value, 10) || 0));
-        hero.focus = x + "% " + y + "%";
-        heroRefs.fx.out.textContent = x + "%";
-        heroRefs.fy.out.textContent = y + "%";
+        if (!hero || !heroRefs.zoom) return;
+        var z = normPhotoZoom(parseFloat(heroRefs.zoom.input.value));
+        hero.zoom = z;
+        heroRefs.zoom.out.textContent = formatZoom(z);
         api.applySection("altalanos", state.model.altalanos);
         onModelChanged();
     }
@@ -696,14 +727,10 @@
         var hero = heroModel();
         if (!hero) return;
         var L = lang();
-        var f = parseFocus(hero.focus);
-        if (heroRefs.fx) {
-            heroRefs.fx.input.value = String(f.x);
-            heroRefs.fx.out.textContent = f.x + "%";
-        }
-        if (heroRefs.fy) {
-            heroRefs.fy.input.value = String(f.y);
-            heroRefs.fy.out.textContent = f.y + "%";
+        if (heroRefs.zoom) {
+            var z = normPhotoZoom(hero.zoom);
+            if (heroRefs.zoom.input.value !== String(z)) heroRefs.zoom.input.value = String(z);
+            heroRefs.zoom.out.textContent = formatZoom(z);
         }
         if (heroRefs.alt) {
             var alt = isObj(hero.alt) ? hero.alt : {};
@@ -716,7 +743,7 @@
             heroRefs.altLabel.textContent = tr("Képszöveg", "Image description") + " (" + L.toUpperCase() + ")";
         }
         heroPanel.setAttribute("aria-label", tr("Fő kép szerkesztése", "Home image editor"));
-        ["change", "fxLabel", "fyLabel"].forEach(function (key) {
+        ["change", "zoomLabel"].forEach(function (key) {
             var el = heroRefs[key];
             if (!el) return;
             var hu = el.dataset.huText;
@@ -725,7 +752,7 @@
         });
     }
 
-    function makeHeroSlider(id, huText, enText) {
+    function makeHeroSlider(id, huText, enText, min, max, step) {
         var wrap = document.createElement("label");
         wrap.className = "hero-edit-slider";
         wrap.setAttribute("for", id);
@@ -736,9 +763,9 @@
         text.textContent = tr(huText, enText);
         var input = document.createElement("input");
         input.type = "range";
-        input.min = "0";
-        input.max = "100";
-        input.step = "1";
+        input.min = String(min);
+        input.max = String(max);
+        input.step = String(step);
         input.id = id;
         input.className = "hero-edit-range";
         var out = document.createElement("output");
@@ -751,10 +778,15 @@
     }
 
     function removeHeroPanel() {
+        if (heroDrag) cancelHeroDrag();
         if (heroPanel && heroPanel.parentNode) heroPanel.parentNode.removeChild(heroPanel);
         heroPanel = null;
         heroFileInput = null;
         heroRefs = {};
+        heroImages().forEach(function (img) {
+            img.draggable = true;
+            try { img.style.removeProperty("-webkit-user-drag"); } catch (err) { /* ignore */ }
+        });
     }
 
     function ensureHeroPanel() {
@@ -793,10 +825,8 @@
         top.appendChild(change);
         top.appendChild(msg);
 
-        var fx = makeHeroSlider("hero-edit-fx", "Fókusz X", "Focus X");
-        var fy = makeHeroSlider("hero-edit-fy", "Fókusz Y", "Focus Y");
-        fx.input.addEventListener("input", onHeroFocusInput);
-        fy.input.addEventListener("input", onHeroFocusInput);
+        var zoom = makeHeroSlider("hero-edit-zoom", "Nagyítás", "Zoom", 1, 3, 0.05);
+        zoom.input.addEventListener("input", onHeroZoomInput);
 
         var altWrap = document.createElement("label");
         altWrap.className = "hero-edit-alt";
@@ -834,24 +864,132 @@
         });
 
         heroPanel.appendChild(top);
-        heroPanel.appendChild(fx.wrap);
-        heroPanel.appendChild(fy.wrap);
+        heroPanel.appendChild(zoom.wrap);
         heroPanel.appendChild(altWrap);
         heroPanel.appendChild(heroFileInput);
         header.appendChild(heroPanel);
 
+        // A hero képek (asztal + mobil) húzhatóak: ne indítsák a natív kép-drag-et.
+        heroImages().forEach(function (img) {
+            img.draggable = false;
+            img.style.webkitUserDrag = "none";
+        });
+
         heroRefs = {
             change: change,
             msg: msg,
-            fx: { input: fx.input, out: fx.out },
-            fy: { input: fy.input, out: fy.out },
-            fxLabel: fx.text,
-            fyLabel: fy.text,
+            zoom: { input: zoom.input, out: zoom.out },
+            zoomLabel: zoom.text,
             alt: altInput,
             altLabel: altLabel
         };
         refreshHeroPanel();
         return heroPanel;
+    }
+
+    // ── Hero kép drag: a húzás a hero.focus-t állítja (dx → X, dy → Y) ──
+    // A pointerdown/pointermove/pointerup a documenten (capture) fut; a
+    // kattintás (<5 px mozdítás) fájlválasztó marad, húzás után nem nyílik.
+    function heroFrameOf(img) {
+        return img && img.parentElement ? img.parentElement : img;
+    }
+    function heroImgFromEvent(event) {
+        if (!state.editing) return null;
+        var t = event.target;
+        return t && t.closest ? t.closest(".hero-frame img, .m-page-photo img") : null;
+    }
+    function onHeroPointerDown(event) {
+        var img = heroImgFromEvent(event);
+        if (!img) return;
+        if (event.pointerType === "mouse" && event.button !== 0) return;
+        var hero = heroModel();
+        if (!hero) return;
+        var frame = heroFrameOf(img);
+        var rect = frame.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        var f = parseFocus(hero.focus);
+        heroDrag = {
+            img: img,
+            pointerId: event.pointerId,
+            startX: event.clientX,
+            startY: event.clientY,
+            lastX: event.clientX,
+            lastY: event.clientY,
+            x: f.x,
+            y: f.y,
+            w: rect.width,
+            h: rect.height,
+            moved: false
+        };
+        heroDragClickSuppress = null;
+        try { img.setPointerCapture(event.pointerId); } catch (err) { /* ignore */ }
+    }
+    function onHeroPointerMove(event) {
+        var d = heroDrag;
+        if (!d || event.pointerId !== d.pointerId) return;
+        if (!d.moved) {
+            var tx = event.clientX - d.startX;
+            var ty = event.clientY - d.startY;
+            if (Math.sqrt(tx * tx + ty * ty) < HERO_DRAG_THRESHOLD) return;
+            d.moved = true;
+            document.documentElement.classList.add("hero-dragging");
+        }
+        var dx = event.clientX - d.lastX;
+        var dy = event.clientY - d.lastY;
+        d.lastX = event.clientX;
+        d.lastY = event.clientY;
+        d.x = Math.max(0, Math.min(100, d.x - (dx / d.w) * 100));
+        d.y = Math.max(0, Math.min(100, d.y - (dy / d.h) * 100));
+        var hero = heroModel();
+        if (!hero) return;
+        hero.focus = Math.round(d.x) + "% " + Math.round(d.y) + "%";
+        api.applySection("altalanos", state.model.altalanos);
+        onModelChanged();
+        event.preventDefault();
+    }
+    function endHeroDrag(event) {
+        var d = heroDrag;
+        if (!d) return;
+        if (event && event.pointerId !== undefined && event.pointerId !== d.pointerId) return;
+        heroDrag = null;
+        document.documentElement.classList.remove("hero-dragging");
+        try {
+            if (d.img && d.img.hasPointerCapture && d.img.hasPointerCapture(d.pointerId)) {
+                d.img.releasePointerCapture(d.pointerId);
+            }
+        } catch (err) { /* ignore */ }
+        if (d.moved) {
+            heroDragClickSuppress = {
+                x: event && typeof event.clientX === "number" ? event.clientX : null,
+                y: event && typeof event.clientY === "number" ? event.clientY : null,
+                t: Date.now()
+            };
+        }
+    }
+    function cancelHeroDrag() {
+        var d = heroDrag;
+        heroDrag = null;
+        heroDragClickSuppress = null;
+        document.documentElement.classList.remove("hero-dragging");
+        if (!d) return;
+        try {
+            if (d.img && d.img.hasPointerCapture && d.img.hasPointerCapture(d.pointerId)) {
+                d.img.releasePointerCapture(d.pointerId);
+            }
+        } catch (err) { /* ignore */ }
+    }
+    // A húzás utáni (ugyanott, ugyanakkor keletkező) kattintás nem nyit
+    // fájlválasztót; minden más kattintás igen.
+    function consumeHeroDragClick(event) {
+        if (heroDrag) return true;
+        var s = heroDragClickSuppress;
+        if (!s) return false;
+        heroDragClickSuppress = null;
+        if (Date.now() - s.t > 1500) return false;
+        if (s.x === null || s.y === null || !event) return true;
+        var cx = typeof event.clientX === "number" ? event.clientX : 0;
+        var cy = typeof event.clientY === "number" ? event.clientY : 0;
+        return Math.abs(cx - s.x) <= 2 && Math.abs(cy - s.y) <= 2;
     }
 
 
@@ -1055,6 +1193,8 @@
         state.loadToken++;
         unmountConcertsEditor();
         unmountRecordingsEditor();
+        closeListEditor(false, false);
+        cancelHeroDrag();
         root.classList.remove("is-editing");
         if (api.relockContactLinks) api.relockContactLinks();
         renderFab();
@@ -1320,6 +1460,9 @@
         if (!state.model) return;
         var path = af.path;
         var value = String(rawValue == null ? "" : rawValue);
+        if (af.kind === "url") {
+            value = normalizeUrlInput(value);
+        }
         if (af.kind === "members") {
             var arr = value.split(/[,\u00b7\n]/).map(function (s) { return s.trim(); })
                 .filter(function (s) { return s.length > 0; });
@@ -1390,10 +1533,24 @@
         });
     }
 
-    // ── /elerhetoseg/ közösségi linkek: + hozzáadás és × eltávolítás ─────
+    // ── URL mező normalizálás: scheme nélküli, domain-szerű érték → https:// ─
+    function normalizeUrlInput(v) {
+        var s = typeof v === "string" ? v.trim() : "";
+        if (!s) return "";
+        if (/^[a-z][a-z0-9+.-]*:/i.test(s)) return s;
+        if (s.indexOf("//") === 0) return "https:" + s;
+        if (!/\s/.test(s)) {
+            var host = s.split(/[\/?#]/)[0];
+            if (/^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/.test(host)) return "https://" + s;
+        }
+        return s;
+    }
+
+    // ── /elerhetoseg/ közösségi linkek: + hozzáadás; kukák törlése ───────
     // A + jel (2 socialnál a tulipán régi helyén) egy 3. elemet tesz a draft
-    // socials listájába ({name:"", url:""}), majd megnyitja a név mezőt; a
-    // 3. social × -e visszaveszi a listát 2-re (a + újra megjelenik).
+    // socials listájába ({name:"", url:""}), majd megnyitja a név mezőt. A
+    // kuka gombok (.c-trash, data-del-entry) a bejegyzést teljesen törlik:
+    // email → email="", phone → phone="", social:<i> → splice.
     function contactSocialsArr() {
         if (!state.model) return null;
         if (!isObj(state.model.elerhetoseg)) state.model.elerhetoseg = {};
@@ -1426,24 +1583,477 @@
         if (target) openField(target);
     }
 
-    function removeContactSocial(idx) {
+    // A bejegyzés teljes törlése a kukára kattintva (email / phone / social:i).
+    // A maradék elemeket a main.js applyContact() rendezi slotokba.
+    var CONTACT_ENTRY_ORDER = ["email", "phone", "social:0", "social:1", "social:2"];
+    function deleteContactEntry(key) {
         if (!state.editing || !state.model) return;
         if (state.active) commitActive();
-        var list = contactSocialsArr();
-        if (!list || !(idx >= 0 && idx < list.length)) return;
-        list.splice(idx, 1);
-        api.applySection("elerhetoseg", state.model.elerhetoseg);
+        if (!isObj(state.model.elerhetoseg)) state.model.elerhetoseg = {};
+        var c = state.model.elerhetoseg;
+        var ord = CONTACT_ENTRY_ORDER.indexOf(key);
+        if (key === "email") {
+            c.email = "";
+        } else if (key === "phone") {
+            c.phone = "";
+        } else if (/^social:\d+$/.test(key || "")) {
+            var idx = parseInt(key.slice(7), 10);
+            if (Array.isArray(c.socials) && idx >= 0 && idx < c.socials.length) c.socials.splice(idx, 1);
+        } else {
+            return;
+        }
+        api.applySection("elerhetoseg", c);
         bindAll();
         onModelChanged();
-        // A + jel (újra megjelent) kap fókuszt, ha látható.
-        var adds = document.querySelectorAll(".page-elerhetoseg .c-social-add");
-        for (var i = 0; i < adds.length; i++) {
-            if (visibleInLayout(adds[i])) {
-                try { adds[i].focus({ preventScroll: true }); } catch (e) { adds[i].focus(); }
-                break;
+        // Fókusz: a legközelebbi látható kukára (ugyanaz a pozíció a maradék
+        // listában), különben a + jelre. A zárt .c-reveal inert, az ott lévő
+        // kuka nem fókuszálható: az ilyet kihagyjuk, és a látható + jelre
+        // (vagy a maradék slab gombjára) tesszük a fókuszt.
+        var trashes = document.querySelectorAll(".page-elerhetoseg .c-trash");
+        var vis = [];
+        for (var i = 0; i < trashes.length; i++) {
+            if (!visibleInLayout(trashes[i])) continue;
+            if (trashes[i].closest && trashes[i].closest("[inert]")) continue;
+            vis.push(trashes[i]);
+        }
+        var target = null;
+        if (vis.length) {
+            var want = ord < 0 ? 0 : Math.min(ord, vis.length - 1);
+            target = vis[want];
+        }
+        if (!target) {
+            var adds = document.querySelectorAll(".page-elerhetoseg .c-social-add");
+            for (var j = 0; j < adds.length; j++) {
+                if (visibleInLayout(adds[j])) { target = adds[j]; break; }
+            }
+        }
+        if (!target) {
+            var slabs = document.querySelectorAll(".page-elerhetoseg .c-slab");
+            for (var k = 0; k < slabs.length; k++) {
+                if (visibleInLayout(slabs[k])) { target = slabs[k]; break; }
+            }
+        }
+        if (target) {
+            try { target.focus({ preventScroll: true }); } catch (e) { target.focus(); }
+        }
+    }
+
+    // ── /eletrajz/: per-item lista-szerkesztő panel (szerkesztés mód) ────
+    // A lista elemei nem inline data-edit mezők (a több soros szöveg
+    // egysoros inputban levágódna): a lista-oszlopra kattintva ez a dialog
+    // nyílik. Soronként [jelölő][HU textarea][EN textarea][↑][↓][×], a
+    // HU|EN páron „EN hiányzik" badge + „HU → EN" másoló (ha az EN üres).
+    // Minden módosítás a state.model.eletrajz.sections[i].list-be ír, a
+    // nyilvános lista élőben újrarenderel (applyEletrajzLive), a piszkozat
+    // az onModelChanged-en át mentődik. Esc / „Kész" zár, fókusz a listára.
+    var eListEditor = null;
+
+    function mkel(tag, cls, text) {
+        var n = document.createElement(tag);
+        if (cls) n.className = cls;
+        if (text !== undefined && text !== null) n.textContent = text;
+        return n;
+    }
+
+    function autoGrowArea(area) {
+        if (!area || !area.isConnected) return;
+        var border = area.offsetHeight - area.clientHeight;
+        area.style.height = "auto";
+        var h = area.scrollHeight + (border > 0 ? border : 0);
+        area.style.height = Math.max(34, h) + "px";
+    }
+
+    function eletrajzSectionsModel() {
+        if (!state.model) return null;
+        if (!isObj(state.model.eletrajz)) state.model.eletrajz = { sections: [] };
+        if (!Array.isArray(state.model.eletrajz.sections)) state.model.eletrajz.sections = [];
+        return state.model.eletrajz.sections;
+    }
+
+    function ensureSectionList(sec) {
+        if (!isObj(sec.list)) sec.list = {};
+        if (!isObj(sec.list.title)) sec.list.title = { hu: "", en: "" };
+        if (typeof sec.list.title.hu !== "string") sec.list.title.hu = "";
+        if (typeof sec.list.title.en !== "string") sec.list.title.en = "";
+        if (!Array.isArray(sec.list.items)) sec.list.items = [];
+        return sec.list;
+    }
+
+    function applyEletrajzLive() {
+        if (!state.model || !state.editing) return;
+        api.applySection("eletrajz", state.model.eletrajz);
+        if (api.layoutEletrajzBands) api.layoutEletrajzBands();
+        bindAll();
+        onModelChanged();
+    }
+
+    function findVisibleEletrajzListCol(idx) {
+        var groups = [".page-eletrajz .e-list .e-item", ".page-eletrajz .e-m-list .e-m-item"];
+        for (var g = 0; g < groups.length; g++) {
+            var item = document.querySelectorAll(groups[g])[idx];
+            if (!item) continue;
+            var col = item.querySelector(".e-col-list");
+            if (col && visibleInLayout(col)) return col;
+        }
+        return null;
+    }
+
+    function closeListEditor(refocus, apply) {
+        if (!eListEditor) return;
+        var ed = eListEditor;
+        eListEditor = null;
+        try { document.removeEventListener("keydown", ed.onDocKey, true); } catch (err) { /* ignore */ }
+        if (ed.backdrop && ed.backdrop.parentNode) ed.backdrop.parentNode.removeChild(ed.backdrop);
+        if (apply !== false && state.editing && state.model) applyEletrajzLive();
+        if (refocus && state.editing) {
+            var col = findVisibleEletrajzListCol(ed.sectionIndex);
+            if (col) {
+                if (!col.hasAttribute("tabindex")) col.setAttribute("tabindex", "-1");
+                try { col.focus({ preventScroll: true }); } catch (err) { try { col.focus(); } catch (e) { /* ignore */ } }
             }
         }
     }
+
+    // Kétnyelvű pár a panelen: HU | EN, „EN hiányzik" badge + „HU → EN"
+    // másoló (csak ha az EN üres). Visszatér {node, hu, en, sync}.
+    function makeListBi(o) {
+        var wrap = mkel("div", "e-le-bi");
+        var huCell = mkel("div", "e-le-cell");
+        var enCell = mkel("div", "e-le-cell");
+
+        var huCap = mkel("div", "e-le-caprow");
+        huCap.appendChild(mkel("span", "e-le-cap", "HU"));
+        var badge = mkel("span", "e-le-badge", tr("EN hiányzik", "EN missing"));
+        var copyBtn = mkel("button", "e-le-copy", "HU → EN");
+        copyBtn.type = "button";
+        copyBtn.setAttribute("aria-label",
+            tr("A magyar szöveg átemelése az angol mezőbe", "Copy Hungarian text into English"));
+        var enCap = mkel("div", "e-le-caprow");
+        enCap.appendChild(mkel("span", "e-le-cap", "EN"));
+        enCap.appendChild(badge);
+        enCap.appendChild(copyBtn);
+
+        function makeInput(labelText, placeholder) {
+            var node = o.multiline ? mkel("textarea", "e-le-input e-le-area") : mkel("input", "e-le-input");
+            if (!o.multiline) node.type = "text";
+            else node.rows = 1;
+            node.maxLength = o.max || 300;
+            node.spellcheck = false;
+            node.setAttribute("aria-label", labelText);
+            if (placeholder) node.setAttribute("placeholder", placeholder);
+            return node;
+        }
+        var hu = makeInput(o.huLabel || "HU", o.placeholder || "");
+        var en = makeInput(o.enLabel || "EN", "EN — hiányzik");
+        hu.value = typeof o.huValue === "string" ? o.huValue : "";
+        en.value = typeof o.enValue === "string" ? o.enValue : "";
+
+        function sync() {
+            var hasHu = hu.value.trim().length > 0;
+            var enEmpty = en.value.trim().length === 0;
+            badge.hidden = !(hasHu && enEmpty);
+            copyBtn.hidden = !enEmpty;
+        }
+        function fire() {
+            sync();
+            if (o.multiline) autoGrowArea(hu);
+            if (o.onInput) o.onInput(hu.value, en.value);
+        }
+        hu.addEventListener("input", fire);
+        en.addEventListener("input", fire);
+        copyBtn.addEventListener("click", function () {
+            en.value = hu.value;
+            if (o.multiline) autoGrowArea(en);
+            sync();
+            if (o.onInput) o.onInput(hu.value, en.value);
+            try { copyBtn.focus(); } catch (err) { /* ignore */ }
+        });
+        sync();
+
+        huCell.appendChild(huCap);
+        huCell.appendChild(hu);
+        enCell.appendChild(enCap);
+        enCell.appendChild(en);
+        wrap.appendChild(huCell);
+        wrap.appendChild(enCell);
+        return { node: wrap, hu: hu, en: en, sync: sync };
+    }
+
+    function openListEditor(sectionIndex, opener) {
+        if (!state.editing || !state.model) return;
+        if (state.active) commitActive();
+        if (eListEditor) closeListEditor(false, false);
+        var sections = eletrajzSectionsModel();
+        var sec = sections && sections[sectionIndex];
+        if (!sec) return;
+        var list = ensureSectionList(sec);
+
+        var backdrop = mkel("div", "e-le-backdrop");
+        var panel = mkel("div", "e-le-panel");
+        panel.setAttribute("role", "dialog");
+        panel.setAttribute("aria-modal", "true");
+        panel.setAttribute("tabindex", "-1");
+        panel.setAttribute("aria-labelledby", "e-le-heading");
+
+        function pairShown(p) {
+            var hu = isObj(p) && typeof p.hu === "string" ? p.hu : "";
+            var en = isObj(p) && typeof p.en === "string" ? p.en : "";
+            return (lang() === "en" && en.trim() !== "" ? en : hu).trim();
+        }
+        var shownTitle = pairShown(list.title) || pairShown(sec.title)
+            || tr("Életrajz szekció", "Biography section");
+
+        var head = mkel("div", "e-le-head");
+        var h2 = mkel("h2", "e-le-title", tr(shownTitle + " szerkesztése", "Edit " + shownTitle));
+        h2.id = "e-le-heading";
+        var closeBtn = mkel("button", "e-le-close", "×");
+        closeBtn.type = "button";
+        closeBtn.setAttribute("aria-label", tr("Bezárás", "Close"));
+        closeBtn.addEventListener("click", function () { closeListEditor(true); });
+        head.appendChild(h2);
+        head.appendChild(closeBtn);
+
+        var body = mkel("div", "e-le-body");
+
+        var titleBlock = mkel("div", "e-le-titleblock");
+        titleBlock.appendChild(mkel("div", "e-le-caption", tr("Lista címe", "List title")));
+        var titlePair = makeListBi({
+            huValue: list.title.hu,
+            enValue: list.title.en,
+            multiline: false,
+            max: 120,
+            huLabel: tr("Lista címe (HU)", "List title (HU)"),
+            enLabel: tr("Lista címe (EN)", "List title (EN)"),
+            onInput: function (hu, en) {
+                list.title.hu = hu;
+                list.title.en = en;
+                applyEletrajzLive();
+            }
+        });
+        titleBlock.appendChild(titlePair.node);
+        body.appendChild(titleBlock);
+
+        var rowsHost = mkel("div", "e-le-rows");
+        body.appendChild(rowsHost);
+
+        var foot = mkel("div", "e-le-foot");
+        var addBtn = mkel("button", "e-le-btn e-le-add", tr("+ Elem", "+ Item"));
+        addBtn.type = "button";
+        addBtn.addEventListener("click", addItem);
+        var doneBtn = mkel("button", "e-le-btn e-le-done", tr("Kész", "Done"));
+        doneBtn.type = "button";
+        doneBtn.addEventListener("click", function () { closeListEditor(true); });
+        foot.appendChild(addBtn);
+        foot.appendChild(doneBtn);
+
+        panel.appendChild(head);
+        panel.appendChild(body);
+        panel.appendChild(foot);
+        backdrop.appendChild(panel);
+
+        function focusRowField(rowIndex, selector) {
+            var row = rowsHost.querySelector('.e-le-row[data-row="' + rowIndex + '"]');
+            if (!row) return;
+            var node = row.querySelector(selector || ".e-le-area");
+            if (node) try { node.focus(); } catch (err) { /* ignore */ }
+        }
+
+        function focusRowTool(rowIndex, act) {
+            var row = rowsHost.querySelector('.e-le-row[data-row="' + rowIndex + '"]');
+            if (!row) return;
+            var btn = act ? row.querySelector('[data-act="' + act + '"]') : null;
+            if (!btn || btn.disabled) {
+                btn = row.querySelector('[data-act="up"]:not([disabled]), [data-act="down"]:not([disabled])');
+            }
+            if (!btn) btn = row.querySelector(".e-le-del");
+            if (btn) try { btn.focus(); } catch (err) { /* ignore */ }
+        }
+
+        function moveItem(j, dir) {
+            var k = j + dir;
+            if (k < 0 || k >= list.items.length) return;
+            var tmp = list.items[j];
+            list.items[j] = list.items[k];
+            list.items[k] = tmp;
+            applyEletrajzLive();
+            renderRows();
+            focusRowTool(k, dir < 0 ? "up" : "down");
+        }
+
+        function deleteItem(j, it) {
+            var k = list.items.indexOf(it);
+            if (k === -1) k = j;
+            if (k < 0 || k >= list.items.length) return;
+            list.items.splice(k, 1);
+            applyEletrajzLive();
+            renderRows();
+            if (list.items.length) {
+                focusRowField(Math.min(k, list.items.length - 1), ".e-le-area");
+            } else {
+                try { addBtn.focus(); } catch (err) { /* ignore */ }
+            }
+        }
+
+        function buildRow(it, j) {
+            if (!isObj(it)) { it = { label: "", hu: "", en: "" }; list.items[j] = it; }
+            if (typeof it.label !== "string") it.label = "";
+            if (typeof it.hu !== "string") it.hu = "";
+            if (typeof it.en !== "string") it.en = "";
+
+            var row = mkel("div", "e-le-row");
+            row.setAttribute("data-row", String(j));
+
+            var labCell = mkel("div", "e-le-cell e-le-cell--label");
+            var labCap = mkel("div", "e-le-caprow");
+            labCap.appendChild(mkel("span", "e-le-cap", tr("Jelölő", "Tag")));
+            var labInput = mkel("input", "e-le-input");
+            labInput.type = "text";
+            labInput.maxLength = 40;
+            labInput.spellcheck = false;
+            labInput.value = it.label;
+            labInput.setAttribute("placeholder", tr("pl. 2019", "e.g. 2019"));
+            labInput.setAttribute("aria-label", tr("Elem jelölője", "Item tag") + " " + (j + 1));
+            labInput.addEventListener("input", function () {
+                it.label = labInput.value;
+                applyEletrajzLive();
+            });
+            labCell.appendChild(labCap);
+            labCell.appendChild(labInput);
+
+            var pair = makeListBi({
+                huValue: it.hu,
+                enValue: it.en,
+                multiline: true,
+                max: 300,
+                huLabel: tr("Elem szövege (HU)", "Item text (HU)") + " " + (j + 1),
+                enLabel: tr("Elem szövege (EN)", "Item text (EN)") + " " + (j + 1),
+                onInput: function (hu, en) {
+                    it.hu = hu;
+                    it.en = en;
+                    applyEletrajzLive();
+                }
+            });
+
+            var tools = mkel("div", "e-le-tools");
+            var up = mkel("button", "e-le-tool", "↑");
+            up.type = "button";
+            up.setAttribute("data-act", "up");
+            up.setAttribute("aria-label", tr("Felhúzás", "Move up"));
+            up.disabled = j === 0;
+            up.addEventListener("click", function () { moveItem(j, -1); });
+            var down = mkel("button", "e-le-tool", "↓");
+            down.type = "button";
+            down.setAttribute("data-act", "down");
+            down.setAttribute("aria-label", tr("Lenyomás", "Move down"));
+            down.disabled = j === list.items.length - 1;
+            down.addEventListener("click", function () { moveItem(j, 1); });
+            var del = mkel("button", "e-le-tool e-le-del", "×");
+            del.type = "button";
+            del.setAttribute("data-act", "del");
+            del.setAttribute("aria-label", tr("Elem törlése", "Delete item"));
+            del.addEventListener("click", function () {
+                var bar = mkel("div", "e-le-confirm");
+                bar.appendChild(mkel("span", "", tr("Biztosan törlöd?", "Delete this item?")));
+                var yes = mkel("button", "e-le-link e-le-danger", tr("Törlés", "Delete"));
+                yes.type = "button";
+                var no = mkel("button", "e-le-link", tr("Mégse", "Cancel"));
+                no.type = "button";
+                function removeBar() { if (bar.parentNode) bar.parentNode.removeChild(bar); }
+                yes.addEventListener("click", function () {
+                    removeBar();
+                    deleteItem(j, it);
+                });
+                no.addEventListener("click", function () {
+                    removeBar();
+                    try { del.focus(); } catch (err) { /* ignore */ }
+                });
+                bar.appendChild(yes);
+                bar.appendChild(no);
+                row.appendChild(bar);
+                try { no.focus(); } catch (err) { /* ignore */ }
+            });
+            tools.appendChild(up);
+            tools.appendChild(down);
+            tools.appendChild(del);
+
+            row.appendChild(labCell);
+            row.appendChild(pair.node);
+            row.appendChild(tools);
+            return row;
+        }
+
+        function renderRows() {
+            rowsHost.replaceChildren();
+            if (!list.items.length) {
+                rowsHost.appendChild(mkel("p", "e-le-empty",
+                    tr("Még nincs elem. A „+ Elem” gombbal adhatsz hozzá.",
+                        "No items yet. Add one with “+ Item”.")));
+                return;
+            }
+            list.items.forEach(function (it, j) {
+                rowsHost.appendChild(buildRow(it, j));
+            });
+            rowsHost.querySelectorAll(".e-le-area").forEach(autoGrowArea);
+        }
+
+        function addItem() {
+            list.items.push({ label: "", hu: "", en: "" });
+            applyEletrajzLive();
+            renderRows();
+            focusRowField(list.items.length - 1, ".e-le-area");
+        }
+
+        backdrop.addEventListener("click", function (event) {
+            if (event.target === backdrop) closeListEditor(true);
+        });
+
+        panel.addEventListener("keydown", function (event) {
+            if (event.key !== "Tab") return;
+            var f = Array.prototype.filter.call(
+                panel.querySelectorAll("button:not([disabled]), input:not([disabled]), textarea:not([disabled])"),
+                function (n) { return visibleInLayout(n); }
+            );
+            if (!f.length) return;
+            var first = f[0];
+            var last = f[f.length - 1];
+            var active = document.activeElement;
+            if (event.shiftKey && (active === first || active === panel)) {
+                event.preventDefault();
+                try { last.focus(); } catch (err) { /* ignore */ }
+            } else if (!event.shiftKey && active === last) {
+                event.preventDefault();
+                try { first.focus(); } catch (err) { /* ignore */ }
+            }
+        });
+
+        var onDocKey = function (event) {
+            if (event.key === "Escape" || event.key === "Esc") {
+                event.preventDefault();
+                event.stopPropagation();
+                closeListEditor(true);
+            }
+        };
+        document.addEventListener("keydown", onDocKey, true);
+
+        eListEditor = {
+            backdrop: backdrop,
+            panel: panel,
+            sectionIndex: sectionIndex,
+            list: list,
+            opener: opener || null,
+            onDocKey: onDocKey
+        };
+
+        document.body.appendChild(backdrop);
+        renderRows();
+        try { panel.focus(); } catch (err) { /* ignore */ }
+    }
+
+    // ── Hero kép drag (pointer events, capture): dx/dy → hero.focus ──────
+    document.addEventListener("pointerdown", onHeroPointerDown, true);
+    document.addEventListener("pointermove", onHeroPointerMove, true);
+    document.addEventListener("pointerup", endHeroDrag, true);
+    document.addEventListener("pointercancel", endHeroDrag, true);
 
     // ── Események: kattintás a szerkeszthető mezőre (capture) ────────────
     document.addEventListener("click", function (event) {
@@ -1451,6 +2061,21 @@
         if (state.active && state.active.field &&
             (event.target === state.active.field || state.active.field.contains(event.target))) {
             return; // a mezőn belüli kattintás (kurzor, kijelölés) marad
+        }
+        // /eletrajz/: a lista-oszlop (szerkesztés módban) a per-item
+        // lista-szerkesztő panelt nyitja — a lista elemei nem data-edit-ek.
+        var eletrajzList = event.target && event.target.closest
+            ? event.target.closest(".page-eletrajz .e-col-list")
+            : null;
+        if (eletrajzList) {
+            event.preventDefault();
+            event.stopPropagation();
+            var eItem = eletrajzList.closest(".e-item, .e-m-item");
+            if (!eItem) return;
+            var siblings = eItem.parentNode ? eItem.parentNode.children : null;
+            var eIdx = siblings ? Array.prototype.indexOf.call(siblings, eItem) : -1;
+            if (eIdx >= 0) openListEditor(eIdx, eletrajzList);
+            return;
         }
         // /elerhetoseg/: a + jel új social linket ad a draft listához, a × a
         // 3.-at eltávolítja (mindkettő csak szerkesztés módban látszik).
@@ -1464,22 +2089,24 @@
             return;
         }
         var rmBtn = event.target && event.target.closest
-            ? event.target.closest(".page-elerhetoseg .c-soc-remove")
+            ? event.target.closest(".page-elerhetoseg .c-trash")
             : null;
         if (rmBtn) {
             event.preventDefault();
             event.stopPropagation();
-            removeContactSocial(parseInt(rmBtn.getAttribute("data-social-remove"), 10));
+            deleteContactEntry(rmBtn.getAttribute("data-del-entry"));
             return;
         }
         // A hero képre kattintva (asztali .hero-frame img / mobil .m-page-photo
-        // img) fájlválasztó nyílik — a képet kattintással lehet lecserélni.
+        // img) fájlválasztó nyílik — de csak kattintásra (<5 px mozdítás);
+        // húzás (fókusz állítása) után NEM.
         var heroImg = event.target && event.target.closest
             ? event.target.closest(".hero-frame img, .m-page-photo img")
             : null;
         if (heroImg) {
             event.preventDefault();
             event.stopPropagation();
+            if (consumeHeroDragClick(event)) return;
             openHeroFilePicker();
             return;
         }
@@ -1490,6 +2117,26 @@
         event.preventDefault();
         event.stopPropagation();
         openField(editable, event);
+    }, true);
+
+    // /eletrajz/: billentyűzetről a lista-oszlop (role=button) Enter/Space-re
+    // nyitja a per-item lista-szerkesztőt (a .e-col-list-en belül csak
+    // nem-interaktív tartalom van).
+    document.addEventListener("keydown", function (event) {
+        if (!state.editing || eListEditor) return;
+        if (event.key !== "Enter" && event.key !== " " && event.key !== "Spacebar") return;
+        var col = event.target && event.target.closest
+            ? event.target.closest(".page-eletrajz .e-col-list")
+            : null;
+        if (!col) return;
+        if (event.target.closest("input, textarea, select, button, a")) return;
+        event.preventDefault();
+        event.stopPropagation();
+        var item = col.closest(".e-item, .e-m-item");
+        if (!item) return;
+        var sibs = item.parentNode ? item.parentNode.children : null;
+        var idx = sibs ? Array.prototype.indexOf.call(sibs, item) : -1;
+        if (idx >= 0) openListEditor(idx, col);
     }, true);
 
     // ── Admin-session állapot + hydration események ──────────────────────
@@ -1508,6 +2155,7 @@
                 state.editing = false;
                 unmountConcertsEditor();
                 unmountRecordingsEditor();
+                closeListEditor(false, false);
                 root.classList.remove("is-editing");
                 if (api.relockContactLinks) api.relockContactLinks();
                 removeBar();
@@ -1528,6 +2176,7 @@
             removeHeroPanel();
             try { root.style.removeProperty("--edit-bar-h"); } catch (err) { /* ignore */ }
             removeFab();
+            closeListEditor(false, false);
             clearEditAttrs();
             state.model = null;
             state.server = null;
@@ -1560,6 +2209,7 @@
         // régi nyelv mezőjébe mentődik (a path-ot a megnyitáskor kapta), a
         // piszkozat megmarad, és a bindAll az új nyelv útvonalaira vált.
         if (state.editing && state.active) commitActive();
+        if (eListEditor) closeListEditor(false, false);
         renderFab();
         bindAll();
         if (!state.editing) return;
@@ -1581,6 +2231,9 @@
     api.onAdmin(onAdminChange);
 
     window.addEventListener("resize", function () {
+        if (eListEditor && eListEditor.panel) {
+            eListEditor.panel.querySelectorAll(".e-le-area").forEach(autoGrowArea);
+        }
         if (!state.editing || !bar) return;
         try { root.style.setProperty("--edit-bar-h", bar.offsetHeight + "px"); } catch (err) { /* ignore */ }
     });

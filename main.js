@@ -1207,9 +1207,52 @@
         for (var i = 0; i < text.children.length; i++) {
             var el = text.children[i];
             var cs = window.getComputedStyle(el);
-            h += el.offsetHeight + (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0);
+            var eh = el.offsetHeight;
+            // A .p-title-wrap padding-bottom-ját a baseline-mérés (--p-staff-pad)
+            // a stáva tényleges helyéhez szűkíti. A sáv mérete (sorok, --p-scale)
+            // maradjon a régi foglalással (staffH + 6px) — különben a kisebb
+            // padding miatt egy sáv eggyel kevesebb sorra csúszna, és a
+            // fél-soros ritmus elmozdul.
+            if (el.classList.contains("p-title-wrap")) {
+                var staff = el.querySelector(".p-staff");
+                var staffH = staff ? parseFloat(window.getComputedStyle(staff).height) || 0 : 0;
+                var padNow = parseFloat(cs.paddingBottom) || 0;
+                eh = eh - padNow + staffH + 6;
+            }
+            h += eh + (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0);
         }
         return h;
+    }
+
+    // A stáva első vonala a cím baseline-jára üljön, ne a sor-box alá.
+    // Mérés: 0×0 inline-block probe a .p-title végén → baseline =
+    // probe.getBoundingClientRect().bottom (több soros címnél az utolsó sor
+    // baseline-ja); a wrap --p-staff-top-ja = baseline − wrap.top, a
+    // --p-staff-pad (padding-bottom) = max(0, baselineOff + staffH − titleBoxH),
+    // így a teljes stáva alá is jut hely. A probe-ot mérés után levesszük.
+    // Ha a cím rejtett (0 magas), a korábbi érték / a CSS fallback marad.
+    function measureProjectStaffBaseline(item) {
+        var wrap = item.querySelector(".p-title-wrap");
+        if (!wrap) return;
+        var title = wrap.querySelector(".p-title");
+        var staff = wrap.querySelector(".p-staff");
+        if (!title || !staff) return;
+        var wrapRect = wrap.getBoundingClientRect();
+        var titleRect = title.getBoundingClientRect();
+        if (!wrapRect.height || !titleRect.height) return;
+        var staffH = staff.getBoundingClientRect().height;
+        if (!staffH) return;
+        var probe = document.createElement("span");
+        probe.setAttribute("aria-hidden", "true");
+        probe.style.cssText = "display:inline-block;width:0;height:0;vertical-align:baseline;font-size:0;line-height:0;pointer-events:none";
+        title.appendChild(probe);
+        var baselineY = probe.getBoundingClientRect().bottom;
+        title.removeChild(probe);
+        var offset = baselineY - wrapRect.top;
+        var pad = Math.max(0, offset + staffH - titleRect.height);
+        wrap.style.setProperty("--p-staff-top", offset.toFixed(2) + "px");
+        wrap.style.setProperty("--p-staff-bottom", "auto");
+        wrap.style.setProperty("--p-staff-pad", pad.toFixed(2) + "px");
     }
 
     function layoutProjectBands() {
@@ -1231,12 +1274,16 @@
                 var rows = MIN_ROWS, scale = 1;
                 item.style.setProperty("--p-rows", String(rows));
                 item.style.setProperty("--p-scale", "1");
+                // A stáva a cím aktuális baseline-jára ül: a magasságmérés
+                // előtt mérjük, hogy a --p-scale változása is érvényesüljön.
+                measureProjectStaffBaseline(item);
                 var h = projectTextHeight(text);
                 if (h <= 0) continue;
                 rows = Math.min(MAX_ROWS, Math.max(MIN_ROWS, Math.ceil((h + padY) / rowH)));
                 for (var pass = 0; pass < 8; pass++) {
                     item.style.setProperty("--p-rows", String(rows));
                     item.style.setProperty("--p-scale", scale.toFixed(3));
+                    measureProjectStaffBaseline(item);
                     h = projectTextHeight(text);
                     if (h <= 0) break;
                     var avail = rows * rowH - padY;
@@ -1248,6 +1295,7 @@
                         if (down > MIN_S && down < scale - 0.005) { scale = down; continue; }
                         scale = Math.max(MIN_S, Math.min(scale, down));
                         item.style.setProperty("--p-scale", scale.toFixed(3));
+                        measureProjectStaffBaseline(item);
                         break;
                     }
                     var up = Math.min(MAX_S, scale * ((avail * 0.94) / h));
@@ -1299,6 +1347,8 @@
         // változhatnak: mérjük újra. (A betű betöltése a document.fonts.ready
         // → scheduleGrids úton is újramér.)
         layoutEletrajzBands();
+        // Betűcsalád-váltásnál a projektek címeinek baseline-ja is mozdul.
+        document.querySelectorAll(".p-page .p-item").forEach(measureProjectStaffBaseline);
         return t;
     }
 
@@ -1410,10 +1460,35 @@
     var HERO_DEFAULT = {
         src: "/assets/photos/0328.jpg",
         focus: "50% 0%",
+        zoom: 1,
         alt: { hu: "Pethő Rebeka fuvolával", en: "Pethő Rebeka with her flute" }
     };
     var HERO_FOCUS_RE = /^\d{1,3}% \d{1,3}%$/;
     var heroOrigAttrs = typeof WeakMap === "function" ? new WeakMap() : null;
+
+    // Nagyítás (hero.zoom / projektek[i].photoZoom): 1–3, 2 tizedes, default 1.
+    function normPhotoZoom(v) {
+        var n = typeof v === "number" ? v : (typeof v === "string" && v.trim() !== "" ? Number(v) : NaN);
+        if (!isFinite(n)) return 1;
+        n = Math.round(n * 100) / 100;
+        if (n < 1) n = 1;
+        if (n > 3) n = 3;
+        return n;
+    }
+    // zoom > 1 → scale(zoom) + transform-origin a fókusz; zoom 1 → nincs inline
+    // transform (a mostani kép pixel-azonos). A --photo-zoom a hover-számításhoz.
+    function applyImageZoom(img, zoom, focus) {
+        if (!img) return;
+        var z = normPhotoZoom(zoom);
+        img.style.setProperty("--photo-zoom", String(z));
+        if (z > 1) {
+            img.style.transform = "scale(" + z + ")";
+            img.style.transformOrigin = focus;
+        } else {
+            img.style.removeProperty("transform");
+            img.style.removeProperty("transform-origin");
+        }
+    }
 
     function normalizeHero(raw) {
         var h = raw && typeof raw === "object" ? raw : {};
@@ -1423,6 +1498,7 @@
         return {
             src: src,
             focus: focus,
+            zoom: normPhotoZoom(h.zoom),
             alt: {
                 hu: typeof alt.hu === "string" ? alt.hu : HERO_DEFAULT.alt.hu,
                 en: typeof alt.en === "string" ? alt.en : HERO_DEFAULT.alt.en
@@ -1473,6 +1549,7 @@
             var orig = heroOrigAttrs ? heroOrigAttrs.get(img) : null;
             img.style.objectFit = "cover";
             img.style.objectPosition = hero.focus;
+            applyImageZoom(img, hero.zoom, hero.focus);
             img.dataset.huAlt = hero.alt.hu;
             img.dataset.enAlt = enAlt;
             img.setAttribute("data-en-alt", enAlt);
@@ -1663,6 +1740,9 @@
         var f = p && typeof p.photoFocus === "string" ? p.photoFocus.trim() : "";
         return /^\d{1,3}% \d{1,3}%$/.test(f) ? f : PROJECT_DEFAULT_FOCUS;
     }
+    function projectZoomOf(p) {
+        return normPhotoZoom(p && p.photoZoom);
+    }
     function projectTulipSvg() {
         var NS = "http://www.w3.org/2000/svg";
         var svg = document.createElementNS(NS, "svg");
@@ -1685,7 +1765,7 @@
     }
     // A fotó: ha van → <img src=photo> object-position=photoFocus; ha üres →
     // tulipán placeholder. A statikus 0328-as alapképnél marad a srcset/sizes.
-    function applyProjectPhoto(box, photo, focus, mobile) {
+    function applyProjectPhoto(box, photo, focus, mobile, zoom) {
         if (!box) return;
         var src = typeof photo === "string" ? photo.trim() : "";
         var img = box.querySelector("img");
@@ -1715,6 +1795,7 @@
             }
             img.style.objectFit = "cover";
             img.style.objectPosition = focus;
+            applyImageZoom(img, zoom, focus);
             if (img.getAttribute("src") !== src) img.setAttribute("src", src);
         } else {
             if (img && img.parentNode) img.parentNode.removeChild(img);
@@ -1749,6 +1830,7 @@
             var members = projectMembersFor(p);
             var focus = projectFocusOf(p);
             var photo = typeof p.photo === "string" ? p.photo : "";
+            var zoom = projectZoomOf(p);
 
             var d = deskItems[i];
             if (d && d.isConnected) {
@@ -1769,7 +1851,7 @@
                 }
                 setProjectText(d.querySelector(".p-desc"), p.desc, p.desc_en, desc);
                 syncDesktopMembers(d, members);
-                applyProjectPhoto(d.querySelector(".p-photo"), photo, focus, false);
+                applyProjectPhoto(d.querySelector(".p-photo"), photo, focus, false, zoom);
             }
 
             var m = mobItems[i];
@@ -1791,7 +1873,7 @@
                 }
                 setProjectText(m.querySelector(".m-proj-desc"), p.desc, p.desc_en, desc);
                 syncMobileMembers(m, members);
-                applyProjectPhoto(m.querySelector(".m-proj-photo"), photo, focus, true);
+                applyProjectPhoto(m.querySelector(".m-proj-photo"), photo, focus, true, zoom);
             }
         }
         // A sávok magassága a szövegtől függ: hidratálás után újramérünk.
@@ -1835,10 +1917,24 @@
     //   < 3 elem → a sor végén a + jel (.c-social-add, csak szerkesztés
     //             módban látszik) a tulipán régi helyén.
     // Szerkesztés módban minden social alatt apró URL sor áll (.c-soc-url),
-    // a 3.-on × eltávolító (.c-soc-remove); a linkek némák (data-href).
+    // a linkek némák (data-href). A törlés minden bejegyzésnél (e-mail,
+    // telefon, social) a stáva helyén megjelenő kuka gomb (.c-trash).
     var CONTACT_SOCIAL_MAX = 3;
     var CONTACT_SOCIAL_LETTERS = ["a", "b", "c"];
     var CONTACT_URL_RE = /^https?:\/\/\S+$/i;
+
+    // Kuka ikon (a #c-trash symbol az /elerhetoseg/ lap .c-defs-ében él).
+    function trashIconSvg() {
+        var svg = document.createElementNS(SVG_NS, "svg");
+        svg.setAttribute("class", "c-trash-icon");
+        svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("aria-hidden", "true");
+        svg.setAttribute("focusable", "false");
+        var use = document.createElementNS(SVG_NS, "use");
+        use.setAttribute("href", "#c-trash");
+        svg.appendChild(use);
+        return svg;
+    }
 
     // A socials lista a modellből; régi {instagram, facebook} → socials.
     function contactSocialsOf(data) {
@@ -1897,26 +1993,30 @@
         for (var k = 0; k < 5; k++) staff.appendChild(document.createElement("i"));
         wrap.appendChild(val);
         wrap.appendChild(staff);
+        // Kuka gomb a stáva helyén (CSS: csak html.is-editing alatt látszik);
+        // a bejegyzés teljes törlése (social:<i> splice a draftból).
+        var trash = document.createElement("button");
+        trash.type = "button";
+        trash.className = "c-trash";
+        trash.setAttribute("data-del-entry", "social:" + index);
+        var delHu = (item.name || "Social link") + " eltávolítása";
+        var delEn = "Remove " + (item.name || "social link");
+        trash.setAttribute("aria-label", en ? delEn : delHu);
+        trash.setAttribute("data-en-aria-label", delEn);
+        trash.setAttribute("data-hu-aria-label", delHu);
+        trash.appendChild(trashIconSvg());
+        wrap.appendChild(trash);
         link.appendChild(wrap);
         box.appendChild(link);
 
         // Szerkesztés mód kellékei (CSS rejti, ha nem is-editing): apró URL
-        // sor a név alatt; a 3. (utolsó) socialon × eltávolító.
+        // sor a név alatt.
         var meta = document.createElement("span");
         meta.className = "c-soc-meta";
         var urlRow = document.createElement("span");
         urlRow.className = "c-soc-url" + (url ? "" : " is-empty");
         urlRow.textContent = url || (en ? "Add URL" : "URL hozzáadása");
         meta.appendChild(urlRow);
-        if (index === CONTACT_SOCIAL_MAX - 1 && total >= CONTACT_SOCIAL_MAX) {
-            var rm = document.createElement("button");
-            rm.type = "button";
-            rm.className = "c-soc-remove";
-            rm.setAttribute("data-social-remove", String(index));
-            rm.setAttribute("aria-label", en ? "Remove social link" : "Social link eltávolítása");
-            rm.textContent = "×";
-            meta.appendChild(rm);
-        }
         box.appendChild(meta);
         return box;
     }
@@ -1940,13 +2040,61 @@
                 box.appendChild(add);
             }
         });
-        // A tulipán 3/4 cellával feljebb: 3 socialnál (a nyilvános lapon is)
-        // és szerkesztés módban (ilyenkor a + jel áll a régi helyén).
+        // A tulipán: 3 socialnál (a nyilvános lapon is) 1 cellával feljebb
+        // (c-flower-up2: 540 / 368.7); szerkesztés módban 2 socialnál a + jel
+        // áll a régi helyén, ilyenkor csak 3/4 cellával (c-flower-up: 567 /
+        // 399.2); 2 social nyilvánosan a helyén (648 / 490.6).
         var main = document.querySelector("main.page-elerhetoseg");
         if (main) {
             main.setAttribute("data-socials", String(socials.length));
-            main.classList.toggle("c-flower-up", socials.length >= 3 || editing);
+            main.classList.toggle("c-flower-up2", socials.length >= 3);
+            main.classList.toggle("c-flower-up", socials.length < 3 && editing);
         }
+    }
+
+    // ── /elerhetoseg/ e-mail / telefon blokkok slotjai ─────────────────────
+    // A maradék bejegyzések sorrendben a két helyet töltik ki:
+    //   slot 1 = bal oldali slab (asztal grid-column 2/6, row 2; mobil row 1),
+    //   slot 2 = jobb oldali slab (c-slab--rev, reveal--r; asztal 3/7, row 3;
+    //            mobil row 2). Ha csak egy marad, az az 1. helyre kerül; ha
+    //            egyik sem, mindkét blokk eltűnik (c-slot-none).
+    function setContactBlockSlot(block, slot) {
+        if (!block) return;
+        var rev = slot === 2;
+        block.classList.toggle("c-slot-1", slot === 1);
+        block.classList.toggle("c-slot-2", slot === 2);
+        block.classList.toggle("c-slot-none", slot === 0);
+        block.classList.toggle("c-toggle--rev", rev);
+        var slab = block.querySelector(".c-slab");
+        var reveal = block.querySelector(".c-reveal");
+        if (slab) slab.classList.toggle("c-slab--rev", rev);
+        if (reveal) {
+            reveal.classList.toggle("c-reveal--r", rev);
+            reveal.classList.toggle("c-reveal--l", !rev);
+        }
+        if (slot === 0) {
+            // Rejtve zárt állapotban vár; ha újra kitöltődik, zártan jelenik meg.
+            block.classList.remove("is-open");
+            if (slab) slab.setAttribute("aria-expanded", "false");
+            if (reveal) reveal.setAttribute("inert", "");
+        }
+    }
+
+    function applyContactSlots(hasEmail, hasPhone) {
+        var emailSlot = (hasEmail && hasPhone) || (hasEmail && !hasPhone) ? 1 : 0;
+        var phoneSlot = hasPhone && hasEmail ? 2 : (hasPhone ? 1 : 0);
+        document.querySelectorAll(".page-elerhetoseg .c-d-r1").forEach(function (b) {
+            setContactBlockSlot(b, emailSlot);
+        });
+        document.querySelectorAll(".page-elerhetoseg .c-d-r2").forEach(function (b) {
+            setContactBlockSlot(b, phoneSlot);
+        });
+        document.querySelectorAll(".page-elerhetoseg .c-m-r1").forEach(function (b) {
+            setContactBlockSlot(b, emailSlot);
+        });
+        document.querySelectorAll(".page-elerhetoseg .c-m-r2").forEach(function (b) {
+            setContactBlockSlot(b, phoneSlot);
+        });
     }
 
     function applyContact(data) {
@@ -1954,6 +2102,13 @@
         // Szerkesztő módban (html.is-editing) a boríték-linkek némák: az e-mail
         // és a telefon a .c-val szövegként szerkeszthető, nem mailto:/tel: link.
         if (document.documentElement.classList.contains("is-editing")) unlockContactLinks();
+        // E-mail / telefon blokkok slotjai: a nem üres bejegyzések sorrendben
+        // a két helyet töltik ki; az üres blokk eltűnik, ha mindkettő üres.
+        if (typeof data.email === "string" || typeof data.phone === "string") {
+            var hasEmail = typeof data.email === "string" && data.email.trim() !== "";
+            var hasPhone = typeof data.phone === "string" && data.phone.trim() !== "";
+            applyContactSlots(hasEmail, hasPhone);
+        }
         if (typeof data.email === "string" && data.email) {
             document.querySelectorAll('.page-elerhetoseg a[href^="mailto:"], .page-elerhetoseg a[data-href^="mailto:"]').forEach(function (a) {
                 if (a.hasAttribute("href")) a.setAttribute("href", "mailto:" + data.email);
@@ -2196,8 +2351,12 @@
         }
         wrap.appendChild(textCol);
 
-        var hasLTitle = sec.list.title.hu.trim() !== "" || sec.list.title.en.trim() !== "";
-        if (hasLTitle || sec.list.items.length) {
+        // Üres lista (0 elem): a publikus lapon nincs lista-oszlop (se
+        // .e-ltitle, se .e-items) — csak a bekezdés marad. Szerkesztés módban
+        // a lista-oszlop helyén egy kattintható felirat nyitja a per-item
+        // szerkesztőt, hogy üres listához is lehessen elemet felvenni.
+        if (sec.list.items.length) {
+            var hasLTitle = sec.list.title.hu.trim() !== "" || sec.list.title.en.trim() !== "";
             var listCol = document.createElement("div");
             listCol.className = "e-col-list";
             if (hasLTitle) {
@@ -2206,27 +2365,33 @@
                 eletrajzBiText(ltitle, sec.list.title, eletrajzShown(sec.list.title));
                 listCol.appendChild(ltitle);
             }
-            if (sec.list.items.length) {
-                var ul = document.createElement("ul");
-                ul.className = "e-items";
-                sec.list.items.forEach(function (it) {
-                    var li = document.createElement("li");
-                    if (it.label.trim() !== "") {
-                        var lab = document.createElement("span");
-                        lab.className = "e-label";
-                        lab.textContent = it.label;
-                        li.appendChild(lab);
-                    }
-                    var val = document.createElement("span");
-                    val.className = "e-val";
-                    var pair = { hu: it.hu, en: it.en };
-                    eletrajzBiText(val, pair, eletrajzShown(pair));
-                    li.appendChild(val);
-                    ul.appendChild(li);
-                });
-                listCol.appendChild(ul);
-            }
+            var ul = document.createElement("ul");
+            ul.className = "e-items";
+            sec.list.items.forEach(function (it) {
+                var li = document.createElement("li");
+                if (it.label.trim() !== "") {
+                    var lab = document.createElement("span");
+                    lab.className = "e-label";
+                    lab.textContent = it.label;
+                    li.appendChild(lab);
+                }
+                var val = document.createElement("span");
+                val.className = "e-val";
+                var pair = { hu: it.hu, en: it.en };
+                eletrajzBiText(val, pair, eletrajzShown(pair));
+                li.appendChild(val);
+                ul.appendChild(li);
+            });
+            listCol.appendChild(ul);
             wrap.appendChild(listCol);
+        } else if (document.documentElement.classList.contains("is-editing")) {
+            var emptyCol = document.createElement("div");
+            emptyCol.className = "e-col-list e-col-list--empty";
+            var hint = document.createElement("span");
+            hint.className = "e-list-empty";
+            hint.textContent = contentLang() === "en" ? "+ Add list" : "+ Lista hozzáadása";
+            emptyCol.appendChild(hint);
+            wrap.appendChild(emptyCol);
         }
         return wrap;
     }

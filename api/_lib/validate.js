@@ -112,15 +112,31 @@ function checkFree(v, field, depth) {
 const DEFAULT_HERO = {
     src: "/assets/photos/0328.jpg",
     focus: "50% 0%",
+    zoom: 1,
     alt: { hu: "Pethő Rebeka fuvolával", en: "Pethő Rebeka with her flute" },
 };
 const HERO_PATH_RE = /^\/(?!\/)(?!.*\.\.)\S*$/;
 const HERO_URL_RE = /^https:\/\/\S+$/i;
 const HERO_FOCUS_RE = /^(\d{1,3})% (\d{1,3})%$/;
 const HERO_ALT_MAX = 200;
+// Nagyítás: szám 1–3 között, 2 tizedesre kerekítve; hiányzó → 1.
+const ZOOM_MIN = 1;
+const ZOOM_MAX = 3;
+const ZOOM_DEFAULT = 1;
+
+function checkZoom(v, field, fallback) {
+    if (v === undefined || v === null) return { ok: true, value: fallback };
+    if (typeof v !== "number" || !Number.isFinite(v)) return fail(field, "Szám szükséges.");
+    const z = Math.round(v * 100) / 100;
+    if (z < ZOOM_MIN || z > ZOOM_MAX) return fail(field, "A nagyítás 1 és 3 között lehet.");
+    return { ok: true, value: z };
+}
 
 function defaultHero() {
-    return { src: DEFAULT_HERO.src, focus: DEFAULT_HERO.focus, alt: { hu: DEFAULT_HERO.alt.hu, en: DEFAULT_HERO.alt.en } };
+    return {
+        src: DEFAULT_HERO.src, focus: DEFAULT_HERO.focus, zoom: DEFAULT_HERO.zoom,
+        alt: { hu: DEFAULT_HERO.alt.hu, en: DEFAULT_HERO.alt.en },
+    };
 }
 
 function validateHero(v) {
@@ -148,6 +164,12 @@ function validateHero(v) {
         const fy = Number(m[2]);
         if (fx > 100 || fy > 100) return fail(field + ".focus", "A fókuszpont 0–100% között lehet.");
         hero.focus = fx + "% " + fy + "%";
+    }
+
+    if (v.zoom !== undefined) {
+        const zoom = checkZoom(v.zoom, field + ".zoom", ZOOM_DEFAULT);
+        if (!zoom.ok) return zoom;
+        hero.zoom = zoom.value;
     }
 
     if (v.alt !== undefined && v.alt !== null) {
@@ -217,6 +239,11 @@ function checkProjectFocus(v, field) {
     return { ok: true, value: fx + "% " + fy + "%" };
 }
 
+// Projekt kép nagyítása: ugyanaz a szabály, mint a hero.zoom (1–3, 2 tizedes, default 1).
+function checkProjectZoom(v, field) {
+    return checkZoom(v, field, ZOOM_DEFAULT);
+}
+
 function checkProjectMembers(v, field) {
     if (v === undefined || v === null) return { ok: true, value: [] };
     if (!Array.isArray(v)) return fail(field, "Lista szükséges.");
@@ -269,11 +296,14 @@ function validateProjektek(v) {
         if (!photo.ok) return photo;
         const photoFocus = checkProjectFocus(p.photoFocus, base + ".photoFocus");
         if (!photoFocus.ok) return photoFocus;
+        const photoZoom = checkProjectZoom(p.photoZoom, base + ".photoZoom");
+        if (!photoZoom.ok) return photoZoom;
 
         out.push({
             title: title.value, sub: sub.value, desc: desc.value, members: members.value,
             title_en: titleEn.value, sub_en: subEn.value, desc_en: descEn.value,
             members_en: membersEn.value, photo: photo.value, photoFocus: photoFocus.value,
+            photoZoom: photoZoom.value,
         });
     }
     return { ok: true, value: out };

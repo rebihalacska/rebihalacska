@@ -268,6 +268,30 @@
     }
 
     // ── Validálás (a szerver a végső; ez a kliensoldali előszűrő) ────────
+    // Nagyítás (hero.zoom / projektek[i].photoZoom): 1–3, 2 tizedes, default 1.
+    function normZoom(v) {
+        var n = typeof v === "number" ? v : (typeof v === "string" && v.trim() !== "" ? Number(v) : NaN);
+        if (!isFinite(n)) return 1;
+        n = Math.round(n * 100) / 100;
+        if (n < 1) n = 1;
+        if (n > 3) n = 3;
+        return n;
+    }
+    function formatZoom(z) { return normZoom(z).toFixed(2) + "×"; }
+
+    // URL mező: scheme nélküli, domain-szerű érték → https:// prefix.
+    function normalizeUrlInput(v) {
+        var s = typeof v === "string" ? v.trim() : "";
+        if (!s) return "";
+        if (/^[a-z][a-z0-9+.-]*:/i.test(s)) return s;
+        if (s.indexOf("//") === 0) return "https:" + s;
+        if (!/\s/.test(s)) {
+            var host = s.split(/[\/?#]/)[0];
+            if (/^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/.test(host)) return "https://" + s;
+        }
+        return s;
+    }
+
     function validateValue(spec, raw) {
         if (!spec) return "";
         var v = raw == null ? "" : String(raw);
@@ -311,6 +335,13 @@
             if (!fm) return "Érvénytelen fókuszpont (pl. 50% 20%).";
             if (Number(fm[1]) > 100 || Number(fm[2]) > 100) {
                 return "A fókuszpont 0–100% között lehet.";
+            }
+        }
+        if (spec.type === "zoom") {
+            var zn = v.trim() === "" ? NaN : Number(v);
+            if (!isFinite(zn)) return "Szám szükséges.";
+            if (Math.round(zn * 100) / 100 < 1 || Math.round(zn * 100) / 100 > 3) {
+                return "A nagyítás 1 és 3 között lehet.";
             }
         }
         if (spec.type === "email" && v !== "" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) {
@@ -384,12 +415,20 @@
             count.classList.toggle("is-over", val.length > max);
         }
         input.addEventListener("input", function () {
-            o.commit(input.value);
+            var val = input.value;
+            if (o.spec && o.spec.type === "url") {
+                var nv = normalizeUrlInput(val);
+                if (nv !== val) {
+                    input.value = nv;
+                    val = nv;
+                }
+            }
+            o.commit(val);
             state.touched[o.path] = true;
-            applyError(validateValue(o.spec, input.value));
-            applyCount(input.value);
+            applyError(validateValue(o.spec, val));
+            applyCount(val);
             if (o.multiline) autosize(input);
-            if (o.after) o.after(input.value);
+            if (o.after) o.after(val);
             markDirty();
         });
         applyCount(input.value);
@@ -678,6 +717,9 @@
         if (!c.altalanos.intro || typeof c.altalanos.intro !== "object") c.altalanos.intro = {};
         if (typeof c.altalanos.intro.hu !== "string") c.altalanos.intro.hu = "";
         if (typeof c.altalanos.intro.en !== "string") c.altalanos.intro.en = "";
+        if (c.altalanos.hero && typeof c.altalanos.hero === "object") {
+            c.altalanos.hero.zoom = normZoom(c.altalanos.hero.zoom);
+        }
         if (!Array.isArray(c.projektek)) c.projektek = [];
         c.projektek = c.projektek.map(function (p) {
             var item = p && typeof p === "object" ? p : {};
@@ -698,7 +740,8 @@
                 photoFocus: typeof item.photoFocus === "string" &&
                     /^\d{1,3}% \d{1,3}%$/.test(item.photoFocus.trim())
                     ? item.photoFocus.trim()
-                    : "50% 20%"
+                    : "50% 20%",
+                photoZoom: normZoom(item.photoZoom)
             };
         });
         if (!c.elerhetoseg || typeof c.elerhetoseg !== "object") c.elerhetoseg = {};
@@ -1828,8 +1871,17 @@
                         thumb.appendChild(thumbImg);
                     }
                     if (thumbImg.getAttribute("src") !== photo) thumbImg.setAttribute("src", photo);
+                    var tf = typeof p.photoFocus === "string" ? p.photoFocus : "50% 20%";
                     thumbImg.style.objectFit = "cover";
-                    thumbImg.style.objectPosition = typeof p.photoFocus === "string" ? p.photoFocus : "50% 20%";
+                    thumbImg.style.objectPosition = tf;
+                    var tz = normZoom(p.photoZoom);
+                    if (tz > 1) {
+                        thumbImg.style.transform = "scale(" + tz + ")";
+                        thumbImg.style.transformOrigin = tf;
+                    } else {
+                        thumbImg.style.removeProperty("transform");
+                        thumbImg.style.removeProperty("transform-origin");
+                    }
                 } else {
                     if (thumbImg) {
                         if (thumbImg.parentNode) thumbImg.parentNode.removeChild(thumbImg);
@@ -2057,21 +2109,32 @@
                 class: "ad-linkbtn ad-danger", type: "button", text: "Kép eltávolítása",
                 "data-focus-id": "proj-remove"
             });
-            var focusX = el("input", {
-                type: "range", min: "0", max: "100", step: "1",
-                class: "ad-proj-range", "aria-label": "Fókusz X (%)"
+            var zoomInput = el("input", {
+                type: "range", min: "1", max: "3", step: "0.05",
+                class: "ad-proj-zoom", "aria-label": "Nagyítás"
             });
-            var focusY = el("input", {
-                type: "range", min: "0", max: "100", step: "1",
-                class: "ad-proj-range", "aria-label": "Fókusz Y (%)"
-            });
-            var outX = el("span", { class: "ad-proj-focusout" });
-            var outY = el("span", { class: "ad-proj-focusout" });
+            var zoomOut = el("span", { class: "ad-proj-focusout ad-proj-zoomout" });
 
             function parseFocus(f) {
                 var m = /^(\d{1,3})% (\d{1,3})%$/.exec(typeof f === "string" ? f.trim() : "");
                 if (!m) return { x: 50, y: 20 };
                 return { x: Math.min(100, Number(m[1])), y: Math.min(100, Number(m[2])) };
+            }
+            function focusString() {
+                var f = parseFocus(p.photoFocus);
+                return f.x + "% " + f.y + "%";
+            }
+            function applyPreviewZoom(img) {
+                if (!img) return;
+                var z = normZoom(p.photoZoom);
+                var fstr = focusString();
+                if (z > 1) {
+                    img.style.transform = "scale(" + z + ")";
+                    img.style.transformOrigin = fstr;
+                } else {
+                    img.style.removeProperty("transform");
+                    img.style.removeProperty("transform-origin");
+                }
             }
             function setMsg(text, isError) {
                 msg.textContent = text || "";
@@ -2080,11 +2143,10 @@
             }
             function refreshPhotoUI() {
                 var src = typeof p.photo === "string" ? p.photo.trim() : "";
-                var f = parseFocus(p.photoFocus);
-                focusX.value = String(f.x);
-                focusY.value = String(f.y);
-                outX.textContent = f.x + "%";
-                outY.textContent = f.y + "%";
+                var z = normZoom(p.photoZoom);
+                var fstr = focusString();
+                zoomInput.value = String(z);
+                zoomOut.textContent = formatZoom(z);
                 uploadBtn.textContent = src ? "Kép cseréje" : "Kép feltöltése";
                 removeBtn.hidden = !src;
                 if (src) {
@@ -2094,11 +2156,13 @@
                         img = document.createElement("img");
                         img.setAttribute("alt", "Projekt kép előnézete");
                         img.setAttribute("decoding", "async");
+                        img.draggable = false;
                         preview.appendChild(img);
                     }
                     if (img.getAttribute("src") !== src) img.setAttribute("src", src);
                     img.style.objectFit = "cover";
-                    img.style.objectPosition = f.x + "% " + f.y + "%";
+                    img.style.objectPosition = fstr;
+                    applyPreviewZoom(img);
                 } else if (!preview.querySelector("svg") || preview.querySelector("img")) {
                     preview.replaceChildren(tulipSvg());
                 }
@@ -2132,29 +2196,74 @@
                 setMsg("Kép eltávolítva.", false);
                 focusFocus("proj-upload");
             });
-            function onFocusChange() {
-                var x = Math.max(0, Math.min(100, parseInt(focusX.value, 10) || 0));
-                var y = Math.max(0, Math.min(100, parseInt(focusY.value, 10) || 0));
-                p.photoFocus = x + "% " + y + "%";
-                outX.textContent = x + "%";
-                outY.textContent = y + "%";
-                var img = preview.querySelector("img");
-                if (img) img.style.objectPosition = x + "% " + y + "%";
+            function onZoomChange() {
+                var z = normZoom(parseFloat(zoomInput.value));
+                p.photoZoom = z;
+                zoomOut.textContent = formatZoom(z);
+                applyPreviewZoom(preview.querySelector("img"));
                 rowUpdaters.forEach(function (fn) { fn(); });
                 markDirty();
             }
-            focusX.addEventListener("input", onFocusChange);
-            focusY.addEventListener("input", onFocusChange);
+            zoomInput.addEventListener("input", onZoomChange);
+
+            // A képen húzással állítódik a fókusz (dx → X, dy → Y, 0–100).
+            var prevDrag = null;
+            preview.addEventListener("pointerdown", function (event) {
+                var img = preview.querySelector("img");
+                if (!img) return;
+                if (event.pointerType === "mouse" && event.button !== 0) return;
+                var rect = preview.getBoundingClientRect();
+                if (!rect.width || !rect.height) return;
+                var f = parseFocus(p.photoFocus);
+                prevDrag = {
+                    pointerId: event.pointerId,
+                    x: f.x, y: f.y,
+                    lastX: event.clientX, lastY: event.clientY,
+                    w: rect.width, h: rect.height
+                };
+                preview.classList.add("is-dragging");
+                try { preview.setPointerCapture(event.pointerId); } catch (e) { /* ignore */ }
+                event.preventDefault();
+            });
+            preview.addEventListener("pointermove", function (event) {
+                if (!prevDrag || event.pointerId !== prevDrag.pointerId) return;
+                var dx = event.clientX - prevDrag.lastX;
+                var dy = event.clientY - prevDrag.lastY;
+                prevDrag.lastX = event.clientX;
+                prevDrag.lastY = event.clientY;
+                prevDrag.x = Math.max(0, Math.min(100, prevDrag.x - (dx / prevDrag.w) * 100));
+                prevDrag.y = Math.max(0, Math.min(100, prevDrag.y - (dy / prevDrag.h) * 100));
+                var fstr = Math.round(prevDrag.x) + "% " + Math.round(prevDrag.y) + "%";
+                p.photoFocus = fstr;
+                var img = preview.querySelector("img");
+                if (img) {
+                    img.style.objectPosition = fstr;
+                    if (normZoom(p.photoZoom) > 1) img.style.transformOrigin = fstr;
+                }
+                rowUpdaters.forEach(function (fn) { fn(); });
+                markDirty();
+                event.preventDefault();
+            });
+            function endPrevDrag(event) {
+                if (!prevDrag) return;
+                if (event && event.pointerId !== undefined && event.pointerId !== prevDrag.pointerId) return;
+                var pid = prevDrag.pointerId;
+                prevDrag = null;
+                preview.classList.remove("is-dragging");
+                try {
+                    if (preview.hasPointerCapture(pid)) preview.releasePointerCapture(pid);
+                } catch (e) { /* ignore */ }
+            }
+            preview.addEventListener("pointerup", endPrevDrag);
+            preview.addEventListener("pointercancel", endPrevDrag);
 
             var actions = el("div", { class: "ad-proj-photoactions" }, uploadBtn, removeBtn, fileInput);
-            var fxRow = el("div", { class: "ad-proj-focusrow" },
-                el("span", { class: "ad-proj-focuslabel", text: "Fókusz X" }), focusX, outX);
-            var fyRow = el("div", { class: "ad-proj-focusrow" },
-                el("span", { class: "ad-proj-focuslabel", text: "Fókusz Y" }), focusY, outY);
+            var zoomRow = el("div", { class: "ad-proj-focusrow" },
+                el("span", { class: "ad-proj-focuslabel", text: "Nagyítás" }), zoomInput, zoomOut);
             refreshPhotoUI();
             secPhoto.appendChild(preview);
             secPhoto.appendChild(actions);
-            secPhoto.appendChild(el("div", { class: "ad-proj-focus" }, fxRow, fyRow));
+            secPhoto.appendChild(el("div", { class: "ad-proj-focus" }, zoomRow));
             secPhoto.appendChild(msg);
             wrap.appendChild(secPhoto);
 
@@ -2200,7 +2309,7 @@
         var p = {
             title: "", sub: "", desc: "", members: [],
             title_en: "", sub_en: "", desc_en: "", members_en: [],
-            photo: "", photoFocus: "50% 20%"
+            photo: "", photoFocus: "50% 20%", photoZoom: 1
         };
         list.push(p);
         state.selectedProject = p;
@@ -2902,7 +3011,8 @@
                 [baseP + ".desc_en", { max: 3000 }, proj.desc_en || ""],
                 [baseP + ".members_en", { type: "members" }, projectMembersText(proj.members_en)],
                 [baseP + ".photo", { max: 400, type: "photo" }, proj.photo || ""],
-                [baseP + ".photoFocus", { type: "focus" }, proj.photoFocus || ""]
+                [baseP + ".photoFocus", { type: "focus" }, proj.photoFocus || ""],
+                [baseP + ".photoZoom", { type: "zoom" }, proj.photoZoom == null ? "1" : String(proj.photoZoom)]
             ];
             for (var pq = 0; pq < prChecks.length; pq++) {
                 var pmsg = validateValue(prChecks[pq][1], prChecks[pq][2]);

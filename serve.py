@@ -56,9 +56,13 @@ THEME_DEFAULT = {
 HERO_DEFAULT = {
     "src": "/assets/photos/0328.jpg",
     "focus": "50% 0%",
+    "zoom": 1,
     "alt": {"hu": "Pethő Rebeka fuvolával", "en": "Pethő Rebeka with her flute"},
 }
 HERO_FOCUS_RE = re.compile(r"^(\d{1,3})% (\d{1,3})%$")
+ZOOM_MIN = 1
+ZOOM_MAX = 3
+ZOOM_DEFAULT = 1
 HERO_PATH_RE = re.compile(r"^/(?!/)(?!.*\.\.)\S*$")
 HERO_URL_RE = re.compile(r"^https://\S+$", re.I)
 MAX_HERO_ALT = 200
@@ -88,11 +92,26 @@ PROJECT_MEMBERS_MAX = 100
 PROJECT_PHOTO_MAX = 400
 
 
+def _zoom_value(value, prefix=""):
+    """Nagyítás 1–3 között (2 tizedesre kerekítve); hiányzó → 1. Hibánál ValueError."""
+    if value is None:
+        return ZOOM_DEFAULT
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(prefix + "Szám szükséges.")
+    if value != value or value in (float("inf"), float("-inf")):
+        raise ValueError(prefix + "Szám szükséges.")
+    z = round(float(value), 2)
+    if z < ZOOM_MIN or z > ZOOM_MAX:
+        raise ValueError(prefix + "A nagyítás 1 és 3 között lehet.")
+    return int(z) if z == int(z) else z
+
+
 def normalize_hero(value):
     """A hero mező normalizálása (hiányzó mező → alapérték); hibánál ValueError."""
     hero = {
         "src": HERO_DEFAULT["src"],
         "focus": HERO_DEFAULT["focus"],
+        "zoom": HERO_DEFAULT["zoom"],
         "alt": dict(HERO_DEFAULT["alt"]),
     }
     if value is None:
@@ -119,6 +138,9 @@ def normalize_hero(value):
         if fx > 100 or fy > 100:
             raise ValueError("A fókuszpont 0–100% között lehet.")
         hero["focus"] = "%d%% %d%%" % (fx, fy)
+    zoom = value.get("zoom")
+    if zoom is not None:
+        hero["zoom"] = _zoom_value(zoom)
     alt = value.get("alt")
     if alt is not None:
         if not isinstance(alt, dict):
@@ -206,10 +228,12 @@ def normalize_project(value, index):
         raise ValueError(base + ".photoFocus: A fókuszpont 0–100% között lehet.")
     photo_focus = "%d%% %d%%" % (fx, fy)
 
+    photo_zoom = _zoom_value(value.get("photoZoom"), base + ".photoZoom: ")
+
     return {
         "title": title, "sub": sub, "desc": desc, "members": members,
         "title_en": title_en, "sub_en": sub_en, "desc_en": desc_en, "members_en": members_en,
-        "photo": photo, "photoFocus": photo_focus,
+        "photo": photo, "photoFocus": photo_focus, "photoZoom": photo_zoom,
     }
 
 

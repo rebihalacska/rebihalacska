@@ -194,6 +194,12 @@
     <!-- A tulipán jel (ugyanaz a rajz, mint a /projektek/ lapon). -->
     <svg class="c-defs" width="0" height="0" aria-hidden="true" focusable="false">
         <defs>
+            <symbol id="c-trash" viewBox="0 0 24 24">
+                <path d="M4 6.5h16"/>
+                <path d="M9.5 6.5V4.2h5v2.3"/>
+                <path d="M6.5 6.5l1 13h9l1-13"/>
+                <path d="M10 10v5.5M14 10v5.5"/>
+            </symbol>
             <symbol id="c-tulip" viewBox="0 0 100 100">
                 <path d="M50 56 C65 41.6 62.9 24.3 50 8 C37.1 24.3 35 41.6 50 56Z"/>
                 <path d="M50 56 C50.6 37.8 38.9 26.3 21 21 C22.8 39.5 32 53.2 50 56Z"/>
@@ -235,6 +241,7 @@
                         <span class="c-val-wrap">
                             <span class="c-val" data-morph data-en="rebi@example.com">rebi@example.com</span>
                             <span class="c-staff nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                            <button type="button" class="c-trash" data-del-entry="email" aria-label="E-mail törlése" data-en-aria-label="Delete email"><svg class="c-trash-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#c-trash"/></svg></button>
                         </span>
                     </a>
                 </div>
@@ -252,6 +259,7 @@
                         <span class="c-val-wrap">
                             <span class="c-val" data-morph data-en="+36 30 000 0000">+36 30 000 0000</span>
                             <span class="c-staff nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                            <button type="button" class="c-trash" data-del-entry="phone" aria-label="Telefon törlése" data-en-aria-label="Delete phone"><svg class="c-trash-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#c-trash"/></svg></button>
                         </span>
                     </a>
                 </div>
@@ -319,6 +327,7 @@
                     <span class="c-val-wrap">
                         <span class="c-val" data-morph data-en="rebi@example.com">rebi@example.com</span>
                         <span class="c-staff nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                        <button type="button" class="c-trash" data-del-entry="email" aria-label="E-mail törlése" data-en-aria-label="Delete email"><svg class="c-trash-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#c-trash"/></svg></button>
                     </span>
                 </a>
             </div>
@@ -329,10 +338,11 @@
                 <span class="c-slab-label" data-morph data-en="Phone">Telefon</span>
             </button>
             <div class="c-reveal c-reveal--r" id="cd-phone" inert>
-                <a class="c-link" href="tel:+363****0000">
+                <a class="c-link" href="tel:+36300000000">
                     <span class="c-val-wrap">
                         <span class="c-val" data-morph data-en="+36 30 000 0000">+36 30 000 0000</span>
                         <span class="c-staff nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                        <button type="button" class="c-trash" data-del-entry="phone" aria-label="Telefon törlése" data-en-aria-label="Delete phone"><svg class="c-trash-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#c-trash"/></svg></button>
                     </span>
                 </a>
             </div>
