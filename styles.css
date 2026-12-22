@@ -603,7 +603,7 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     right: 0;
     z-index: 5;
     margin: 0;
-    padding: calc(var(--row-h, 108px) * 0.24) var(--cell-x) calc(var(--row-h, 108px) * 0.1);
+    padding: clamp(14px, 1.4vw, 20px) var(--cell-x);
     font-family: var(--font-text);
     font-weight: 400;
     font-size: clamp(1rem, 1.3vw, 1.2rem);
@@ -618,7 +618,9 @@ main.page-koncert.is-cal-empty > .cal { top: var(--cal-empty-h, 0px); }
     /* Keskeny nézet: a sor a .k-up lista fölött normál folyamban, a gutterrel. */
     .cal-empty {
         position: static;
-        padding: 18px var(--gutter) 16px;
+        /* 15/14: a 16px Libre Baskerville sor-doboza a betűt a felső élhez
+           igazítja (~1,6px levegő lent), így a mért fent/lent egyenlő. */
+        padding: 15px var(--gutter) 14px;
     }
     /* Bejelentkezve a Szerkesztés fab a jobb felső sarokban ül: a sor jobbra
        ne fusson alá. */
@@ -3331,21 +3333,6 @@ html.is-editing .page-elerhetoseg .c-social-add { display: inline-flex; }
 .site-header .m-menu .m-row-admin .nav-label { color: var(--accent); }
 .site-header .m-menu .m-row-admin[aria-current="page"] .nav-staff i { background: var(--accent); }
 
-/* Kijelentkezve: a belépési pont. Asztalon a .lang oszlop felső sávja
-   tinta (nem accent) „BELÉPÉS” / „LOG IN”; a mobil menü 6. sora ugyanaz
-   a sor-anatómia, tinta felirattal. Bejelentkezve a main.js lecseréli
-   az accent Admin sávra / sorra. */
-.admin-strip--login {
-    background: var(--ink);
-    color: var(--bg);
-    font-size: clamp(10px, 0.85vw, 11px);
-    letter-spacing: 0.14em;
-}
-.admin-strip--login:hover { background: color-mix(in srgb, var(--ink) 82%, #000); }
-.site-header .m-menu:has(.m-move-login) { grid-template-rows: auto repeat(6, minmax(64px, 1fr)); }
-.site-header .m-menu .m-row-login .nav-label { color: var(--ink); }
-.site-header .m-menu .m-row-login[aria-current="page"] .nav-staff i { background: var(--ink); }
-
 /* ═══════════════════════════════════════════════════════════════════════
    HELYBEN SZERKESZTŐ (bejelentkezett admin) — „Szerkesztés” gomb a lap
    felső felében, szerkesztő mód (html.is-editing) és munkasáv.
@@ -3354,20 +3341,26 @@ html.is-editing .page-elerhetoseg .c-social-add { display: inline-flex; }
    kontextusában ül: fölötte a tartalomnak (.m-page z-index 0), alatta a
    nyitott mobil menünek (z-index 60). Fixed: semmit nem tol el.
    ═══════════════════════════════════════════════════════════════════════ */
-.edit-fab {
+.edit-cluster {
     position: fixed;
     top: calc(var(--header-h) + 12px);
     right: var(--cell-x);
     z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.edit-fab,
+.publish-fab {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    box-sizing: border-box;
+    height: 32px;
     margin: 0;
-    padding: 10px 14px;
-    border: 0;
+    padding: 0 14px;
+    border: 1px solid transparent;
     border-radius: 0;
-    background: var(--accent);
-    color: var(--bg);
     font-family: var(--font-text);
     font-weight: 700;
     font-size: 12px;
@@ -3378,14 +3371,42 @@ html.is-editing .page-elerhetoseg .c-social-add { display: inline-flex; }
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
 }
-.edit-fab:hover { background: color-mix(in srgb, var(--accent) 82%, #000); }
+.edit-fab {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--bg);
+}
+.edit-fab:hover {
+    background: color-mix(in srgb, var(--ink) 82%, #000);
+    border-color: color-mix(in srgb, var(--ink) 82%, #000);
+}
 .edit-fab:focus-visible { outline: 2px solid var(--bg); outline-offset: -3px; }
 .edit-fab[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--bg); }
+.publish-fab {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--bg);
+}
+.publish-fab:hover {
+    background: color-mix(in srgb, var(--accent) 82%, #000);
+    border-color: color-mix(in srgb, var(--accent) 82%, #000);
+}
+.publish-fab:focus-visible { outline: 2px solid var(--bg); outline-offset: -3px; }
+.publish-fab[disabled],
+.publish-fab[disabled]:hover {
+    background: transparent;
+    border-color: var(--rule);
+    color: var(--rule);
+    cursor: default;
+}
 @media (max-width: 960px) {
-    .edit-fab {
+    .edit-cluster {
         top: calc(64px + 8px + env(safe-area-inset-top, 0px));
         right: var(--gutter);
     }
+    /* Mobilon nem edit módban csak a Szerkesztés fab marad (a Közzététel
+       edit módban a .m-edit-top sávban van). */
+    .publish-fab { display: none; }
 }
 
 .edit-bar {
@@ -3458,19 +3479,6 @@ html.is-editing .page-elerhetoseg .c-social-add { display: inline-flex; }
 }
 .edit-bar-btn:hover { color: var(--accent); }
 .edit-bar-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-.edit-bar-publish {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--bg);
-}
-.edit-bar-publish:hover { background: color-mix(in srgb, var(--accent) 82%, #000); border-color: color-mix(in srgb, var(--accent) 82%, #000); color: var(--bg); }
-.edit-bar-publish[disabled] {
-    background: transparent;
-    border-color: var(--rule);
-    color: var(--rule);
-    cursor: default;
-}
-.edit-bar-publish[disabled]:hover { color: var(--rule); }
 
 /* Szerkesztő mód: a szerkeszthető elemek accent szaggatott outline-t kapnak;
    hoverre erősebb, a kattintás helyben inputtá/textarea-vá alakítja. */
@@ -4625,7 +4633,7 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     min-width: 0;
     padding: 0 var(--cell-x) 10px var(--ad-gap);
 }
-:is(.page-admin, .ad-scope) .ad-conc-placeholder { padding: clamp(30px, 8vh, 64px) 0; }
+:is(.page-admin, .ad-scope) .ad-conc-placeholder { padding: 12px 0; }
 :is(.page-admin, .ad-scope) .ad-conc-placeholder p {
     margin: 0;
     font-family: var(--font-text);
@@ -5703,11 +5711,12 @@ html.is-editing main.page-koncert {
 }
 html.is-editing.page-lock { overflow: auto; scrollbar-gutter: stable; }
 html.is-editing.page-lock body { -webkit-user-select: auto; user-select: auto; }
-/* A koncert-szerkesztő nézetben a fab („Mentés és kilépés”) a jobb oszlop
-   teteje fölé ül: a részlet tetejét lenyomjuk, hogy a fab ne takarja a
-   fejlécet / a Törlés gombot. */
-html.is-editing:has(main.page-koncert) .edit-fab { display: inline-flex; }
-html.is-editing:has(main.page-koncert) .e-konc .ad-conc-detail { padding-top: 56px; }
+/* A koncert-szerkesztő nézetben a klaszter („Mentés és kilépés” +
+   „Közzététel”) a jobb oszlop teteje fölé ül: a szerkesztő (nem a
+   placeholder) tetejét lenyomjuk, hogy ne takarja a fejlécet / a Törlés
+   gombot. A „Válassz koncertet…” placeholder így közvetlenül a felső
+   padding (12px) után, a bal oszlop első sorához igazítva áll. */
+html.is-editing:has(main.page-koncert) .e-konc .ad-conc-editor { padding-top: 56px; }
 
 /* ═══════════════════════════════════════════════════════════════════════
    FELVÉTELEK LAP — szerkesztő nézet (bejelentkezve, edit mód)
@@ -5730,10 +5739,9 @@ html.is-editing:has(main.page-koncert) .e-konc .ad-conc-detail { padding-top: 56
 html.is-editing .page-felvetelek .r-page,
 html.is-editing .page-felvetelek .m-page .m-page-grid,
 html.is-editing .page-felvetelek > .temp-grid { display: none !important; }
-/* A felvétel-szerkesztő nézetben a fab a jobb oszlop teteje fölé ül: a
-   részlet tetejét lenyomjuk, hogy ne takarja a fejlécet / a Törlés gombot
+/* A felvétel-szerkesztő nézetben a klaszter a jobb oszlop teteje fölé ül:
+   a részlet tetejét lenyomjuk, hogy ne takarja a fejlécet / a Törlés gombot
    (mint a /koncertek/ szerkesztő nézetben). */
-html.is-editing:has(main.page-felvetelek) .edit-fab { display: inline-flex; }
 html.is-editing:has(main.page-felvetelek) .e-felv .ad-conc-detail { padding-top: 56px; }
 /* Mobilon a fab a „← Vissza a listához” gomb fölé lógna: a részlet tetejét
    tovább nyomjuk, hogy a vissza-link a fab alatt kezdődjön. */
@@ -5762,7 +5770,7 @@ html.is-editing:has(main.page-felvetelek) .e-felv .ad-conc-detail { padding-top:
         z-index: 40;
         align-items: center;
         justify-content: space-between;
-        gap: 12px;
+        gap: 8px;
         box-sizing: border-box;
         height: 48px;
         /* jobb: 64px a fix nap-gombnak (52px + 6px + 6px) */
@@ -5780,7 +5788,33 @@ html.is-editing:has(main.page-felvetelek) .e-felv .ad-conc-detail { padding-top:
         border: 0;
         border-radius: 0;
         background: transparent;
-        color: var(--accent);
+        color: var(--ink);
+        font-family: var(--font-text);
+        font-weight: 700;
+        font-size: 12px;
+        line-height: 1;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        white-space: nowrap;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .m-edit-exit:hover { color: color-mix(in srgb, var(--ink) 82%, #000); }
+    .m-edit-exit:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    .m-edit-publish {
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
+        min-height: 36px;
+        height: 36px;
+        margin: 0;
+        padding: 0 10px;
+        border: 1px solid var(--accent);
+        border-radius: 0;
+        background: var(--accent);
+        color: var(--bg);
         font-family: var(--font-text);
         font-weight: 700;
         font-size: 12px;
@@ -5791,8 +5825,14 @@ html.is-editing:has(main.page-felvetelek) .e-felv .ad-conc-detail { padding-top:
         cursor: pointer;
         -webkit-tap-highlight-color: transparent;
     }
-    .m-edit-exit:hover { color: color-mix(in srgb, var(--accent) 82%, #000); }
-    .m-edit-exit:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    .m-edit-publish:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    .m-edit-publish[disabled],
+    .m-edit-publish[disabled]:hover {
+        background: transparent;
+        border-color: var(--rule);
+        color: var(--rule);
+        cursor: default;
+    }
     .m-edit-page {
         flex: 0 1 auto;
         min-width: 0;
@@ -5807,15 +5847,19 @@ html.is-editing:has(main.page-felvetelek) .e-felv .ad-conc-detail { padding-top:
         text-transform: uppercase;
         color: var(--ink-2);
     }
+    /* 420px alatt az oldalnév rejtve, hogy a két gomb kiférjen. */
+    @media (max-width: 420px) {
+        .m-edit-page { display: none; }
+        .m-edit-exit { font-size: 11px; letter-spacing: 0.05em; }
+        .m-edit-publish { padding: 0 8px; letter-spacing: 0.08em; }
+    }
 
     /* Szerkesztés mód: a fenti sáv (z 40) fölött maradjon a fejléc
        kontextusa (nap-gomb, nyitott menü, edit-bar) — ezért a fejléc
        stacking contextje 41. */
     html.is-editing .site-header { z-index: 41; }
-    /* Szerkesztés mód: a fixed fab mobilon nincs — helyette a fenti sáv. */
-    html.is-editing .edit-fab,
-    html.is-editing:has(main.page-koncert) .edit-fab,
-    html.is-editing:has(main.page-felvetelek) .edit-fab { display: none; }
+    /* Szerkesztés mód: a fixed klaszter mobilon nincs — helyette a fenti sáv. */
+    html.is-editing .edit-cluster { display: none; }
 
     /* A tartalom alja ne érjen a fixed .edit-bar alá (a szerkesztő-hostok
        saját padding-bottom-ja megvan). */
@@ -5848,6 +5892,7 @@ html.is-editing:has(main.page-felvetelek) .e-felv .ad-conc-detail { padding-top:
     }
     /* A régi fab-hely miatti felső térköz mobilon nem kell. */
     html.is-editing:has(main.page-koncert) .e-konc .ad-conc-detail,
+    html.is-editing:has(main.page-koncert) .e-konc .ad-conc-editor,
     html.is-editing:has(main.page-felvetelek) .e-felv .ad-conc-detail { padding-top: 0; }
 
     /* Touch méretek: .p-zoom csík ≥44px, range thumb ≥24px, 390-en belül. */

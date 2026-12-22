@@ -1440,8 +1440,18 @@
         }
     }
 
+    // Bejelentkezve a piszkozat a nézetben is él (mint a /koncertek/ naptára):
+    // a „Mentés és kilépés” / újratöltés után is a draft látszik, amíg nincs
+    // közzétéve. Kijelentkezve a publikált JSON marad.
+    function adminDraftFor(name) {
+        if (adminSessionState !== true) return null;
+        return adminDraftSection(name);
+    }
+
     function fetchContent(name) {
         if (!contentCache) contentCache = {};
+        var admNow = adminDraftFor(name);
+        if (admNow !== null) return Promise.resolve(admNow);
         if (contentCache[name]) return contentCache[name];
         var p = fetch("/content/" + name + ".json").then(function (res) {
             if (!res.ok) throw new Error("HTTP " + res.status);
@@ -1449,10 +1459,15 @@
         }).then(function (data) {
             var draft = draftSection(name);
             if (draft !== null) return draft;
+            // A session-válasz közben megérkezett: a draft nyer a szerver felett.
+            var adm = adminDraftFor(name);
+            if (adm !== null) return adm;
             return data;
         }).catch(function () {
             var draft = draftSection(name);
             if (draft !== null) return draft;
+            var adm = adminDraftFor(name);
+            if (adm !== null) return adm;
             delete contentCache[name];
             return null;
         });
@@ -2470,31 +2485,42 @@
     }
     window.addEventListener("site:lang", scheduleEletrajzLang);
 
+    // A látható lap tartalom-szekciói: [név, applyX] — a hidratálás és a
+    // bejelentkezés utáni piszkozat-ráhúzás ugyanazt a listát használja.
+    function contentSectionsFor(main) {
+        var list = [];
+        if (main.querySelector(".hero-intro, .m-cell.m-intro")) list.push(["altalanos", applyAltalanos]);
+        if (main.querySelector(".p-list, .m-proj-grid")) list.push(["projektek", applyProjects]);
+        if (main.classList.contains("page-elerhetoseg")) list.push(["elerhetoseg", applyContact]);
+        if (main.classList.contains("page-felvetelek")) list.push(["felvetelek", applyFelvetelek]);
+        if (main.classList.contains("page-eletrajz")) list.push(["eletrajz", applyEletrajz]);
+        return list;
+    }
+
     function hydrateContent() {
         var main = document.querySelector("main.page");
         if (!main) return Promise.resolve();
-        var tasks = [];
-        if (main.querySelector(".hero-intro, .m-cell.m-intro")) {
-            tasks.push(fetchContent("altalanos").then(applyAltalanos));
-        }
-        if (main.querySelector(".p-list, .m-proj-grid")) {
-            tasks.push(fetchContent("projektek").then(applyProjects));
-        }
-        if (main.classList.contains("page-elerhetoseg")) {
-            tasks.push(fetchContent("elerhetoseg").then(applyContact));
-        }
-        if (main.classList.contains("page-felvetelek")) {
-            tasks.push(fetchContent("felvetelek").then(applyFelvetelek));
-        }
-        if (main.classList.contains("page-eletrajz")) {
-            tasks.push(fetchContent("eletrajz").then(applyEletrajz));
-        }
+        var tasks = contentSectionsFor(main).map(function (pair) {
+            return fetchContent(pair[0]).then(pair[1]);
+        });
         // A helyben szerkesztő (inline-edit.js) a hidratálás UTÁN köti a
         // data-edit attribútumokat (a mezőtérkép a tartalom-modellre épül).
         return Promise.all(tasks).then(function () {
             try {
                 window.dispatchEvent(new CustomEvent("site:hydrated"));
             } catch (err) { /* ignore */ }
+        });
+    }
+
+    // A hidratálás még a /api/admin/session válasza előtt futhat (szerver-adat):
+    // a bejelentkezés megérkezésekor a piszkozat szekcióit ráhúzzuk a lapra.
+    function applyAdminDraftSections() {
+        var main = document.querySelector("main.page");
+        if (!main) return;
+        contentSectionsFor(main).forEach(function (pair) {
+            var sec = adminDraftFor(pair[0]);
+            if (sec === null) return;
+            try { pair[1](sec); } catch (err) { /* ignore */ }
         });
     }
 
@@ -5329,90 +5355,12 @@
             });
     }
 
-    // Mobilsor a menü sor-anatómiájával (m-row + nav-label + 5 stáb).
-    // labelEn nélkül a felirat nyelvfüggetlen (pl. „Admin”).
-    function buildNavRow(cls, href, dataNav, labelHu, labelEn) {
-        var row = document.createElement("a");
-        row.className = "nav-cell m-row " + cls;
-        row.href = href;
-        if (dataNav) row.setAttribute("data-nav", dataNav);
-        var rowIn = document.createElement("span");
-        rowIn.className = "m-row-in";
-        var word = document.createElement("span");
-        word.className = "m-word";
-        var label = document.createElement("span");
-        label.className = "nav-label";
-        if (labelEn) {
-            label.dataset.hu = labelHu;
-            label.dataset.en = labelEn;
-            label.setAttribute("data-en", labelEn);
-            label.textContent = currentLang() === "en" ? labelEn : labelHu;
-        } else {
-            label.textContent = labelHu;
-        }
-        var staff = document.createElement("span");
-        staff.className = "nav-staff";
-        staff.setAttribute("aria-hidden", "true");
-        for (var i = 0; i < 5; i++) staff.appendChild(document.createElement("i"));
-        word.appendChild(label);
-        word.appendChild(staff);
-        rowIn.appendChild(word);
-        row.appendChild(rowIn);
-        return row;
-    }
-
-    // Kijelentkezve (vagy amíg a munkamenet állapota nem ismert) a belépési
-    // pont: a .lang oszlopban tinta „Belépés” / „LOG IN” szalag, a mobil
-    // menüben pedig a 6. sor ugyanazzal a sor-anatómiával (tinta, nem
-    // accent). Bejelentkezve ez eltűnik, helyette az accent Admin sáv / sor.
-    function buildLoginNav(root) {
-        if (!root) return false;
-        // Bejelentkezve az Admin sáv / sor az illetékes.
-        if (root.querySelector(".admin-strip:not(.admin-strip--login)") || root.querySelector(".m-row-admin")) return false;
-        var added = false;
-        var en = currentLang() === "en";
-        var langBox = root.querySelector(".lang");
-        if (langBox && !langBox.querySelector(".admin-strip--login")) {
-            var strip = document.createElement("a");
-            strip.className = "admin-strip admin-strip--login";
-            strip.href = "/admin/";
-            strip.dataset.hu = "Belépés";
-            strip.dataset.en = "Log in";
-            strip.setAttribute("data-en", "Log in");
-            strip.setAttribute("data-hu-aria-label", "Belépés");
-            strip.setAttribute("data-en-aria-label", "Log in");
-            strip.setAttribute("aria-label", en ? "Log in" : "Belépés");
-            strip.textContent = en ? "Log in" : "Belépés";
-            langBox.insertBefore(strip, langBox.firstChild);
-            added = true;
-        }
-        var menu = root.querySelector(".m-menu");
-        if (menu && !menu.querySelector(".m-move-login")) {
-            var move = document.createElement("div");
-            move.className = "m-move m-move-login";
-            move.style.setProperty("--i", "6");
-            move.appendChild(buildNavRow("m-row-login", "/admin/", "admin", "Belépés", "Log in"));
-            menu.appendChild(move);
-            added = true;
-        }
-        if (added) setActive(window.location.pathname, true);
-        return added;
-    }
-
-    function removeLoginNav(root) {
-        if (!root) return;
-        Array.prototype.forEach.call(root.querySelectorAll(".admin-strip--login, .m-move-login"), function (node) {
-            if (node.parentNode) node.parentNode.removeChild(node);
-        });
-    }
-
     function buildAdminNav(root) {
         if (!root) return false;
         var added = false;
         // Az /admin/ lapon bejelentkezve az Admin menüpont HELYÉN
         // Kijelentkezés gomb áll (a többi lapon marad az Admin link).
         var onAdmin = slugFromPath(window.location.pathname) === "admin";
-        removeLoginNav(root);
 
         var langBox = root.querySelector(".lang");
         if (langBox && !langBox.querySelector(".admin-strip")) {
@@ -5475,9 +5423,11 @@
         return added;
     }
 
+    // Kijelentkezve a site-on nincs admin bejárat (a belépés az /admin/ lap
+    // saját űrlapján van); bejelentkezve az accent Admin sáv / sor jelenik meg.
     function ensureAdminNav() {
         if (adminNavBusy || !header) return;
-        if (header.querySelector(".admin-strip:not(.admin-strip--login)") || header.querySelector(".m-row-admin")) {
+        if (header.querySelector(".admin-strip") || header.querySelector(".m-row-admin")) {
             reportAdminSession(true);
             return;
         }
@@ -5492,11 +5442,10 @@
                     buildAdminNav(header);
                     reportAdminSession(true);
                 } else {
-                    buildLoginNav(header);
                     reportAdminSession(false);
                 }
             })
-            .catch(function () { /* nincs API → csendben a belépési pont */ buildLoginNav(header); reportAdminSession(false); })
+            .catch(function () { reportAdminSession(false); })
             .then(function () { adminNavBusy = false; });
     }
 
@@ -5511,7 +5460,6 @@
             if (strip && strip.parentNode) strip.parentNode.removeChild(strip);
             var move = header.querySelector(".m-move-admin");
             if (move && move.parentNode) move.parentNode.removeChild(move);
-            buildLoginNav(header);
             setActive(window.location.pathname, true);
             reportAdminSession(false);
         }
@@ -5521,8 +5469,14 @@
     // betöltése után érkezik): a koncert-panel kuka gombja a pillanatnyi
     // állapot szerint épül, ezért a nyitott koncert-nézetet újraépítjük.
     window.addEventListener("site:admin", function (event) {
-        if (!cal.main || !cal.main.isConnected) return;
         var ok = !!(event && event.detail && event.detail.ok);
+        // Bejelentkezve a kilépő/újratöltött nézet is a piszkozatot mutatja
+        // (hero fókusz+nagyítás, projektfotók, szövegek) — a hidratálás még a
+        // session-válasz előtt futhatott a szerverrel.
+        if (ok && !document.documentElement.classList.contains("is-editing")) {
+            applyAdminDraftSections();
+        }
+        if (!cal.main || !cal.main.isConnected) return;
         if (ok) {
             // Bejelentkezve a naptár a piszkozat koncertjeit mutatja (ha van
             // ilyen) — a panelen törölt koncert így újratöltés után is hiányzik.
