@@ -1,3 +1,116 @@
 {
-  "items": []
+  "sections": [
+    {
+      "title": { "hu": "Pályakép", "en": "" },
+      "text": {
+        "hu": "Pethő Rebeka Marosvásárhelyen született fuvolaművész, jelenleg a Liszt Ferenc Zeneművészeti Egyetem doktori hallgatója, ahol Dr. Oross Veronika irányításával kutat és alkot. Zenei tanulmányait a Marosvásárhelyi Művészeti Líceumban kezdte, majd a budapesti Zeneakadémián szerzett alap- és mesterdiplomát. Erasmus-ösztöndíjjal a lipcsei Hochschule für Musik und Theater „Felix Mendelssohn Bartholdy” hallgatója is volt, ahol a Gewandhaus Zenekar művészeitől tanulhatott.",
+        "en": ""
+      },
+      "list": {
+        "title": { "hu": "Tanulmányok", "en": "" },
+        "items": [
+          { "label": "", "hu": "Marosvásárhelyi Művészeti Líceum", "en": "" },
+          { "label": "", "hu": "Liszt Ferenc Zeneművészeti Egyetem — alap- és mesterdiploma", "en": "" },
+          { "label": "Erasmus", "hu": "Hochschule für Musik und Theater „Felix Mendelssohn Bartholdy”, Lipcse", "en": "" },
+          { "label": "Doktori", "hu": "Liszt Ferenc Zeneművészeti Egyetem — Dr. Oross Veronika", "en": "" }
+        ]
+      }
+    },
+    {
+      "title": { "hu": "Színpadok", "en": "" },
+      "text": {
+        "hu": "Pályafutása során számos hazai és nemzetközi koncertteremben lépett fel szólistaként, kamarazenészként és zenekari muzsikusként. Előadásai többek között a Berlini Filharmóniában, a Müpa koncerttermeiben, a Zeneakadémián, a Magyar Zene Házában, valamint a római, brüsszeli, isztambuli és bukaresti magyar kulturális intézetekben voltak hallhatók.",
+        "en": ""
+      },
+      "list": {
+        "title": { "hu": "Helyszínek", "en": "" },
+        "items": [
+          { "label": "", "hu": "Berlini Filharmónia", "en": "" },
+          { "label": "", "hu": "Müpa", "en": "" },
+          { "label": "", "hu": "Zeneakadémia", "en": "" },
+          { "label": "", "hu": "Magyar Zene Háza", "en": "" },
+          { "label": "", "hu": "Magyar kulturális intézetek — Róma, Brüsszel, Isztambul, Bukarest", "en": "" }
+        ]
+      }
+    },
+    {
+      "title": { "hu": "Együttesek", "en": "" },
+      "text": {
+        "hu": "Rendszeres közreműködője a Müpa Hangulatkoncertjeinek és gyermekelőadásainak. Fellépett többek között a Liszt Ferenc Kamarazenekarral, a MÁV Szimfonikus Zenekarral, az Óbudai Danubia Zenekarral, valamint különböző nemzetközi ifjúsági zenekarokkal is. 2024-ben a Német–Skandináv Ifjúsági Zenekar fuvola-szólamvezetőjeként szerepelt a Berlini Filharmóniában. A Zeneakadémián alakult Era Nova Kamarazenekar szólófuvolása.",
+        "en": ""
+      },
+      "list": {
+        "title": { "hu": "Zenekarok, együttesek", "en": "" },
+        "items": [
+          { "label": "Müpa", "hu": "Hangulatkoncertek, gyermekelőadások", "en": "" },
+          { "label": "", "hu": "Liszt Ferenc Kamarazenekar", "en": "" },
+          { "label": "", "hu": "MÁV Szimfonikus Zenekar", "en": "" },
+          { "label": "", "hu": "Óbudai Danubia Zenekar", "en": "" },
+          { "label": "2024", "hu": "Német–Skandináv Ifjúsági Zenekar — fuvola-szólamvezető, Berlini Filharmónia", "en": "" },
+          { "label": "", "hu": "Era Nova Kamarazenekar — szólófuvola", "en": "" }
+        ]
+      }
+    },
+    {
+      "title": { "hu": "Kutatás", "en": "" },
+      "text": {
+        "hu": "Művészi munkájában kiemelt helyet foglal el a klasszikus zene és a magyar népzenei hagyományok kapcsolata, amelynek kutatásával és koncertsorozat formájában történő bemutatásával is foglalkozott. Kutatómunkáját az Új Nemzeti Kiválóság Program, Nemzeti Kulturális Alap, majd az Egyetemi Kutatói Ösztöndíj Program támogatta.",
+        "en": ""
+      },
+      "list": {
+        "title": { "hu": "Támogatások", "en": "" },
+        "items": [
+          { "label": "", "hu": "Új Nemzeti Kiválóság Program", "en": "" },
+          { "label": "", "hu": "Nemzeti Kulturális Alap", "en": "" },
+          { "label": "", "hu": "Egyetemi Kutatói Ösztöndíj Program", "en": "" }
+        ]
+      }
+    },
+    {
+      "title": { "hu": "Díjak", "en": "" },
+      "text": {
+        "hu": "Munkáját több szakmai elismeréssel díjazták: első díjat nyert a Romániai Országos Fuvolaversenyen, 2019-ben különdíjban részesült a lengyelországi Nemzetközi Fuvolaversenyen, 2021-ben pedig a Bukaresti Magyar Zene Fesztivál díját nyerte el. Tanulmányai során Nemzeti Felsőoktatási Ösztöndíjban is részesült.",
+        "en": ""
+      },
+      "list": {
+        "title": { "hu": "Elismerések", "en": "" },
+        "items": [
+          { "label": "I. díj", "hu": "Romániai Országos Fuvolaverseny", "en": "" },
+          { "label": "2019", "hu": "Különdíj — Nemzetközi Fuvolaverseny, Lengyelország", "en": "" },
+          { "label": "2021", "hu": "Bukaresti Magyar Zene Fesztivál díja", "en": "" },
+          { "label": "", "hu": "Nemzeti Felsőoktatási Ösztöndíj", "en": "" }
+        ]
+      }
+    },
+    {
+      "title": { "hu": "Mesterkurzusok", "en": "" },
+      "text": {
+        "hu": "Szakmai fejlődését olyan elismert fuvolaművészek mesterkurzusai gazdagították, mint Emmanuel Pahud, Andrea Lieberknecht és Adorján András.",
+        "en": ""
+      },
+      "list": {
+        "title": { "hu": "Mesterek", "en": "" },
+        "items": [
+          { "label": "", "hu": "Emmanuel Pahud", "en": "" },
+          { "label": "", "hu": "Andrea Lieberknecht", "en": "" },
+          { "label": "", "hu": "Adorján András", "en": "" }
+        ]
+      }
+    },
+    {
+      "title": { "hu": "Nyelvek", "en": "" },
+      "text": {
+        "hu": "Rebeka magyar, angol és román nyelven beszél.",
+        "en": ""
+      },
+      "list": {
+        "title": { "hu": "Nyelvek", "en": "" },
+        "items": [
+          { "label": "", "hu": "Magyar", "en": "" },
+          { "label": "", "hu": "Angol", "en": "" },
+          { "label": "", "hu": "Román", "en": "" }
+        ]
+      }
+    }
+  ]
 }

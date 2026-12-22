@@ -1498,6 +1498,7 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     main.page-projektek > .temp-grid { display: none; }
     main.page-elerhetoseg > .temp-grid { display: none; }
     main.page-felvetelek > .temp-grid { display: none; }
+    main.page-eletrajz > .temp-grid { display: none; }
 }
 
 @media (max-width: 960px) {
@@ -2741,6 +2742,152 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
+   ÉLETRAJZ / CV LAP — szekciók (kicker + bekezdés + lista) elszórva
+   Asztalon (≥961px) 7 oszlopos rács, sor = a fejléc magassága (--e-row-h);
+   minden szekció egy band: páratlan → szöveg B–D, lista E–F; páros →
+   lista B–C, szöveg D–F (tükörkép). A band sorainak száma tartalom-függő
+   (--e-rows, main.js layoutEletrajzBands), a tartalom vertikálisan középen.
+   A fejléc után fél sor, a szekciók közt fél sor, alul fél sor levegő.
+   Keskenyen (≤960px) a .m-page-grid scaffold rejtve, a szekciók egy
+   oszlopban a .e-m-list-ben (ugyanaz a kicker + bekezdés + lista).
+   A .temp-grid asztalon rejtve (a fenti min-width blokkban). ─────────── */
+.page-eletrajz .e-page,
+.page-eletrajz .e-m-list { display: none; }
+
+.page-eletrajz .e-kicker {
+    margin: 0;
+    font-family: var(--font-text);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    line-height: 1.4;
+    text-transform: uppercase;
+    color: var(--ink);
+}
+.page-eletrajz .e-knum { color: var(--accent); font-variant-numeric: tabular-nums; }
+.page-eletrajz .e-ktitle { color: var(--ink); }
+
+.page-eletrajz .e-body {
+    margin: 14px 0 0;
+    max-width: 46ch;
+    font-family: var(--font-text);
+    font-weight: 400;
+    font-size: clamp(0.92rem, 1vw, 1.04rem);
+    line-height: 1.62;
+    color: var(--ink);
+    text-wrap: pretty;
+    overflow-wrap: break-word;
+}
+
+.page-eletrajz .e-ltitle {
+    margin: 0;
+    font-family: var(--font-text);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    line-height: 1.4;
+    text-transform: uppercase;
+    color: var(--ink-2);
+}
+.page-eletrajz .e-items {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+/* Soronként hajszálvonal felül (1px --rule), 9–10px le-fel; az utolsó
+   elem alatt nincs vonal (nincs border-bottom). */
+.page-eletrajz .e-items > li {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 9px 0;
+    border-top: 1px solid var(--rule);
+}
+.page-eletrajz .e-label {
+    flex: 0 0 auto;
+    min-width: 7ch;
+    font-family: var(--font-text);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    line-height: 1.5;
+    text-transform: uppercase;
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+}
+.page-eletrajz .e-val {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-family: var(--font-text);
+    font-weight: 400;
+    font-size: 0.86rem;
+    line-height: 1.45;
+    color: var(--ink);
+    overflow-wrap: break-word;
+}
+
+@media (min-width: 961px) {
+    .page-eletrajz .e-page {
+        position: relative;
+        z-index: 1;
+        display: block;
+    }
+    .page-eletrajz .e-list {
+        list-style: none;
+        margin: calc(var(--e-row-h, var(--header-h)) / 2) 0 0;
+        padding: 0 0 calc(var(--e-row-h, var(--header-h)) / 2);
+    }
+    .page-eletrajz .e-item {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        grid-template-rows: repeat(var(--e-rows, 2), var(--e-row-h, var(--header-h)));
+        align-items: center;
+    }
+    .page-eletrajz .e-item + .e-item {
+        margin-top: calc(var(--e-row-h, var(--header-h)) / 2);
+    }
+    /* Páratlan szekció: szöveg B–D (2/5), lista E–F (5/7). A G oszlop üres. */
+    .page-eletrajz .e-text {
+        grid-column: 2 / 5;
+        grid-row: 1 / -1;
+        min-width: 0;
+        padding: 0 var(--cell-x);
+    }
+    .page-eletrajz .e-col-list {
+        grid-column: 5 / 7;
+        grid-row: 1 / -1;
+        min-width: 0;
+        padding: 0 var(--cell-x);
+    }
+    /* Páros szekció: tükörkép — lista B–C (2/4), szöveg D–F (4/7). */
+    .page-eletrajz .e-item:nth-child(even) .e-text { grid-column: 4 / 7; }
+    .page-eletrajz .e-item:nth-child(even) .e-col-list { grid-column: 2 / 4; }
+}
+
+@media (max-width: 960px) {
+    /* Ezen a lapon a 4 oszlopos scaffold (cella-betűk) rejtve. */
+    .page-eletrajz .m-page-grid { display: none; }
+    .page-eletrajz .e-m-list {
+        display: block;
+        list-style: none;
+        margin: 0;
+        padding:
+            calc(var(--m-cell-h, calc((100vw / 4) * 1.25)) / 2)
+            0
+            calc(var(--m-cell-h, calc((100vw / 4) * 1.25)) * 1);
+    }
+    .page-eletrajz .e-m-item {
+        display: block;
+        padding: 0 var(--gutter);
+    }
+    .page-eletrajz .e-m-item + .e-m-item {
+        margin-top: calc(var(--m-cell-h, calc((100vw / 4) * 1.25)) * 1);
+    }
+    .page-eletrajz .e-m-item .e-body { max-width: 62ch; }
+    .page-eletrajz .e-m-item .e-col-list { margin-top: 18px; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
    ADMIN MENÜPONT (bejelentkezve) — asztali vörös sáv + mobil 6. sor
    A DOM-ot a main.js injektálja (GET /api/admin/session → ok:true), így
    kijelentkezve semmi nem jelenik meg: a publikus lapok változatlanok.
@@ -3885,6 +4032,76 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
 .page-admin .ad-sec > .ad-rec-match,
 .page-admin .ad-sec > .ad-rec-preview { padding: 0; }
 
+/* ── Életrajz: mester–részlet szerkesztő (a .ad-conc vázra épül) ──────── */
+.page-admin .ad-ele-list {
+    max-height: max(320px, calc(100vh - 260px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+.page-admin .ad-ele-rowwrap {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    min-width: 0;
+}
+.page-admin .ad-ele-rowtools {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding-right: var(--cell-x);
+}
+.page-admin .ad-ele-rowtools .ad-tool { width: 32px; height: 32px; font-size: 0.9rem; }
+.page-admin .ad-ele-ed-tool { width: 32px; height: 32px; font-size: 0.9rem; }
+.page-admin .ad-ele-item-heads,
+.page-admin .ad-ele-itemrow {
+    display: grid;
+    grid-template-columns: 132px minmax(0, 1fr) minmax(0, 1fr) auto;
+    gap: 0 var(--ad-gap);
+    align-items: start;
+    min-width: 0;
+}
+.page-admin .ad-ele-item-heads {
+    padding: 0 0 4px;
+    font-family: var(--font-text);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    line-height: 1.3;
+    text-transform: uppercase;
+    color: var(--ink-2);
+}
+.page-admin .ad-ele-itemrow {
+    padding: 12px 0 2px;
+    border-top: 1px solid var(--grid-line);
+}
+.page-admin .ad-ele-itemrow .ad-field-foot { min-height: 16px; }
+.page-admin .ad-ele-encell { display: flex; flex-direction: column; min-width: 0; }
+.page-admin .ad-ele-enhead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 8px;
+    min-height: 24px;
+}
+.page-admin .ad-ele-itemtools {
+    display: flex;
+    justify-content: flex-end;
+    align-items: flex-start;
+    padding-top: 20px;
+}
+.page-admin .ad-ele-itemdel { width: 38px; height: 38px; font-size: 1.1rem; }
+.page-admin .ad-ele-confirmbar {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    padding: 8px 0 4px;
+}
+.page-admin .ad-ele-itemaddrow { padding: 10px 0 2px !important; }
+.page-admin .ad-ele-itemempty { margin: 0; }
+
 /* ── Projektek: mester–részlet szerkesztő (a .ad-conc vázra épül) ─────── */
 .page-admin .ad-proj-list {
     max-height: max(320px, calc(100vh - 260px));
@@ -4428,6 +4645,15 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     .page-admin .ad-conc-back { display: inline-flex; margin-top: 8px; min-height: 44px; }
     .page-admin .ad-conc-head { padding-top: 10px; }
     .page-admin .ad-rec-list { max-height: none; overflow-y: visible; }
+    .page-admin .ad-ele-list { max-height: none; overflow-y: visible; }
+    .page-admin .ad-ele-rowtools { padding-right: 20px; }
+    .page-admin .ad-ele-rowtools .ad-tool,
+    .page-admin .ad-ele-ed-tool { width: 44px; height: 44px; }
+    .page-admin .ad-ele-item-heads { display: none; }
+    .page-admin .ad-ele-items { padding: 8px 0 0; }
+    .page-admin .ad-ele-itemrow { grid-template-columns: minmax(0, 1fr); gap: 10px 0; }
+    .page-admin .ad-ele-itemtools { padding-top: 0; justify-content: flex-start; }
+    .page-admin .ad-ele-itemdel { width: 44px; height: 44px; }
     .page-admin .ad-proj-list { max-height: none; overflow-y: visible; }
     .page-admin .ad-proj-preview { max-width: none; }
     .page-admin .ad-proj-focus { max-width: none; }

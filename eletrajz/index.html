@@ -178,13 +178,23 @@
     </div>
 </header>
 
-<main class="page subpage" tabindex="-1">
+<main class="page subpage page-eletrajz" tabindex="-1">
     <!-- Keskeny nézet (≤960px): a lap címe a menü gomb sorában, balra. -->
     <div class="m-topbar">
         <h1 class="m-top-title" data-en="Biography">Életrajz</h1>
     </div>
 
-    <!-- Keskeny nézet (≤960px): a 4 oszlopos rács (kép nélkül — az csak a főoldalé). -->
+    <!-- Asztali nézet (>960px): a hét szekció a 7 oszlopos rácson, elszórva.
+         Minden szekció egy band: páratlan → szöveg B–D, lista E–F; páros →
+         lista B–C, szöveg D–F. A main.js a content/eletrajz.json
+         sections tömbjéből építi újra (applyEletrajz). -->
+    <div class="e-page">
+        <ol class="e-list" aria-label="Életrajz szekciók"></ol>
+    </div>
+
+    <!-- Keskeny nézet (≤960px): a 4 oszlopos rács (kép nélkül — az csak a főoldalé).
+         Ezen a lapon a .m-page-grid scaffold rejtve; a szekciók egy oszlopban
+         állnak (.e-m-list), a main.js rendereli. -->
     <div class="m-page">
         <div class="m-page-grid m-page-grid--head">
             <span class="m-cell"><span class="m-cell-label" aria-hidden="true">A1</span></span>
@@ -208,10 +218,10 @@
             <span class="m-cell m-last-row"><span class="m-cell-label" aria-hidden="true">C5</span></span>
             <span class="m-cell m-last-row"><span class="m-cell-label" aria-hidden="true">D5</span></span>
         </div>
+        <ol class="e-m-list" aria-label="Életrajz szekciók"></ol>
     </div>
 
     <div class="temp-grid" data-temp-grid aria-hidden="true"></div>
-    <!-- A tartalom később a rács fölé kerül. -->
 </main>
 
 <!-- Nyelv-égés: a tárolt/URL-beli nyelvet már az első festés előtt alkalmazzuk,

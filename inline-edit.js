@@ -144,8 +144,44 @@
                 }
             };
         });
-        if (!isObj(c.eletrajz)) c.eletrajz = { items: [] };
-        if (!Array.isArray(c.eletrajz.items)) c.eletrajz.items = [];
+        // Életrajz: {sections:[...]} — a régi {items:[]} alakból sections: []
+        // lesz; minden szekció/mező alapértelmezett (title/text/list).
+        var ele = isObj(c.eletrajz) ? c.eletrajz : {};
+        var eleSections = Array.isArray(ele.sections) ? ele.sections : [];
+        c.eletrajz = {
+            sections: eleSections.map(function (s) {
+                s = isObj(s) ? s : {};
+                var t = isObj(s.title) ? s.title : {};
+                var tx = isObj(s.text) ? s.text : {};
+                var l = isObj(s.list) ? s.list : {};
+                var lt = isObj(l.title) ? l.title : {};
+                var items = Array.isArray(l.items) ? l.items : [];
+                return {
+                    title: {
+                        hu: typeof t.hu === "string" ? t.hu : "",
+                        en: typeof t.en === "string" ? t.en : ""
+                    },
+                    text: {
+                        hu: typeof tx.hu === "string" ? tx.hu : "",
+                        en: typeof tx.en === "string" ? tx.en : ""
+                    },
+                    list: {
+                        title: {
+                            hu: typeof lt.hu === "string" ? lt.hu : "",
+                            en: typeof lt.en === "string" ? lt.en : ""
+                        },
+                        items: items.map(function (it) {
+                            it = isObj(it) ? it : {};
+                            return {
+                                label: typeof it.label === "string" ? it.label : "",
+                                hu: typeof it.hu === "string" ? it.hu : "",
+                                en: typeof it.en === "string" ? it.en : ""
+                            };
+                        })
+                    }
+                };
+            })
+        };
         if (!isObj(c.koncertek)) c.koncertek = {};
         if (!Array.isArray(c.koncertek.concerts)) c.koncertek.concerts = [];
         return c;
@@ -245,6 +281,30 @@
             }
         });
 
+        // /eletrajz/: szekciók — kicker címe, bekezdés, listacím, elemek
+        // (szöveg + jelölő). Az asztali .e-item és a mobil .e-m-item
+        // ugyanazt a modell-útvonalat szerkeszti (azonos index-sorrend).
+        function bindEletrajzItem(item, index) {
+            if (!item) return;
+            var base = "eletrajz.sections." + index;
+            setField(item.querySelector(".e-ktitle"), base + ".title." + L, "text", false, 120,
+                base + ".title");
+            setField(item.querySelector(".e-body"), base + ".text." + L, "text", true, 3000,
+                base + ".text");
+            setField(item.querySelector(".e-ltitle"), base + ".list.title." + L, "text", false, 120,
+                base + ".list.title");
+            var lis = item.querySelectorAll(".e-items > li");
+            for (var j = 0; j < lis.length; j++) {
+                var ib = base + ".list.items." + j;
+                setField(lis[j].querySelector(".e-label"), ib + ".label", "text", false, 40);
+                setField(lis[j].querySelector(".e-val"), ib + "." + L, "text", false, 300, ib);
+            }
+        }
+        var eDesk = main.querySelectorAll(".e-list .e-item");
+        for (var ei = 0; ei < eDesk.length; ei++) bindEletrajzItem(eDesk[ei], ei);
+        var eMob = main.querySelectorAll(".e-m-list .e-m-item");
+        for (var ej = 0; ej < eMob.length; ej++) bindEletrajzItem(eMob[ej], ej);
+
         // /elerhetoseg/: e-mail, telefon (nem nyelvfüggő), Instagram/Facebook
         // csak a link URL-je (a felirat nem szerkeszthető).
         main.querySelectorAll('.page-elerhetoseg a.c-link[href^="mailto:"] .c-val').forEach(function (el) {
@@ -282,6 +342,7 @@
         api.applySection("projektek", content.projektek);
         api.applySection("elerhetoseg", content.elerhetoseg);
         api.applySection("felvetelek", content.felvetelek);
+        api.applySection("eletrajz", content.eletrajz);
     }
 
     // ═══ Főoldal hero kép (Card 2) ═══════════════════════════════════════
@@ -1049,11 +1110,17 @@
             if (api.layoutProjectBands) api.layoutProjectBands();
         } else if (path.indexOf("felvetelek.items.") === 0) {
             updateFelvetelekDom(path);
+        } else if (path.indexOf("eletrajz.") === 0) {
+            api.applySection("eletrajz", state.model.eletrajz);
+            if (api.layoutEletrajzBands) api.layoutEletrajzBands();
         } else if (path.indexOf("elerhetoseg.") === 0) {
             api.applySection("elerhetoseg", state.model.elerhetoseg);
         }
-        onModelChanged();
+        // Előbb visszakötjük a mezőket (az újraépített DOM data-edit
+        // attribútumai), aztán frissítjük a sávot: különben a renderBar a
+        // még jelöletlen DOM-ot látja és „nincs szerkeszthető mező”-t írna.
         bindAll();
+        onModelChanged();
     }
 
     // ── Közzététel ───────────────────────────────────────────────────────

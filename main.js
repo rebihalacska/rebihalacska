@@ -1166,8 +1166,13 @@
             document.querySelectorAll(".page-felvetelek .r-page").forEach(function (rp) {
                 rp.style.setProperty("--r-row-h", pRowH + "px");
             });
+            // Életrajz asztali bandjei: ugyanaz a sormagasság.
+            document.querySelectorAll(".page-eletrajz .e-page").forEach(function (ep) {
+                ep.style.setProperty("--e-row-h", pRowH + "px");
+            });
         }
         layoutProjectBands();
+        layoutEletrajzBands();
         document.querySelectorAll("[data-temp-grid]").forEach(function (grid) {
             buildGrid(grid);
             if (gridObserver) {
@@ -1287,6 +1292,10 @@
             if (!Object.prototype.hasOwnProperty.call(THEME_COLOR_VARS, k)) continue;
             root.style.setProperty(THEME_COLOR_VARS[k], t.colors[k]);
         }
+        // A betűcsalád/-metrika váltásával az életrajz bandjeinek sorai is
+        // változhatnak: mérjük újra. (A betű betöltése a document.fonts.ready
+        // → scheduleGrids úton is újramér.)
+        layoutEletrajzBands();
         return t;
     }
 
@@ -1972,6 +1981,179 @@
         }
     }
 
+    // ── /eletrajz/: szekciók (kicker + bekezdés + lista) a 7 oszlopos rácson ──
+    // A content/eletrajz.json sections tömbjéből ÉPÍTJÜK ÚJRA a .e-list
+    // (asztali bandek) és a .e-m-list (keskeny, egy oszlop) tartalmát —
+    // ugyanaz a renderer mindkettőre. Nyelv szerint: en, ha nem üres,
+    // különben hu. A bandek sorainak számát (--e-rows) a layoutEletrajzBands
+    // méri (a sor magassága a fejlécé, --e-row-h); a tartalom vertikálisan
+    // középen áll. Nyelvváltásra a séma a scheduleProjectLang mintájára a
+    // morph végén épít újra.
+    var eletrajzContent = null;
+    var eletrajzLangTimer = 0;
+
+    function eletrajzPair(v) {
+        var o = v && typeof v === "object" ? v : {};
+        return {
+            hu: typeof o.hu === "string" ? o.hu : "",
+            en: typeof o.en === "string" ? o.en : ""
+        };
+    }
+
+    function eletrajzSectionsOf(data) {
+        var arr = data && Array.isArray(data.sections) ? data.sections : [];
+        return arr.map(function (sec) {
+            sec = sec && typeof sec === "object" ? sec : {};
+            var list = sec.list && typeof sec.list === "object" ? sec.list : {};
+            var items = Array.isArray(list.items) ? list.items : [];
+            return {
+                title: eletrajzPair(sec.title),
+                text: eletrajzPair(sec.text),
+                list: {
+                    title: eletrajzPair(list.title),
+                    items: items.map(function (it) {
+                        it = it && typeof it === "object" ? it : {};
+                        return {
+                            label: typeof it.label === "string" ? it.label : "",
+                            hu: typeof it.hu === "string" ? it.hu : "",
+                            en: typeof it.en === "string" ? it.en : ""
+                        };
+                    })
+                }
+            };
+        });
+    }
+
+    // A megjelenő szöveg: EN, ha nem üres, különben a magyar (fallback).
+    function eletrajzShown(pair) {
+        return contentLang() === "en" && pair.en.trim() !== "" ? pair.en : pair.hu;
+    }
+
+    function eletrajzBiText(el, pair, shown) {
+        el.dataset.hu = pair.hu;
+        el.dataset.en = pair.en.trim() !== "" ? pair.en : pair.hu;
+        el.textContent = shown;
+    }
+
+    function buildEletrajzSection(sec, index, mobile) {
+        var wrap = document.createElement("li");
+        wrap.className = mobile ? "e-m-item" : "e-item";
+        var num = (index < 9 ? "0" : "") + (index + 1);
+
+        var textCol = document.createElement("div");
+        textCol.className = "e-text";
+
+        var kicker = document.createElement("p");
+        kicker.className = "e-kicker";
+        var knum = document.createElement("span");
+        knum.className = "e-knum";
+        knum.textContent = num;
+        var ktitle = document.createElement("span");
+        ktitle.className = "e-ktitle";
+        eletrajzBiText(ktitle, sec.title, eletrajzShown(sec.title));
+        kicker.appendChild(knum);
+        kicker.appendChild(document.createTextNode(" — "));
+        kicker.appendChild(ktitle);
+        textCol.appendChild(kicker);
+
+        if (sec.text.hu.trim() !== "" || sec.text.en.trim() !== "") {
+            var body = document.createElement("p");
+            body.className = "e-body";
+            eletrajzBiText(body, sec.text, eletrajzShown(sec.text));
+            textCol.appendChild(body);
+        }
+        wrap.appendChild(textCol);
+
+        var hasLTitle = sec.list.title.hu.trim() !== "" || sec.list.title.en.trim() !== "";
+        if (hasLTitle || sec.list.items.length) {
+            var listCol = document.createElement("div");
+            listCol.className = "e-col-list";
+            if (hasLTitle) {
+                var ltitle = document.createElement("p");
+                ltitle.className = "e-ltitle";
+                eletrajzBiText(ltitle, sec.list.title, eletrajzShown(sec.list.title));
+                listCol.appendChild(ltitle);
+            }
+            if (sec.list.items.length) {
+                var ul = document.createElement("ul");
+                ul.className = "e-items";
+                sec.list.items.forEach(function (it) {
+                    var li = document.createElement("li");
+                    if (it.label.trim() !== "") {
+                        var lab = document.createElement("span");
+                        lab.className = "e-label";
+                        lab.textContent = it.label;
+                        li.appendChild(lab);
+                    }
+                    var val = document.createElement("span");
+                    val.className = "e-val";
+                    var pair = { hu: it.hu, en: it.en };
+                    eletrajzBiText(val, pair, eletrajzShown(pair));
+                    li.appendChild(val);
+                    ul.appendChild(li);
+                });
+                listCol.appendChild(ul);
+            }
+            wrap.appendChild(listCol);
+        }
+        return wrap;
+    }
+
+    function applyEletrajz(data) {
+        if (!data || typeof data !== "object") return;   // fetch-hiba: marad, ami van
+        eletrajzContent = data;
+        var page = document.querySelector("main.page-eletrajz");
+        if (!page) return;
+        var sections = eletrajzSectionsOf(data);
+        var desk = page.querySelector(".e-list");
+        var mob = page.querySelector(".e-m-list");
+        [[desk, false], [mob, true]].forEach(function (pair) {
+            var host = pair[0];
+            if (!host) return;
+            var frag = document.createDocumentFragment();
+            sections.forEach(function (sec, i) { frag.appendChild(buildEletrajzSection(sec, i, pair[1])); });
+            host.replaceChildren(frag);
+        });
+        layoutEletrajzBands();
+    }
+
+    // A bandek sorainak száma tartalom-függő: max(2, ceil(max(szöveg, lista)
+    // / sorMagasság)), legfeljebb 6. A tartalom nem skálázódik, csak a sorok
+    // száma nő. A betű metrikája téma- és nyelvváltáskor is változik →
+    // ilyenkor újramérünk (layoutEletrajzBands hívások).
+    function layoutEletrajzBands() {
+        var page = document.querySelector("main.page-eletrajz");
+        if (!page) return;
+        var host = page.querySelector(".e-page");
+        if (!host || !host.clientWidth) return;
+        var rowH = parseFloat(host.style.getPropertyValue("--e-row-h")) || 0;
+        if (!rowH) return;
+        var items = host.querySelectorAll(".e-item");
+        var MIN_ROWS = 2, MAX_ROWS = 6;
+        for (var k = 0; k < items.length; k++) {
+            var it = items[k];
+            var h = 0;
+            var text = it.querySelector(".e-text");
+            var list = it.querySelector(".e-col-list");
+            if (text) h = Math.max(h, text.offsetHeight);
+            if (list) h = Math.max(h, list.offsetHeight);
+            var rows = Math.min(MAX_ROWS, Math.max(MIN_ROWS, Math.ceil(h / rowH)));
+            it.style.setProperty("--e-rows", String(rows));
+        }
+    }
+
+    function scheduleEletrajzLang() {
+        if (eletrajzLangTimer) { window.clearTimeout(eletrajzLangTimer); eletrajzLangTimer = 0; }
+        if (!eletrajzContent) return;
+        if (!morphRun) { applyEletrajz(eletrajzContent); return; }
+        eletrajzLangTimer = window.setTimeout(function () {
+            eletrajzLangTimer = 0;
+            if (morphRun) { scheduleEletrajzLang(); return; }
+            if (eletrajzContent) applyEletrajz(eletrajzContent);
+        }, 90);
+    }
+    window.addEventListener("site:lang", scheduleEletrajzLang);
+
     function hydrateContent() {
         var main = document.querySelector("main.page");
         if (!main) return Promise.resolve();
@@ -1987,6 +2169,9 @@
         }
         if (main.classList.contains("page-felvetelek")) {
             tasks.push(fetchContent("felvetelek").then(applyFelvetelek));
+        }
+        if (main.classList.contains("page-eletrajz")) {
+            tasks.push(fetchContent("eletrajz").then(applyEletrajz));
         }
         // A helyben szerkesztő (inline-edit.js) a hidratálás UTÁN köti a
         // data-edit attribútumokat (a mezőtérkép a tartalom-modellre épül).
@@ -4565,8 +4750,10 @@
             else if (name === "projektek") applyProjects(section);
             else if (name === "elerhetoseg") applyContact(section);
             else if (name === "felvetelek") applyFelvetelek(section);
+            else if (name === "eletrajz") applyEletrajz(section);
         },
         layoutProjectBands: layoutProjectBands,
+        layoutEletrajzBands: layoutEletrajzBands,
         buildAllGrids: buildAllGrids,
         finishMorph: finishMorph,
         unlockContactLinks: unlockContactLinks,

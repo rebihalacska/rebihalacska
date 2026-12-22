@@ -222,6 +222,82 @@ def normalize_projektek(value):
     return [normalize_project(p, i) for i, p in enumerate(value)]
 
 
+# Életrajz-modell — ugyanaz a normalizálás, mint az api/_lib/validate.js
+# validateEletrajz-ában (szekciók: title/text/list, ismeretlen kulcs eldobva).
+ELETRAJZ_MAX = 50
+ELETRAJZ_TITLE_MAX = 120
+ELETRAJZ_TEXT_MAX = 3000
+ELETRAJZ_ITEMS_MAX = 60
+ELETRAJZ_LABEL_MAX = 40
+ELETRAJZ_ITEM_MAX = 300
+
+
+def _eletrajz_bi(value, field, max_len):
+    if value is None:
+        value = {}
+    if not isinstance(value, dict):
+        raise ValueError(field + ": Objektum szükséges.")
+    out = {}
+    for lang in ("hu", "en"):
+        v = value.get(lang)
+        if v is None:
+            v = ""
+        if not isinstance(v, str):
+            raise ValueError(field + "." + lang + ": Szöveg szükséges.")
+        if len(v) > max_len:
+            raise ValueError(
+                field + "." + lang + ": Túl hosszú szöveg (legfeljebb %d karakter)." % max_len
+            )
+        out[lang] = v
+    return out
+
+
+def normalize_eletrajz(value):
+    """Az életrajz szekciók normalizálása (hiányzó → alapérték); hibánál ValueError."""
+    if value is None:
+        return {"sections": []}
+    if not isinstance(value, dict):
+        raise ValueError("Objektum szükséges.")
+    sections = value.get("sections")
+    if sections is None:
+        return {"sections": []}
+    if not isinstance(sections, list):
+        raise ValueError("eletrajz.sections: Lista szükséges.")
+    if len(sections) > ELETRAJZ_MAX:
+        raise ValueError("eletrajz.sections: Túl sok szekció (legfeljebb %d)." % ELETRAJZ_MAX)
+    out = []
+    for i, sec in enumerate(sections):
+        base = "eletrajz.sections[%d]" % i
+        if not isinstance(sec, dict):
+            raise ValueError(base + ": Objektum szükséges.")
+        title = _eletrajz_bi(sec.get("title"), base + ".title", ELETRAJZ_TITLE_MAX)
+        text = _eletrajz_bi(sec.get("text"), base + ".text", ELETRAJZ_TEXT_MAX)
+        lst = sec.get("list")
+        if lst is None:
+            lst = {}
+        if not isinstance(lst, dict):
+            raise ValueError(base + ".list: Objektum szükséges.")
+        list_title = _eletrajz_bi(lst.get("title"), base + ".list.title", ELETRAJZ_TITLE_MAX)
+        items_raw = lst.get("items")
+        if items_raw is None:
+            items_raw = []
+        if not isinstance(items_raw, list):
+            raise ValueError(base + ".list.items: Lista szükséges.")
+        if len(items_raw) > ELETRAJZ_ITEMS_MAX:
+            raise ValueError(base + ".list.items: Túl sok elem (legfeljebb %d)." % ELETRAJZ_ITEMS_MAX)
+        items = []
+        for j, it in enumerate(items_raw):
+            ib = base + ".list.items[%d]" % j
+            if not isinstance(it, dict):
+                raise ValueError(ib + ": Objektum szükséges.")
+            label = _project_str(it.get("label"), ib + ".label", ELETRAJZ_LABEL_MAX)
+            hu = _project_str(it.get("hu"), ib + ".hu", ELETRAJZ_ITEM_MAX)
+            en = _project_str(it.get("en"), ib + ".en", ELETRAJZ_ITEM_MAX)
+            items.append({"label": label, "hu": hu, "en": en})
+        out.append({"title": title, "text": text, "list": {"title": list_title, "items": items}})
+    return {"sections": out}
+
+
 def hex_luminance(hex_color):
     chans = []
     for i in (1, 3, 5):
@@ -390,6 +466,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     out["projektek"] = normalize_projektek(out["projektek"])
                 except ValueError:
                     pass
+            if isinstance(out.get("eletrajz"), dict):
+                try:
+                    out["eletrajz"] = normalize_eletrajz(out["eletrajz"])
+                except ValueError:
+                    pass
             return self._send_json(200, out)
         if path.startswith("/api/"):
             return self._send_json(404, {"error": "not_found"})
@@ -487,6 +568,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                             return self._send_json(
                                 400,
                                 {"error": "invalid", "message": str(exc), "field": "projektek"},
+                            )
+                    # Az életrajz ugyanazt a normalizálást kapja, mint az api/_lib/validate.js-ben.
+                    if key == "eletrajz":
+                        try:
+                            value = normalize_eletrajz(value)
+                        except ValueError as exc:
+                            return self._send_json(
+                                400,
+                                {"error": "invalid", "message": str(exc), "field": "eletrajz"},
                             )
                     target = os.path.join(ROOT, rel)
                     tmp = target + ".tmp"

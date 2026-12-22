@@ -345,15 +345,76 @@ function validateFelvetelek(v) {
     return { ok: true, value: { items: out } };
 }
 
-function validateEmptyList(v, field) {
-    if (!isPlainObject(v)) return fail(field, "Objektum szükséges.");
-    if (!Array.isArray(v.items)) return fail(field + ".items", "Lista szükséges.");
-    if (v.items.length > LIMITS.listMax) return fail(field + ".items", "Túl sok elem.");
-    for (let i = 0; i < v.items.length; i++) {
-        const e = checkFree(v.items[i], field + ".items[" + i + "]", 0);
-        if (e) return e;
+// Életrajz-modell: szekciók (title, text, list), a szekciók mindig
+// {title:{hu,en}, text:{hu,en}, list:{title:{hu,en}, items:[{label,hu,en}]}}.
+// A hu nem kötelező; ismeretlen kulcs eldobva; hiányzó mező → "".
+const ELETRAJZ_MAX = 50;
+const ELETRAJZ_TITLE_MAX = 120;
+const ELETRAJZ_TEXT_MAX = 3000;
+const ELETRAJZ_ITEMS_MAX = 60;
+const ELETRAJZ_LABEL_MAX = 40;
+const ELETRAJZ_ITEM_MAX = 300;
+
+function checkBi(v, field, max) {
+    if (v !== undefined && v !== null && !isPlainObject(v)) {
+        return fail(field, "Objektum szükséges.");
     }
-    return { ok: true, value: { items: v.items } };
+    const obj = isPlainObject(v) ? v : {};
+    const hu = checkString(obj.hu === undefined ? "" : obj.hu, field + ".hu", max);
+    if (!hu.ok) return hu;
+    const en = checkString(obj.en === undefined ? "" : obj.en, field + ".en", max);
+    if (!en.ok) return en;
+    return { ok: true, value: { hu: hu.value, en: en.value } };
+}
+
+function validateEletrajz(v) {
+    const field = "eletrajz";
+    if (v === undefined || v === null) return { ok: true, value: { sections: [] } };
+    if (!isPlainObject(v)) return fail(field, "Objektum szükséges.");
+    if (v.sections === undefined) return { ok: true, value: { sections: [] } };
+    if (!Array.isArray(v.sections)) return fail(field + ".sections", "Lista szükséges.");
+    if (v.sections.length > ELETRAJZ_MAX) {
+        return fail(field + ".sections", "Túl sok szekció (legfeljebb " + ELETRAJZ_MAX + ").");
+    }
+    const out = [];
+    for (let i = 0; i < v.sections.length; i++) {
+        const base = field + ".sections[" + i + "]";
+        const sec = v.sections[i];
+        if (!isPlainObject(sec)) return fail(base, "Objektum szükséges.");
+        const title = checkBi(sec.title, base + ".title", ELETRAJZ_TITLE_MAX);
+        if (!title.ok) return title;
+        const text = checkBi(sec.text, base + ".text", ELETRAJZ_TEXT_MAX);
+        if (!text.ok) return text;
+        let listRaw = sec.list;
+        if (listRaw === undefined || listRaw === null) listRaw = {};
+        if (!isPlainObject(listRaw)) return fail(base + ".list", "Objektum szükséges.");
+        const listTitle = checkBi(listRaw.title, base + ".list.title", ELETRAJZ_TITLE_MAX);
+        if (!listTitle.ok) return listTitle;
+        const itemsRaw = listRaw.items === undefined || listRaw.items === null ? [] : listRaw.items;
+        if (!Array.isArray(itemsRaw)) return fail(base + ".list.items", "Lista szükséges.");
+        if (itemsRaw.length > ELETRAJZ_ITEMS_MAX) {
+            return fail(base + ".list.items", "Túl sok elem (legfeljebb " + ELETRAJZ_ITEMS_MAX + ").");
+        }
+        const items = [];
+        for (let j = 0; j < itemsRaw.length; j++) {
+            const ib = base + ".list.items[" + j + "]";
+            const it = itemsRaw[j];
+            if (!isPlainObject(it)) return fail(ib, "Objektum szükséges.");
+            const label = checkString(it.label === undefined ? "" : it.label, ib + ".label", ELETRAJZ_LABEL_MAX);
+            if (!label.ok) return label;
+            const hu = checkString(it.hu === undefined ? "" : it.hu, ib + ".hu", ELETRAJZ_ITEM_MAX);
+            if (!hu.ok) return hu;
+            const en = checkString(it.en === undefined ? "" : it.en, ib + ".en", ELETRAJZ_ITEM_MAX);
+            if (!en.ok) return en;
+            items.push({ label: label.value, hu: hu.value, en: en.value });
+        }
+        out.push({
+            title: title.value,
+            text: text.value,
+            list: { title: listTitle.value, items: items },
+        });
+    }
+    return { ok: true, value: { sections: out } };
 }
 
 const CONCERT_STRINGS = [
@@ -495,7 +556,7 @@ const VALIDATORS = {
     projektek: validateProjektek,
     elerhetoseg: validateElerhetoseg,
     felvetelek: validateFelvetelek,
-    eletrajz: function (v) { return validateEmptyList(v, "eletrajz"); },
+    eletrajz: validateEletrajz,
     koncertek: validateKoncertek,
     theme: validateTheme,
 };
@@ -541,6 +602,7 @@ module.exports = {
     validateProjektek,
     validateElerhetoseg,
     validateFelvetelek,
+    validateEletrajz,
     validateKoncertek,
     validateTheme,
 };
