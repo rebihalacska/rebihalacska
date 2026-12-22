@@ -9,6 +9,10 @@
     {
       "name": "Facebook",
       "url": "https://www.facebook.com/"
+    },
+    {
+      "name": "test w/o url",
+      "url": ""
     }
   ]
 }

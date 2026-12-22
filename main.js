@@ -2058,14 +2058,22 @@
     function applyContactSocials(socials) {
         var editing = document.documentElement.classList.contains("is-editing");
         var en = currentLang() === "en";
+        // Nyilvános módban csak az érvényes http(s) URL-ű bejegyzés jelenik meg;
+        // az üres / hibás URL-ű teljesen rejtve (ne maradjon névtelen, link
+        // nélküli elem a nyilvános lapon). Szerkesztés módban minden látszik,
+        // hogy ki lehessen tölteni.
+        var shown = editing ? socials : socials.filter(function (s) {
+            var u = s && typeof s.url === "string" ? s.url.trim() : "";
+            return CONTACT_URL_RE.test(u);
+        });
         document.querySelectorAll(".page-elerhetoseg .c-d-socials, .page-elerhetoseg .c-socials").forEach(function (box) {
             box.replaceChildren();
-            box.classList.toggle("is-three", socials.length >= 3);
-            box.setAttribute("data-socials", String(socials.length));
-            socials.forEach(function (item, i) {
-                box.appendChild(buildContactSocial(item, i, socials.length, editing));
+            box.classList.toggle("is-three", shown.length >= 3);
+            box.setAttribute("data-socials", String(shown.length));
+            shown.forEach(function (item, i) {
+                box.appendChild(buildContactSocial(item, i, shown.length, editing));
             });
-            if (socials.length < CONTACT_SOCIAL_MAX) {
+            if (shown.length < CONTACT_SOCIAL_MAX) {
                 var add = document.createElement("button");
                 add.type = "button";
                 add.className = "c-social-add";
@@ -2080,9 +2088,9 @@
         // 399.2); 2 social nyilvánosan a helyén (648 / 490.6).
         var main = document.querySelector("main.page-elerhetoseg");
         if (main) {
-            main.setAttribute("data-socials", String(socials.length));
-            main.classList.toggle("c-flower-up2", socials.length >= 3);
-            main.classList.toggle("c-flower-up", socials.length < 3 && editing);
+            main.setAttribute("data-socials", String(shown.length));
+            main.classList.toggle("c-flower-up2", shown.length >= 3);
+            main.classList.toggle("c-flower-up", shown.length < 3 && editing);
         }
     }
 
