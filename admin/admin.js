@@ -1506,8 +1506,14 @@
         renderSection();
         syncBar();
         if (refs.tabs) {
+            /* A sticky .ad-bar a viewport tetején ül: a fülsort alá kell
+               görgetni (nem a tetejére), különben a sáv eltakarná. */
+            var barEl = main.querySelector(":scope > .ad-bar");
+            var barSticky = barEl && window.getComputedStyle(barEl).position === "sticky";
+            var barH = barSticky ? barEl.offsetHeight : 0;
             var top = refs.tabs.getBoundingClientRect().top + (window.pageYOffset || 0);
-            if ((window.pageYOffset || 0) > top) window.scrollTo(0, top);
+            var target = Math.max(0, top - barH);
+            if ((window.pageYOffset || 0) > target) window.scrollTo(0, target);
         }
     }
 

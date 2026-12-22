@@ -3868,6 +3868,22 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     align-items: end;
     padding: var(--ad-bar-pad) 0;
 }
+/* Asztali nézet (≥961px): a munkasáv a viewport tetejéhez rögzül, hogy
+   görgetésre a gombok (Előnézet / Közzététel / Kijelentkezés) ne tűnjenek el.
+   A border-bottom 1px-ét az alsó padding −1px-e egyenlíti ki, így a sáv
+   magassága és a tartalom függőleges helye változatlan marad (1440-en 97px).
+   Mobilon (≤960) a .ad-bar-right rejtve van, ott a sticky .ad-mbar az alsó
+   sáv a nyomvonal — a felső sáv nem rögzül. */
+@media (min-width: 961px) {
+    :is(.page-admin, .ad-scope) .ad-bar {
+        position: sticky;
+        top: 0;
+        z-index: 30;
+        padding-bottom: calc(var(--ad-bar-pad) - 1px);
+        background: var(--bg);
+        border-bottom: 1px solid var(--grid-line);
+    }
+}
 :is(.page-admin, .ad-scope) .ad-bar-left { grid-column: 1 / 4; padding-left: var(--cell-x); min-width: 0; }
 :is(.page-admin, .ad-scope) .ad-bar-right {
     grid-column: 4 / 8;
