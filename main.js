@@ -1677,11 +1677,35 @@
         layoutProjectBands();
     }
 
+    // A /elerhetoseg/ e-mail és telefon értéke a .c-val szöveg — a boríték
+    // (a.c-link) szerkesztő módban nem link: a mailto:/tel: href lekerül, így
+    // kattintásra nem nyílik mail-kliens / tárcsázó; a valódi lapon a link
+    // marad. A data-href az eredeti href-et őrzi, hogy a kilépés visszaadja.
+    function unlockContactLinks() {
+        document.querySelectorAll(".page-elerhetoseg a.c-link").forEach(function (a) {
+            if (!a.hasAttribute("data-href")) a.setAttribute("data-href", a.getAttribute("href") || "");
+            a.removeAttribute("href");
+            a.setAttribute("data-edit-link", "1");
+        });
+    }
+    function relockContactLinks() {
+        document.querySelectorAll(".page-elerhetoseg a.c-link[data-edit-link]").forEach(function (a) {
+            var h = a.getAttribute("data-href");
+            if (h) a.setAttribute("href", h);
+            a.removeAttribute("data-href");
+            a.removeAttribute("data-edit-link");
+        });
+    }
+
     function applyContact(data) {
         if (!data) return;
+        // Szerkesztő módban (html.is-editing) a boríték-linkek némák: az e-mail
+        // és a telefon a .c-val szövegként szerkeszthető, nem mailto:/tel: link.
+        if (document.documentElement.classList.contains("is-editing")) unlockContactLinks();
         if (typeof data.email === "string" && data.email) {
-            document.querySelectorAll('.page-elerhetoseg a[href^="mailto:"]').forEach(function (a) {
-                a.setAttribute("href", "mailto:" + data.email);
+            document.querySelectorAll('.page-elerhetoseg a[href^="mailto:"], .page-elerhetoseg a[data-href^="mailto:"]').forEach(function (a) {
+                if (a.hasAttribute("href")) a.setAttribute("href", "mailto:" + data.email);
+                if (a.hasAttribute("data-href")) a.setAttribute("data-href", "mailto:" + data.email);
                 var val = a.querySelector(".c-val");
                 if (val) {
                     val.dataset.hu = data.email;
@@ -1691,8 +1715,10 @@
             });
         }
         if (typeof data.phone === "string" && data.phone) {
-            document.querySelectorAll('.page-elerhetoseg a[href^="tel:"]').forEach(function (a) {
-                a.setAttribute("href", "tel:" + data.phone.replace(/\s+/g, ""));
+            var tel = "tel:" + data.phone.replace(/\s+/g, "");
+            document.querySelectorAll('.page-elerhetoseg a[href^="tel:"], .page-elerhetoseg a[data-href^="tel:"]').forEach(function (a) {
+                if (a.hasAttribute("href")) a.setAttribute("href", tel);
+                if (a.hasAttribute("data-href")) a.setAttribute("data-href", tel);
                 var val = a.querySelector(".c-val");
                 if (val) {
                     val.dataset.hu = data.phone;
@@ -4391,7 +4417,9 @@
         },
         layoutProjectBands: layoutProjectBands,
         buildAllGrids: buildAllGrids,
-        finishMorph: finishMorph
+        finishMorph: finishMorph,
+        unlockContactLinks: unlockContactLinks,
+        relockContactLinks: relockContactLinks
     };
 
     // Kijelentkezés a fejléc Admin gombjának helyén (csak az /admin/ lapon,

@@ -782,6 +782,7 @@
                 state.message = "";
                 state.editing = true;
                 root.classList.add("is-editing");
+                if (api.unlockContactLinks) api.unlockContactLinks();
                 if (fab) fab.setAttribute("aria-pressed", "true");
                 ensureBar();
                 applyModelToPage(state.model);
@@ -806,6 +807,7 @@
         state.editing = false;
         state.loadToken++;
         root.classList.remove("is-editing");
+        if (api.relockContactLinks) api.relockContactLinks();
         if (fab) fab.setAttribute("aria-pressed", "false");
         removeBar();
         removeHeroPanel();
@@ -1124,6 +1126,7 @@
                 cancelActive();
                 state.editing = false;
                 root.classList.remove("is-editing");
+                if (api.relockContactLinks) api.relockContactLinks();
                 removeBar();
             }
             removeHeroPanel();
@@ -1144,6 +1147,7 @@
         }
         if (state.editing && state.model) {
             applyModelToPage(state.model);
+            if (api.unlockContactLinks) api.unlockContactLinks();
         }
         bindAll();
         if (state.editing) {
