@@ -3453,6 +3453,69 @@ html.is-editing.hero-dragging .m-page-photo img { cursor: grabbing; }
 html.is-editing .hero-frame,
 html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offset: -4px; }
 
+/* Szerkesztő mód: /projektek/ fotó — a HELYSZÍNI képen húzható (fókusz). */
+html.is-editing .page-projektek .p-photo img,
+html.is-editing .page-projektek .m-proj-photo img {
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-user-drag: none;
+}
+html.is-editing.proj-dragging .page-projektek .p-photo img,
+html.is-editing.proj-dragging .page-projektek .m-proj-photo img { cursor: grabbing; }
+
+/* Az aktív projektfotó alján a zoom csík (inline-edit.js injektálja, csak
+   szerkesztés módban; aktív fotó nélkül nincs a DOM-ban). A fotó doboza
+   overflow: hidden, ezért a csík a fotón belül marad (390-en is). */
+.p-photo .p-zoom,
+.m-proj-photo .p-zoom {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-sizing: border-box;
+    width: min(250px, 100%);
+    max-width: 100%;
+    height: 40px;
+    padding: 0 12px;
+    background: var(--ink);
+    color: var(--bg);
+    font-family: var(--font-text);
+    line-height: 1;
+    cursor: default;
+    touch-action: auto;
+}
+.p-zoom-label {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--bg);
+}
+.p-zoom-range {
+    flex: 1 1 0;
+    min-width: 0;
+    width: 100%;
+    margin: 0;
+    accent-color: var(--bg);
+    cursor: pointer;
+    touch-action: auto;
+}
+.p-zoom-out {
+    flex: 0 0 auto;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    color: var(--bg);
+}
+
 /* ── Életrajz: a lista-oszlop kattintható (per-item lista-szerkesztő) ─────
    Szerkesztés módban a lista elemei nem data-edit mezők: a lista-oszlopra
    kattintva nyílik a .e-le-* panel (inline-edit.js). */
@@ -4782,19 +4845,17 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     overflow: hidden;
     background: var(--cream);
     border: 1px solid var(--grid-line);
-    touch-action: none;
 }
 :is(.page-admin, .ad-scope) .ad-proj-preview img {
     display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    cursor: grab;
+    cursor: default;
     user-select: none;
     -webkit-user-select: none;
     -webkit-user-drag: none;
 }
-:is(.page-admin, .ad-scope) .ad-proj-preview.is-dragging img { cursor: grabbing; }
 :is(.page-admin, .ad-scope) .ad-sec > .ad-proj-preview { padding: 0; margin: 4px 0 14px; }
 :is(.page-admin, .ad-scope) .ad-proj-preview svg {
     display: block;

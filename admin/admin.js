@@ -2206,64 +2206,20 @@
             }
             zoomInput.addEventListener("input", onZoomChange);
 
-            // A képen húzással állítódik a fókusz (dx → X, dy → Y, 0–100).
-            var prevDrag = null;
-            preview.addEventListener("pointerdown", function (event) {
-                var img = preview.querySelector("img");
-                if (!img) return;
-                if (event.pointerType === "mouse" && event.button !== 0) return;
-                var rect = preview.getBoundingClientRect();
-                if (!rect.width || !rect.height) return;
-                var f = parseFocus(p.photoFocus);
-                prevDrag = {
-                    pointerId: event.pointerId,
-                    x: f.x, y: f.y,
-                    lastX: event.clientX, lastY: event.clientY,
-                    w: rect.width, h: rect.height
-                };
-                preview.classList.add("is-dragging");
-                try { preview.setPointerCapture(event.pointerId); } catch (e) { /* ignore */ }
-                event.preventDefault();
-            });
-            preview.addEventListener("pointermove", function (event) {
-                if (!prevDrag || event.pointerId !== prevDrag.pointerId) return;
-                var dx = event.clientX - prevDrag.lastX;
-                var dy = event.clientY - prevDrag.lastY;
-                prevDrag.lastX = event.clientX;
-                prevDrag.lastY = event.clientY;
-                prevDrag.x = Math.max(0, Math.min(100, prevDrag.x - (dx / prevDrag.w) * 100));
-                prevDrag.y = Math.max(0, Math.min(100, prevDrag.y - (dy / prevDrag.h) * 100));
-                var fstr = Math.round(prevDrag.x) + "% " + Math.round(prevDrag.y) + "%";
-                p.photoFocus = fstr;
-                var img = preview.querySelector("img");
-                if (img) {
-                    img.style.objectPosition = fstr;
-                    if (normZoom(p.photoZoom) > 1) img.style.transformOrigin = fstr;
-                }
-                rowUpdaters.forEach(function (fn) { fn(); });
-                markDirty();
-                event.preventDefault();
-            });
-            function endPrevDrag(event) {
-                if (!prevDrag) return;
-                if (event && event.pointerId !== undefined && event.pointerId !== prevDrag.pointerId) return;
-                var pid = prevDrag.pointerId;
-                prevDrag = null;
-                preview.classList.remove("is-dragging");
-                try {
-                    if (preview.hasPointerCapture(pid)) preview.releasePointerCapture(pid);
-                } catch (e) { /* ignore */ }
-            }
-            preview.addEventListener("pointerup", endPrevDrag);
-            preview.addEventListener("pointercancel", endPrevDrag);
+            // A képen húzás NINCS: a fókuszt a /projektek/ lapon, szerkesztés
+            // módban kell húzni (a zoom a fotó alján megjelenő csíkon is
+            // állítható). Az előnézet csak tükrözi a photoFocus + photoZoom-ot.
 
             var actions = el("div", { class: "ad-proj-photoactions" }, uploadBtn, removeBtn, fileInput);
             var zoomRow = el("div", { class: "ad-proj-focusrow" },
                 el("span", { class: "ad-proj-focuslabel", text: "Nagyítás" }), zoomInput, zoomOut);
+            var photoHelp = el("p", { class: "ad-help ad-proj-zoomhelp",
+                text: "A fókuszt a /projektek/ lapon, szerkesztés módban húzd a fotón (a nagyítás a fotó csíkján is állítható)." });
             refreshPhotoUI();
             secPhoto.appendChild(preview);
             secPhoto.appendChild(actions);
             secPhoto.appendChild(el("div", { class: "ad-proj-focus" }, zoomRow));
+            secPhoto.appendChild(photoHelp);
             secPhoto.appendChild(msg);
             wrap.appendChild(secPhoto);
 

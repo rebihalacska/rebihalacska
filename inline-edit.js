@@ -183,6 +183,12 @@
     // nyisson fájlválasztót: ezt a {x, y, t} rekord nyeli el. Egy ÚJ
     // pointerdown (bármely új kattintás/tap) azonnal törli.
     var heroDragClickSuppress = null;
+    // /projektek/ fotó drag + zoom csík (az aktív fotón) — ugyanaz a minta,
+    // de a modell-út projektek[i].photoFocus / photoZoom.
+    var PROJECT_DRAG_THRESHOLD = 5;
+    var projectDrag = null;
+    var projectDragClickSuppress = null;
+    var projectZoomUi = null;
 
     // ── Nyelv + apró segédek ─────────────────────────────────────────────
     function lang() {
@@ -992,6 +998,217 @@
         return Math.abs(cx - s.x) <= 2 && Math.abs(cy - s.y) <= 2;
     }
 
+    // ── /projektek/ fotó drag: a HELYSZÍNI képen (desktop .p-photo img,
+    // mobil .m-proj-photo img). A húzás a projektek[i].photoFocus-t állítja
+    // (dx → X, dy → Y, 0–100), és az aktív fotó alján megjelenik a .p-zoom
+    // csík (Nagyítás range → photoZoom). Az admin előnézet NEM húzható.
+    function isProjektekPage() {
+        return !!document.querySelector("main.page-projektek .p-list, main.page-projektek .m-proj-grid");
+    }
+    function projectIndexOfBox(box) {
+        var item = box && box.closest ? box.closest(".p-item, .m-proj-item") : null;
+        if (!item || !item.parentElement) return -1;
+        return Array.prototype.indexOf.call(item.parentElement.children, item);
+    }
+    function projectPhotoFromTarget(target) {
+        if (!state.editing || !state.model || !isProjektekPage()) return null;
+        if (!target || !target.closest) return null;
+        if (target.closest(".p-zoom")) return null;
+        var img = target.closest(".page-projektek .p-photo img, .page-projektek .m-proj-photo img");
+        if (!img) return null;
+        var box = img.closest(".p-photo, .m-proj-photo");
+        if (!box) return null;
+        var index = projectIndexOfBox(box);
+        if (index < 0) return null;
+        var item = Array.isArray(state.model.projektek) ? state.model.projektek[index] : null;
+        if (!item) return null;
+        return {
+            img: img,
+            box: box,
+            index: index,
+            item: item,
+            mobile: box.classList.contains("m-proj-photo")
+        };
+    }
+    function removeProjectZoomBar() {
+        if (projectZoomUi && projectZoomUi.bar && projectZoomUi.bar.parentNode) {
+            projectZoomUi.bar.parentNode.removeChild(projectZoomUi.bar);
+        }
+        projectZoomUi = null;
+    }
+    function refreshProjectZoomBar() {
+        var ui = projectZoomUi;
+        if (!ui) return;
+        if (!ui.box.isConnected) { removeProjectZoomBar(); return; }
+        var item = state.model && Array.isArray(state.model.projektek) ? state.model.projektek[ui.index] : null;
+        if (!item) { removeProjectZoomBar(); return; }
+        var z = normPhotoZoom(item.photoZoom);
+        if (ui.input.value !== String(z)) ui.input.value = String(z);
+        ui.out.textContent = formatZoom(z);
+        var L = lang();
+        var labelText = L === "en" ? "Zoom" : "Nagyítás";
+        if (ui.label.textContent !== labelText) ui.label.textContent = labelText;
+        ui.input.setAttribute("aria-label", labelText);
+        ui.bar.setAttribute("aria-label", L === "en" ? "Zoom project photo" : "Projektfotó nagyítása");
+    }
+    function setActiveProjectPhoto(index, mobile) {
+        // A látható példány (desktop .p-photo / mobil .m-proj-photo) kapja a
+        // csíkot; a másik nézet (rejtett) nem.
+        var box = null;
+        var sel = mobile ? ".m-proj-grid .m-proj-item .m-proj-photo" : ".p-list .p-item .p-photo";
+        var boxes = document.querySelectorAll(sel);
+        for (var i = 0; i < boxes.length; i++) {
+            var b = boxes[i];
+            if (projectIndexOfBox(b) !== index) continue;
+            if (!b.querySelector("img")) continue;
+            if (visibleInLayout(b)) { box = b; break; }
+            if (!box) box = b;
+        }
+        if (!box) { removeProjectZoomBar(); return; }
+        if (projectZoomUi && projectZoomUi.box === box &&
+            projectZoomUi.bar && projectZoomUi.bar.parentNode === box) {
+            projectZoomUi.index = index;
+            projectZoomUi.mobile = mobile;
+            refreshProjectZoomBar();
+            return;
+        }
+        removeProjectZoomBar();
+        var bar = document.createElement("div");
+        bar.className = "p-zoom";
+        var label = document.createElement("span");
+        label.className = "p-zoom-label";
+        var input = document.createElement("input");
+        input.type = "range";
+        input.className = "p-zoom-range";
+        input.min = "1";
+        input.max = "3";
+        input.step = "0.05";
+        var out = document.createElement("output");
+        out.className = "p-zoom-out";
+        bar.appendChild(label);
+        bar.appendChild(input);
+        bar.appendChild(out);
+        // A csíkon belüli kattintás/húzás ne nyissa/csukja a mobil akkordiont
+        // és ne indítsa a fotó fókusz-húzását.
+        ["pointerdown", "pointermove", "pointerup", "pointercancel", "click", "dblclick"].forEach(function (t) {
+            bar.addEventListener(t, function (event) { event.stopPropagation(); });
+        });
+        input.addEventListener("input", function () {
+            var ui = projectZoomUi;
+            if (!ui || !state.model) return;
+            var item = state.model.projektek[ui.index];
+            if (!item) return;
+            var z = normPhotoZoom(parseFloat(input.value));
+            item.photoZoom = z;
+            out.textContent = formatZoom(z);
+            api.applySection("projektek", state.model.projektek);
+            refreshProjectZoomBar();
+            onModelChanged();
+        });
+        box.appendChild(bar);
+        projectZoomUi = { box: box, index: index, mobile: mobile, bar: bar, label: label, input: input, out: out };
+        refreshProjectZoomBar();
+    }
+    function onProjectPointerDown(event) {
+        var hit = projectPhotoFromTarget(event.target);
+        if (!hit) return;
+        if (event.pointerType === "mouse" && event.button !== 0) return;
+        // A pointerdown az aktív fotót is beállítja (a csík odakerül).
+        setActiveProjectPhoto(hit.index, hit.mobile);
+        var rect = hit.box.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        hit.img.draggable = false;
+        try { hit.img.style.webkitUserDrag = "none"; } catch (err) { /* ignore */ }
+        var f = parseFocus(hit.item.photoFocus);
+        projectDrag = {
+            img: hit.img,
+            box: hit.box,
+            index: hit.index,
+            mobile: hit.mobile,
+            pointerId: event.pointerId,
+            startX: event.clientX,
+            startY: event.clientY,
+            lastX: event.clientX,
+            lastY: event.clientY,
+            x: f.x,
+            y: f.y,
+            w: rect.width,
+            h: rect.height,
+            moved: false
+        };
+        projectDragClickSuppress = null;
+        try { hit.img.setPointerCapture(event.pointerId); } catch (err) { /* ignore */ }
+    }
+    function onProjectPointerMove(event) {
+        var d = projectDrag;
+        if (!d || event.pointerId !== d.pointerId) return;
+        if (!d.moved) {
+            var tx = event.clientX - d.startX;
+            var ty = event.clientY - d.startY;
+            if (Math.sqrt(tx * tx + ty * ty) < PROJECT_DRAG_THRESHOLD) return;
+            d.moved = true;
+            document.documentElement.classList.add("proj-dragging");
+        }
+        var dx = event.clientX - d.lastX;
+        var dy = event.clientY - d.lastY;
+        d.lastX = event.clientX;
+        d.lastY = event.clientY;
+        d.x = Math.max(0, Math.min(100, d.x - (dx / d.w) * 100));
+        d.y = Math.max(0, Math.min(100, d.y - (dy / d.h) * 100));
+        var item = state.model && Array.isArray(state.model.projektek) ? state.model.projektek[d.index] : null;
+        if (!item) return;
+        item.photoFocus = Math.round(d.x) + "% " + Math.round(d.y) + "%";
+        api.applySection("projektek", state.model.projektek);
+        refreshProjectZoomBar();
+        onModelChanged();
+        event.preventDefault();
+    }
+    function endProjectDrag(event) {
+        var d = projectDrag;
+        if (!d) return;
+        if (event && event.pointerId !== undefined && event.pointerId !== d.pointerId) return;
+        projectDrag = null;
+        document.documentElement.classList.remove("proj-dragging");
+        try {
+            if (d.img && d.img.hasPointerCapture && d.img.hasPointerCapture(d.pointerId)) {
+                d.img.releasePointerCapture(d.pointerId);
+            }
+        } catch (err) { /* ignore */ }
+        if (d.moved) {
+            projectDragClickSuppress = {
+                x: event && typeof event.clientX === "number" ? event.clientX : null,
+                y: event && typeof event.clientY === "number" ? event.clientY : null,
+                t: Date.now()
+            };
+        }
+    }
+    function cancelProjectDrag() {
+        var d = projectDrag;
+        projectDrag = null;
+        projectDragClickSuppress = null;
+        document.documentElement.classList.remove("proj-dragging");
+        if (!d) return;
+        try {
+            if (d.img && d.img.hasPointerCapture && d.img.hasPointerCapture(d.pointerId)) {
+                d.img.releasePointerCapture(d.pointerId);
+            }
+        } catch (err) { /* ignore */ }
+    }
+    // A húzás utáni (ugyanott, ugyanakkor keletkező) kattintás ne
+    // aktiválódjon (mobil akkordion ne nyíljon/csukódjon, asztali link ne
+    // navigáljon). Minden más kattintás megy tovább.
+    function consumeProjectDragClick(event) {
+        if (projectDrag) return true;
+        var s = projectDragClickSuppress;
+        if (!s) return false;
+        projectDragClickSuppress = null;
+        if (Date.now() - s.t > 1500) return false;
+        if (s.x === null || s.y === null || !event) return true;
+        var cx = typeof event.clientX === "number" ? event.clientX : 0;
+        var cy = typeof event.clientY === "number" ? event.clientY : 0;
+        return Math.abs(cx - s.x) <= 2 && Math.abs(cy - s.y) <= 2;
+    }
+
 
     // ── Szerkesztés gomb (a lap felső felében, fixed) ────────────────────
     // Nem szerkesztés módban „Szerkesztés” / „Edit”, szerkesztés módban
@@ -1195,6 +1412,8 @@
         unmountRecordingsEditor();
         closeListEditor(false, false);
         cancelHeroDrag();
+        cancelProjectDrag();
+        removeProjectZoomBar();
         root.classList.remove("is-editing");
         if (api.relockContactLinks) api.relockContactLinks();
         renderFab();
@@ -2055,12 +2274,44 @@
     document.addEventListener("pointerup", endHeroDrag, true);
     document.addEventListener("pointercancel", endHeroDrag, true);
 
+    // ── /projektek/ fotó drag (pointer events, capture) ──────────────────
+    document.addEventListener("pointerdown", onProjectPointerDown, true);
+    document.addEventListener("pointermove", onProjectPointerMove, true);
+    document.addEventListener("pointerup", endProjectDrag, true);
+    document.addEventListener("pointercancel", endProjectDrag, true);
+    // A natív kép-drag (szellemkép) ne induljon el a húzás alatt.
+    document.addEventListener("dragstart", function (event) {
+        if (!state.editing) return;
+        var t = event.target;
+        if (t && t.closest && t.closest(".page-projektek .p-photo img, .page-projektek .m-proj-photo img")) {
+            event.preventDefault();
+        }
+    }, true);
+
     // ── Események: kattintás a szerkeszthető mezőre (capture) ────────────
     document.addEventListener("click", function (event) {
         if (!state.editing) return;
         if (state.active && state.active.field &&
             (event.target === state.active.field || state.active.field.contains(event.target))) {
             return; // a mezőn belüli kattintás (kurzor, kijelölés) marad
+        }
+        // /projektek/: a zoom csík kattintása ne nyissa/csukja az akkordiont
+        // (a range natív működése marad: nincs preventDefault).
+        if (event.target && event.target.closest && event.target.closest(".p-zoom")) {
+            event.stopPropagation();
+            return;
+        }
+        // /projektek/ fotó: húzás után a kattintás ne aktiválódjon (mobil
+        // akkordion ne nyíljon/csukódjon, asztali link ne navigáljon).
+        var projPhoto = event.target && event.target.closest
+            ? event.target.closest(".page-projektek .p-photo img, .page-projektek .m-proj-photo img")
+            : null;
+        if (projPhoto) {
+            if (consumeProjectDragClick(event)) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            return;
         }
         // /eletrajz/: a lista-oszlop (szerkesztés módban) a per-item
         // lista-szerkesztő panelt nyitja — a lista elemei nem data-edit-ek.
@@ -2156,6 +2407,8 @@
                 unmountConcertsEditor();
                 unmountRecordingsEditor();
                 closeListEditor(false, false);
+                cancelProjectDrag();
+                removeProjectZoomBar();
                 root.classList.remove("is-editing");
                 if (api.relockContactLinks) api.relockContactLinks();
                 removeBar();
@@ -2187,6 +2440,9 @@
 
     window.addEventListener("site:hydrated", function () {
         if (!state.authed) return;
+        // Új lap/DOM: a régi aktív fotó csíkja (ha maradt) eltűnik.
+        cancelProjectDrag();
+        removeProjectZoomBar();
         if (state.active && state.active.target && !state.active.target.isConnected) {
             state.active = null;
         }
@@ -2223,6 +2479,7 @@
             if (state.model) applyModelToPage(state.model);
             bindAll();
             refreshHeroPanel();
+            refreshProjectZoomBar();
             renderFab();
             renderBar();
         }, 0);
