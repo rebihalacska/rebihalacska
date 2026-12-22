@@ -3969,77 +3969,77 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
    Accent vörös = Admin sáv (fent) + Közzététel / Belépés + hiba / piszkos.
    Minden szabály a .page-admin alatt: a site más lapjait nem érinti.
    ═══════════════════════════════════════════════════════════════════════ */
-:is(.page-admin, .ad-scope) {
-    --ad-gap: clamp(12px, 1.5vw, 22px);
-    --ad-bar-pad: clamp(16px, 2.2vh, 26px);
+:is(.page-admin, .adm-scope) {
+    --adm-gap: clamp(12px, 1.5vw, 22px);
+    --adm-bar-pad: clamp(16px, 2.2vh, 26px);
     background: var(--bg);
     color: var(--ink);
 }
-:is(.page-admin, .ad-scope) .ad-label,
-:is(.page-admin, .ad-scope) .ad-tag,
-:is(.page-admin, .ad-scope) .ad-status,
-:is(.page-admin, .ad-scope) .ad-sub,
-:is(.page-admin, .ad-scope) .ad-tab-title,
-:is(.page-admin, .ad-scope) .ad-tab-num,
-:is(.page-admin, .ad-scope) .ad-tab-state,
-:is(.page-admin, .ad-scope) .ad-year,
-:is(.page-admin, .ad-scope) .ad-year-count,
-:is(.page-admin, .ad-scope) .ad-chip,
-:is(.page-admin, .ad-scope) .ad-missing,
-:is(.page-admin, .ad-scope) .ad-item-meta,
-:is(.page-admin, .ad-scope) .ad-item-title,
-:is(.page-admin, .ad-scope) .ad-item-sub,
-:is(.page-admin, .ad-scope) .ad-confirm-text,
-:is(.page-admin, .ad-scope) .ad-linkbtn,
-:is(.page-admin, .ad-scope) .ad-btn,
-:is(.page-admin, .ad-scope) .ad-add,
-:is(.page-admin, .ad-scope) .ad-tool,
-:is(.page-admin, .ad-scope) .ad-title,
-:is(.page-admin, .ad-scope) .ad-login-title,
-:is(.page-admin, .ad-scope) .ad-login-sub,
-:is(.page-admin, .ad-scope) .ad-login-msg,
-:is(.page-admin, .ad-scope) .ad-login-note,
-:is(.page-admin, .ad-scope) .ad-loading,
-:is(.page-admin, .ad-scope) .ad-empty p,
-:is(.page-admin, .ad-scope) .ad-help {
+:is(.page-admin, .adm-scope) .adm-label,
+:is(.page-admin, .adm-scope) .adm-tag,
+:is(.page-admin, .adm-scope) .adm-status,
+:is(.page-admin, .adm-scope) .adm-sub,
+:is(.page-admin, .adm-scope) .adm-tab-title,
+:is(.page-admin, .adm-scope) .adm-tab-num,
+:is(.page-admin, .adm-scope) .adm-tab-state,
+:is(.page-admin, .adm-scope) .adm-year,
+:is(.page-admin, .adm-scope) .adm-year-count,
+:is(.page-admin, .adm-scope) .adm-chip,
+:is(.page-admin, .adm-scope) .adm-missing,
+:is(.page-admin, .adm-scope) .adm-item-meta,
+:is(.page-admin, .adm-scope) .adm-item-title,
+:is(.page-admin, .adm-scope) .adm-item-sub,
+:is(.page-admin, .adm-scope) .adm-confirm-text,
+:is(.page-admin, .adm-scope) .adm-linkbtn,
+:is(.page-admin, .adm-scope) .adm-btn,
+:is(.page-admin, .adm-scope) .adm-add,
+:is(.page-admin, .adm-scope) .adm-tool,
+:is(.page-admin, .adm-scope) .adm-title,
+:is(.page-admin, .adm-scope) .adm-login-title,
+:is(.page-admin, .adm-scope) .adm-login-sub,
+:is(.page-admin, .adm-scope) .adm-login-msg,
+:is(.page-admin, .adm-scope) .adm-login-note,
+:is(.page-admin, .adm-scope) .adm-loading,
+:is(.page-admin, .adm-scope) .adm-empty p,
+:is(.page-admin, .adm-scope) .adm-help {
     font-family: var(--font-text);
 }
 
 /* ── Munkasáv (7 oszlopos rácson: cím balra, állapot + gombok jobbra) ──── */
-:is(.page-admin, .ad-scope) .ad-bar {
+:is(.page-admin, .adm-scope) .adm-bar {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
     align-items: end;
-    padding: var(--ad-bar-pad) 0;
+    padding: var(--adm-bar-pad) 0;
 }
 /* Asztali nézet (≥961px): a munkasáv a viewport tetejéhez rögzül, hogy
    görgetésre a gombok (Előnézet / Közzététel / Kijelentkezés) ne tűnjenek el.
    A border-bottom 1px-ét az alsó padding −1px-e egyenlíti ki, így a sáv
    magassága és a tartalom függőleges helye változatlan marad (1440-en 97px).
-   Mobilon (≤960) a .ad-bar-right rejtve van, ott a sticky .ad-mbar az alsó
+   Mobilon (≤960) a .adm-bar-right rejtve van, ott a sticky .adm-mbar az alsó
    sáv a nyomvonal — a felső sáv nem rögzül. */
 @media (min-width: 961px) {
-    :is(.page-admin, .ad-scope) .ad-bar {
+    :is(.page-admin, .adm-scope) .adm-bar {
         position: sticky;
         top: 0;
         z-index: 30;
-        padding-bottom: calc(var(--ad-bar-pad) - 1px);
+        padding-bottom: calc(var(--adm-bar-pad) - 1px);
         background: var(--bg);
         border-bottom: 1px solid var(--grid-line);
     }
 }
-:is(.page-admin, .ad-scope) .ad-bar-left { grid-column: 1 / 4; padding-left: var(--cell-x); min-width: 0; }
-:is(.page-admin, .ad-scope) .ad-bar-right {
+:is(.page-admin, .adm-scope) .adm-bar-left { grid-column: 1 / 4; padding-left: var(--cell-x); min-width: 0; }
+:is(.page-admin, .adm-scope) .adm-bar-right {
     grid-column: 4 / 8;
     display: flex;
     align-items: center;
     justify-content: flex-end;
     flex-wrap: wrap;
-    gap: 6px var(--ad-gap);
+    gap: 6px var(--adm-gap);
     padding-right: var(--cell-x);
     min-width: 0;
 }
-:is(.page-admin, .ad-scope) .ad-title {
+:is(.page-admin, .adm-scope) .adm-title {
     margin: 0;
     font-weight: 400;
     font-size: clamp(1.6rem, 2.4vw, 2.2rem);
@@ -4047,7 +4047,7 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     letter-spacing: -0.01em;
     color: var(--ink);
 }
-:is(.page-admin, .ad-scope) .ad-sub {
+:is(.page-admin, .adm-scope) .adm-sub {
     margin: 6px 0 0;
     font-size: 11px;
     font-weight: 700;
@@ -4055,7 +4055,7 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     text-transform: uppercase;
     color: var(--ink-2);
 }
-:is(.page-admin, .ad-scope) .ad-status {
+:is(.page-admin, .adm-scope) .adm-status {
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -4067,9 +4067,9 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     color: var(--ink-2);
     white-space: nowrap;
 }
-:is(.page-admin, .ad-scope) .ad-status.is-dirty,
-:is(.page-admin, .ad-scope) .ad-status.is-published { color: var(--ink); }
-:is(.page-admin, .ad-scope) .ad-dot {
+:is(.page-admin, .adm-scope) .adm-status.is-dirty,
+:is(.page-admin, .adm-scope) .adm-status.is-published { color: var(--ink); }
+:is(.page-admin, .adm-scope) .adm-dot {
     display: inline-block;
     flex: 0 0 auto;
     width: 8px;
@@ -4077,11 +4077,11 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     border-radius: 50%;
     background: var(--accent);
 }
-:is(.page-admin, .ad-scope) .ad-dot[hidden] { display: none; }
+:is(.page-admin, .adm-scope) .adm-dot[hidden] { display: none; }
 
 /* Gombok: szögletes, tipográfiai. Az elsődleges (Belépés / Közzététel)
    tömör accent; letiltva üres, vonalas, kattinthatatlan. */
-:is(.page-admin, .ad-scope) .ad-btn {
+:is(.page-admin, .adm-scope) .adm-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -4102,16 +4102,16 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     -webkit-tap-highlight-color: transparent;
     transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
 }
-:is(.page-admin, .ad-scope) .ad-btn:hover { background: color-mix(in srgb, var(--accent) 82%, #000); border-color: color-mix(in srgb, var(--accent) 82%, #000); }
-:is(.page-admin, .ad-scope) .ad-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-:is(.page-admin, .ad-scope) .ad-btn[disabled] {
+:is(.page-admin, .adm-scope) .adm-btn:hover { background: color-mix(in srgb, var(--accent) 82%, #000); border-color: color-mix(in srgb, var(--accent) 82%, #000); }
+:is(.page-admin, .adm-scope) .adm-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+:is(.page-admin, .adm-scope) .adm-btn[disabled] {
     background: transparent;
     border-color: var(--rule);
     color: var(--ink-2);
     cursor: default;
 }
-:is(.page-admin, .ad-scope) .ad-btn[disabled]:hover { background: transparent; border-color: var(--rule); }
-:is(.page-admin, .ad-scope) .ad-linkbtn {
+:is(.page-admin, .adm-scope) .adm-btn[disabled]:hover { background: transparent; border-color: var(--rule); }
+:is(.page-admin, .adm-scope) .adm-linkbtn {
     display: inline-flex;
     align-items: center;
     min-height: 36px;
@@ -4133,25 +4133,25 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
 }
-:is(.page-admin, .ad-scope) a.ad-linkbtn { text-decoration-thickness: 1px; }
-:is(.page-admin, .ad-scope) .ad-linkbtn:hover { color: var(--accent); }
-:is(.page-admin, .ad-scope) .ad-linkbtn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-:is(.page-admin, .ad-scope) .ad-linkbtn.ad-danger { color: var(--accent); }
-:is(.page-admin, .ad-scope) .ad-linkbtn.ad-danger:hover { color: var(--ink); }
+:is(.page-admin, .adm-scope) a.adm-linkbtn { text-decoration-thickness: 1px; }
+:is(.page-admin, .adm-scope) .adm-linkbtn:hover { color: var(--accent); }
+:is(.page-admin, .adm-scope) .adm-linkbtn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+:is(.page-admin, .adm-scope) .adm-linkbtn.adm-danger { color: var(--accent); }
+:is(.page-admin, .adm-scope) .adm-linkbtn.adm-danger:hover { color: var(--ink); }
 /* Törlés → Biztos? (is-confirm): kitöltött accent gomb, bg színű szöveg */
-:is(.page-admin, .ad-scope) .ad-linkbtn.ad-danger.is-confirm,
-:is(.page-admin, .ad-scope) .ad-linkbtn.ad-danger.is-confirm:hover {
+:is(.page-admin, .adm-scope) .adm-linkbtn.adm-danger.is-confirm,
+:is(.page-admin, .adm-scope) .adm-linkbtn.adm-danger.is-confirm:hover {
     padding: 4px 10px;
     background: var(--accent);
     color: var(--bg);
     text-decoration: none;
 }
-:is(.page-admin, .ad-scope) .ad-linkbtn[disabled] { color: var(--rule); text-decoration: none; cursor: default; }
-:is(.page-admin, .ad-scope) .ad-linkbtn[disabled]:hover { color: var(--rule); }
-:is(.page-admin, .ad-scope) .ad-linkbtn[hidden] { display: none; }
+:is(.page-admin, .adm-scope) .adm-linkbtn[disabled] { color: var(--rule); text-decoration: none; cursor: default; }
+:is(.page-admin, .adm-scope) .adm-linkbtn[disabled]:hover { color: var(--rule); }
+:is(.page-admin, .adm-scope) .adm-linkbtn[hidden] { display: none; }
 
 /* ── Értesítés-sáv a munkasáv alatt (hiba = piros, live:false = ink-2) ─── */
-:is(.page-admin, .ad-scope) .ad-notice {
+:is(.page-admin, .adm-scope) .adm-notice {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -4163,19 +4163,19 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     font-size: 0.92rem;
     line-height: 1.45;
 }
-:is(.page-admin, .ad-scope) .ad-notice[hidden] { display: none; }
-:is(.page-admin, .ad-scope) .ad-notice.is-error { color: var(--accent); }
-:is(.page-admin, .ad-scope) .ad-notice.is-info { color: var(--ink-2); }
-:is(.page-admin, .ad-scope) .ad-notice p { margin: 0; min-width: 0; max-width: 88ch; }
+:is(.page-admin, .adm-scope) .adm-notice[hidden] { display: none; }
+:is(.page-admin, .adm-scope) .adm-notice.is-error { color: var(--accent); }
+:is(.page-admin, .adm-scope) .adm-notice.is-info { color: var(--ink-2); }
+:is(.page-admin, .adm-scope) .adm-notice p { margin: 0; min-width: 0; max-width: 88ch; }
 
 /* ── Szekciófülek: 6 cella, aktív = tinta lap krémszöveggel ───────────── */
-:is(.page-admin, .ad-scope) .ad-tabs {
+:is(.page-admin, .adm-scope) .adm-tabs {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
     border-top: 1px solid var(--grid-line);
     border-bottom: 1px solid var(--grid-line);
 }
-:is(.page-admin, .ad-scope) .ad-tab {
+:is(.page-admin, .adm-scope) .adm-tab {
     position: relative;
     display: flex;
     flex-direction: column;
@@ -4194,18 +4194,18 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     -webkit-tap-highlight-color: transparent;
     transition: background-color 200ms ease, color 200ms ease;
 }
-:is(.page-admin, .ad-scope) .ad-tab:first-child { border-left: 0; }
-:is(.page-admin, .ad-scope) .ad-tab:hover:not([aria-current="page"]) { background: var(--cream); }
-:is(.page-admin, .ad-scope) .ad-tab:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
-:is(.page-admin, .ad-scope) .ad-tab[aria-current="page"] { background: var(--ink); color: var(--bg); }
-:is(.page-admin, .ad-scope) .ad-tab-num {
+:is(.page-admin, .adm-scope) .adm-tab:first-child { border-left: 0; }
+:is(.page-admin, .adm-scope) .adm-tab:hover:not([aria-current="page"]) { background: var(--cream); }
+:is(.page-admin, .adm-scope) .adm-tab:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+:is(.page-admin, .adm-scope) .adm-tab[aria-current="page"] { background: var(--ink); color: var(--bg); }
+:is(.page-admin, .adm-scope) .adm-tab-num {
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.16em;
     line-height: 1;
     color: var(--ink-2);
 }
-:is(.page-admin, .ad-scope) .ad-tab-title {
+:is(.page-admin, .adm-scope) .adm-tab-title {
     margin-top: 8px;
     font-weight: 700;
     font-size: 1.05rem;
@@ -4213,7 +4213,7 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     letter-spacing: -0.01em;
     overflow-wrap: anywhere;
 }
-:is(.page-admin, .ad-scope) .ad-tab-state {
+:is(.page-admin, .adm-scope) .adm-tab-state {
     margin-top: auto;
     padding-top: 10px;
     font-size: 11px;
@@ -4222,33 +4222,33 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     color: var(--ink-2);
     overflow-wrap: anywhere;
 }
-:is(.page-admin, .ad-scope) .ad-tab-state.is-warn { color: var(--accent); }
-:is(.page-admin, .ad-scope) .ad-tab[aria-current="page"] .ad-tab-num,
-:is(.page-admin, .ad-scope) .ad-tab[aria-current="page"] .ad-tab-state { color: var(--bg); opacity: 0.82; }
-:is(.page-admin, .ad-scope) .ad-tab[aria-current="page"] .ad-tab-state.is-warn { color: var(--bg); opacity: 1; }
+:is(.page-admin, .adm-scope) .adm-tab-state.is-warn { color: var(--accent); }
+:is(.page-admin, .adm-scope) .adm-tab[aria-current="page"] .adm-tab-num,
+:is(.page-admin, .adm-scope) .adm-tab[aria-current="page"] .adm-tab-state { color: var(--bg); opacity: 0.82; }
+:is(.page-admin, .adm-scope) .adm-tab[aria-current="page"] .adm-tab-state.is-warn { color: var(--bg); opacity: 1; }
 
 /* ── Szerkesztő: sorok a 7 oszlopos rácson (címke 1–2, mező 3–6) ─────── */
-:is(.page-admin, .ad-scope) .ad-editor { padding-bottom: 36px; }
-:is(.page-admin, .ad-scope) .ad-editor:focus { outline: none; }
-:is(.page-admin, .ad-scope) .ad-row {
+:is(.page-admin, .adm-scope) .adm-editor { padding-bottom: 36px; }
+:is(.page-admin, .adm-scope) .adm-editor:focus { outline: none; }
+:is(.page-admin, .adm-scope) .adm-row {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
     align-items: start;
     padding: 18px 0;
     border-bottom: 1px solid var(--grid-line);
 }
-:is(.page-admin, .ad-scope) .ad-row-label {
+:is(.page-admin, .adm-scope) .adm-row-label {
     grid-column: 1 / 3;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 6px 10px;
     padding-left: var(--cell-x);
-    padding-right: var(--ad-gap);
+    padding-right: var(--adm-gap);
     min-width: 0;
 }
-:is(.page-admin, .ad-scope) .ad-row-control { grid-column: 3 / 7; min-width: 0; padding-right: var(--cell-x); }
-:is(.page-admin, .ad-scope) .ad-label {
+:is(.page-admin, .adm-scope) .adm-row-control { grid-column: 3 / 7; min-width: 0; padding-right: var(--cell-x); }
+:is(.page-admin, .adm-scope) .adm-label {
     display: block;
     margin: 0;
     font-size: 11px;
@@ -4258,14 +4258,14 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     text-transform: uppercase;
     color: var(--ink-2);
 }
-:is(.page-admin, .ad-scope) .ad-pair {
+:is(.page-admin, .adm-scope) .adm-pair {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 var(--ad-gap);
+    gap: 0 var(--adm-gap);
     align-items: start;
 }
-:is(.page-admin, .ad-scope) .ad-field { display: flex; flex-direction: column; min-width: 0; }
-:is(.page-admin, .ad-scope) .ad-tag {
+:is(.page-admin, .adm-scope) .adm-field { display: flex; flex-direction: column; min-width: 0; }
+:is(.page-admin, .adm-scope) .adm-tag {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -4277,8 +4277,8 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     text-transform: uppercase;
     color: var(--ink-2);
 }
-:is(.page-admin, .ad-scope) .ad-input,
-:is(.page-admin, .ad-scope) .ad-area {
+:is(.page-admin, .adm-scope) .adm-input,
+:is(.page-admin, .adm-scope) .adm-area {
     display: block;
     width: 100%;
     margin: 0;
@@ -4295,23 +4295,23 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     -webkit-appearance: none;
     appearance: none;
 }
-:is(.page-admin, .ad-scope) .ad-input { min-height: 44px; }
-:is(.page-admin, .ad-scope) .ad-area { min-height: 96px; resize: none; overflow: hidden; }
-:is(.page-admin, .ad-scope) .ad-input::placeholder,
-:is(.page-admin, .ad-scope) .ad-area::placeholder { color: var(--ink-2); opacity: 0.65; }
-:is(.page-admin, .ad-scope) .ad-input:focus,
-:is(.page-admin, .ad-scope) .ad-area:focus { outline: none; }
-:is(.page-admin, .ad-scope) .ad-input:focus-visible,
-:is(.page-admin, .ad-scope) .ad-area:focus-visible {
+:is(.page-admin, .adm-scope) .adm-input { min-height: 44px; }
+:is(.page-admin, .adm-scope) .adm-area { min-height: 96px; resize: none; overflow: hidden; }
+:is(.page-admin, .adm-scope) .adm-input::placeholder,
+:is(.page-admin, .adm-scope) .adm-area::placeholder { color: var(--ink-2); opacity: 0.65; }
+:is(.page-admin, .adm-scope) .adm-input:focus,
+:is(.page-admin, .adm-scope) .adm-area:focus { outline: none; }
+:is(.page-admin, .adm-scope) .adm-input:focus-visible,
+:is(.page-admin, .adm-scope) .adm-area:focus-visible {
     outline: 2px solid var(--ink);
     outline-offset: -2px;
     border-bottom-color: var(--ink);
 }
-:is(.page-admin, .ad-scope) .ad-input.is-invalid,
-:is(.page-admin, .ad-scope) .ad-area.is-invalid { border-bottom-color: var(--accent); }
-:is(.page-admin, .ad-scope) .ad-input.is-invalid:focus-visible,
-:is(.page-admin, .ad-scope) .ad-area.is-invalid:focus-visible { outline-color: var(--accent); }
-:is(.page-admin, .ad-scope) .ad-field-foot {
+:is(.page-admin, .adm-scope) .adm-input.is-invalid,
+:is(.page-admin, .adm-scope) .adm-area.is-invalid { border-bottom-color: var(--accent); }
+:is(.page-admin, .adm-scope) .adm-input.is-invalid:focus-visible,
+:is(.page-admin, .adm-scope) .adm-area.is-invalid:focus-visible { outline-color: var(--accent); }
+:is(.page-admin, .adm-scope) .adm-field-foot {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
@@ -4319,15 +4319,15 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     min-height: 18px;
     padding-top: 3px;
 }
-:is(.page-admin, .ad-scope) .ad-err {
+:is(.page-admin, .adm-scope) .adm-err {
     margin: 0;
     font-family: var(--font-text);
     font-size: 0.82rem;
     line-height: 1.3;
     color: var(--accent);
 }
-:is(.page-admin, .ad-scope) .ad-err:empty { display: none; }
-:is(.page-admin, .ad-scope) .ad-count {
+:is(.page-admin, .adm-scope) .adm-err:empty { display: none; }
+:is(.page-admin, .adm-scope) .adm-count {
     margin-left: auto;
     font-family: var(--font-text);
     font-size: 11px;
@@ -4335,15 +4335,15 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     color: var(--ink-2);
     white-space: nowrap;
 }
-:is(.page-admin, .ad-scope) .ad-count[hidden] { display: none; }
-:is(.page-admin, .ad-scope) .ad-count.is-over { color: var(--accent); }
-:is(.page-admin, .ad-scope) .ad-help {
+:is(.page-admin, .adm-scope) .adm-count[hidden] { display: none; }
+:is(.page-admin, .adm-scope) .adm-count.is-over { color: var(--accent); }
+:is(.page-admin, .adm-scope) .adm-help {
     margin: 4px 0 0;
     font-size: 0.82rem;
     line-height: 1.4;
     color: var(--ink-2);
 }
-:is(.page-admin, .ad-scope) .ad-missing {
+:is(.page-admin, .adm-scope) .adm-missing {
     display: inline-block;
     padding: 2px 6px;
     border: 1px solid var(--accent);
@@ -4355,10 +4355,10 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     text-transform: uppercase;
     white-space: nowrap;
 }
-:is(.page-admin, .ad-scope) .ad-missing[hidden] { display: none; }
+:is(.page-admin, .adm-scope) .adm-missing[hidden] { display: none; }
 
 /* ── Listák (Koncertek, Projektek): sor + nyitható test ────────────────── */
-:is(.page-admin, .ad-scope) .ad-year {
+:is(.page-admin, .adm-scope) .adm-year {
     display: flex;
     align-items: baseline;
     gap: 12px;
@@ -4371,21 +4371,21 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     text-transform: uppercase;
     color: var(--ink-2);
 }
-:is(.page-admin, .ad-scope) .ad-year-count {
+:is(.page-admin, .adm-scope) .adm-year-count {
     font-size: 11px;
     font-weight: 400;
     letter-spacing: 0.06em;
     text-transform: none;
     color: var(--ink-2);
 }
-:is(.page-admin, .ad-scope) .ad-list { list-style: none; margin: 0; padding: 0; }
-:is(.page-admin, .ad-scope) .ad-item { border-bottom: 1px solid var(--grid-line); }
-:is(.page-admin, .ad-scope) .ad-item-row {
+:is(.page-admin, .adm-scope) .adm-list { list-style: none; margin: 0; padding: 0; }
+:is(.page-admin, .adm-scope) .adm-item { border-bottom: 1px solid var(--grid-line); }
+:is(.page-admin, .adm-scope) .adm-item-row {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
     align-items: center;
 }
-:is(.page-admin, .ad-scope) .ad-item-toggle {
+:is(.page-admin, .adm-scope) .adm-item-toggle {
     grid-column: 1 / 6;
     display: flex;
     flex-wrap: wrap;
@@ -4403,13 +4403,13 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
 }
-:is(.page-admin, .ad-scope) .ad-item-toggle:hover .ad-item-title {
+:is(.page-admin, .adm-scope) .adm-item-toggle:hover .adm-item-title {
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;
 }
-:is(.page-admin, .ad-scope) .ad-item-toggle:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
-:is(.page-admin, .ad-scope) .ad-item-meta {
+:is(.page-admin, .adm-scope) .adm-item-toggle:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+:is(.page-admin, .adm-scope) .adm-item-meta {
     flex: 0 0 auto;
     font-size: 11px;
     font-weight: 700;
@@ -4418,7 +4418,7 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
-:is(.page-admin, .ad-scope) .ad-item-title {
+:is(.page-admin, .adm-scope) .adm-item-title {
     min-width: 0;
     font-weight: 700;
     font-size: 1rem;
@@ -4426,9 +4426,9 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     color: var(--ink);
     overflow-wrap: anywhere;
 }
-:is(.page-admin, .ad-scope) .ad-item-title.is-empty { font-weight: 400; font-style: italic; color: var(--ink-2); }
-:is(.page-admin, .ad-scope) .ad-item-sub { font-size: 0.86rem; line-height: 1.3; color: var(--ink-2); overflow-wrap: anywhere; }
-:is(.page-admin, .ad-scope) .ad-chip {
+:is(.page-admin, .adm-scope) .adm-item-title.is-empty { font-weight: 400; font-style: italic; color: var(--ink-2); }
+:is(.page-admin, .adm-scope) .adm-item-sub { font-size: 0.86rem; line-height: 1.3; color: var(--ink-2); overflow-wrap: anywhere; }
+:is(.page-admin, .adm-scope) .adm-chip {
     display: inline-block;
     padding: 2px 6px;
     border: 1px solid var(--rule);
@@ -4440,8 +4440,8 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     color: var(--ink-2);
     white-space: nowrap;
 }
-:is(.page-admin, .ad-scope) .ad-chip[hidden] { display: none; }
-:is(.page-admin, .ad-scope) .ad-tools {
+:is(.page-admin, .adm-scope) .adm-chip[hidden] { display: none; }
+:is(.page-admin, .adm-scope) .adm-tools {
     grid-column: 6 / 8;
     display: flex;
     flex-wrap: wrap;
@@ -4451,7 +4451,7 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     padding-right: var(--cell-x);
     min-width: 0;
 }
-:is(.page-admin, .ad-scope) .ad-tool {
+:is(.page-admin, .adm-scope) .adm-tool {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -4469,68 +4469,68 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
 }
-:is(.page-admin, .ad-scope) .ad-tool:hover:not([disabled]) { background: var(--ink); border-color: var(--ink); color: var(--bg); }
-:is(.page-admin, .ad-scope) .ad-tool:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
-:is(.page-admin, .ad-scope) .ad-tool[disabled] { color: var(--ink-2); border-color: var(--grid-line); background: var(--cream); cursor: default; }
-:is(.page-admin, .ad-scope) .ad-confirm {
+:is(.page-admin, .adm-scope) .adm-tool:hover:not([disabled]) { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+:is(.page-admin, .adm-scope) .adm-tool:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+:is(.page-admin, .adm-scope) .adm-tool[disabled] { color: var(--ink-2); border-color: var(--grid-line); background: var(--cream); cursor: default; }
+:is(.page-admin, .adm-scope) .adm-confirm {
     display: inline-flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: flex-end;
     gap: 4px 10px;
 }
-:is(.page-admin, .ad-scope) .ad-confirm-text {
+:is(.page-admin, .adm-scope) .adm-confirm-text {
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--ink-2);
 }
-:is(.page-admin, .ad-scope) .ad-item-body { padding: 2px 0 6px; border-top: 1px solid var(--grid-line); }
-:is(.page-admin, .ad-scope) .ad-item-body[hidden] { display: none; }
-:is(.page-admin, .ad-scope) .ad-item-body .ad-row { padding: 14px 0; }
-:is(.page-admin, .ad-scope) .ad-item-body .ad-row:last-child { border-bottom: 0; }
-:is(.page-admin, .ad-scope) .ad-item-body .ad-row-label { padding-left: var(--cell-x); }
+:is(.page-admin, .adm-scope) .adm-item-body { padding: 2px 0 6px; border-top: 1px solid var(--grid-line); }
+:is(.page-admin, .adm-scope) .adm-item-body[hidden] { display: none; }
+:is(.page-admin, .adm-scope) .adm-item-body .adm-row { padding: 14px 0; }
+:is(.page-admin, .adm-scope) .adm-item-body .adm-row:last-child { border-bottom: 0; }
+:is(.page-admin, .adm-scope) .adm-item-body .adm-row-label { padding-left: var(--cell-x); }
 
-:is(.page-admin, .ad-scope) .ad-prog-list { display: flex; flex-direction: column; }
-:is(.page-admin, .ad-scope) .ad-prog-item { padding: 10px 0 8px; border-bottom: 1px solid var(--grid-line); }
-:is(.page-admin, .ad-scope) .ad-prog-item:last-child { border-bottom: 0; }
-:is(.page-admin, .ad-scope) .ad-prog-fields {
+:is(.page-admin, .adm-scope) .adm-prog-list { display: flex; flex-direction: column; }
+:is(.page-admin, .adm-scope) .adm-prog-item { padding: 10px 0 8px; border-bottom: 1px solid var(--grid-line); }
+:is(.page-admin, .adm-scope) .adm-prog-item:last-child { border-bottom: 0; }
+:is(.page-admin, .adm-scope) .adm-prog-fields {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0 14px;
 }
-:is(.page-admin, .ad-scope) .ad-prog-item .ad-field-foot { min-height: 16px; }
-:is(.page-admin, .ad-scope) .ad-prog-item .ad-linkbtn { margin-top: 2px; }
+:is(.page-admin, .adm-scope) .adm-prog-item .adm-field-foot { min-height: 16px; }
+:is(.page-admin, .adm-scope) .adm-prog-item .adm-linkbtn { margin-top: 2px; }
 
 /* ── Koncertek: mester–részlet szerkesztő ─────────────────────────────── */
-:is(.page-admin, .ad-scope) .ad-conc {
+:is(.page-admin, .adm-scope) .adm-conc {
     display: grid;
     grid-template-columns: minmax(280px, 38%) minmax(0, 1fr);
     align-items: start;
 }
-:is(.page-admin, .ad-scope) .ad-conc-list-col {
+:is(.page-admin, .adm-scope) .adm-conc-list-col {
     min-width: 0;
     border-right: 1px solid var(--grid-line);
 }
-:is(.page-admin, .ad-scope) .ad-conc-tools { display: flex; flex-direction: column; }
-:is(.page-admin, .ad-scope) .ad-conc-searchwrap {
+:is(.page-admin, .adm-scope) .adm-conc-tools { display: flex; flex-direction: column; }
+:is(.page-admin, .adm-scope) .adm-conc-searchwrap {
     padding: 8px var(--cell-x);
     border-bottom: 1px solid var(--grid-line);
 }
-:is(.page-admin, .ad-scope) .ad-conc-search {
+:is(.page-admin, .adm-scope) .adm-conc-search {
     min-height: 38px;
     padding: 6px 2px;
     font-size: 1rem;
 }
-:is(.page-admin, .ad-scope) .ad-conc-search::-webkit-search-cancel-button { cursor: pointer; }
-:is(.page-admin, .ad-scope) .ad-seg {
+:is(.page-admin, .adm-scope) .adm-conc-search::-webkit-search-cancel-button { cursor: pointer; }
+:is(.page-admin, .adm-scope) .adm-seg {
     display: flex;
     flex-wrap: wrap;
     padding: 10px var(--cell-x);
     border-bottom: 1px solid var(--grid-line);
 }
-:is(.page-admin, .ad-scope) .ad-seg-btn {
+:is(.page-admin, .adm-scope) .adm-seg-btn {
     margin: 0 0 0 -1px;
     min-height: 34px;
     padding: 0 12px;
@@ -4547,23 +4547,23 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
 }
-:is(.page-admin, .ad-scope) .ad-seg-btn:first-child { margin-left: 0; }
-:is(.page-admin, .ad-scope) .ad-seg-btn:hover { color: var(--ink); }
-:is(.page-admin, .ad-scope) .ad-seg-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; position: relative; z-index: 1; }
-:is(.page-admin, .ad-scope) .ad-seg-btn[aria-pressed="true"] {
+:is(.page-admin, .adm-scope) .adm-seg-btn:first-child { margin-left: 0; }
+:is(.page-admin, .adm-scope) .adm-seg-btn:hover { color: var(--ink); }
+:is(.page-admin, .adm-scope) .adm-seg-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; position: relative; z-index: 1; }
+:is(.page-admin, .adm-scope) .adm-seg-btn[aria-pressed="true"] {
     background: var(--ink);
     border-color: var(--ink);
     color: var(--bg);
 }
-:is(.page-admin, .ad-scope) .ad-conc-list {
+:is(.page-admin, .adm-scope) .adm-conc-list {
     max-height: max(320px, calc(100vh - 260px));
     overflow-y: auto;
     overscroll-behavior: contain;
 }
-:is(.page-admin, .ad-scope) .ad-conc-list .ad-year { padding: 14px var(--cell-x) 8px; }
-:is(.page-admin, .ad-scope) .ad-conc-ul { list-style: none; margin: 0; padding: 0; }
-:is(.page-admin, .ad-scope) .ad-conc-li { border-bottom: 1px solid var(--grid-line); }
-:is(.page-admin, .ad-scope) .ad-conc-row {
+:is(.page-admin, .adm-scope) .adm-conc-list .adm-year { padding: 14px var(--cell-x) 8px; }
+:is(.page-admin, .adm-scope) .adm-conc-ul { list-style: none; margin: 0; padding: 0; }
+:is(.page-admin, .adm-scope) .adm-conc-li { border-bottom: 1px solid var(--grid-line); }
+:is(.page-admin, .adm-scope) .adm-conc-row {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
@@ -4582,13 +4582,13 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
 }
-:is(.page-admin, .ad-scope) .ad-conc-row:hover { background: var(--cream); }
-:is(.page-admin, .ad-scope) .ad-conc-row:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
-:is(.page-admin, .ad-scope) .ad-conc-row[aria-current="true"] {
+:is(.page-admin, .adm-scope) .adm-conc-row:hover { background: var(--cream); }
+:is(.page-admin, .adm-scope) .adm-conc-row:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+:is(.page-admin, .adm-scope) .adm-conc-row[aria-current="true"] {
     border-left-color: var(--accent);
     background: color-mix(in srgb, var(--accent) 8%, transparent);
 }
-:is(.page-admin, .ad-scope) .ad-conc-row-meta {
+:is(.page-admin, .adm-scope) .adm-conc-row-meta {
     flex: 1 1 100%;
     font-family: var(--font-text);
     font-size: 11px;
@@ -4598,7 +4598,7 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     color: var(--ink-2);
     font-variant-numeric: tabular-nums;
 }
-:is(.page-admin, .ad-scope) .ad-conc-row-title {
+:is(.page-admin, .adm-scope) .adm-conc-row-title {
     flex: 1 1 100%;
     min-width: 0;
     font-family: var(--font-text);
@@ -4607,8 +4607,8 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     line-height: 1.3;
     overflow-wrap: anywhere;
 }
-:is(.page-admin, .ad-scope) .ad-conc-row-title.is-empty { font-weight: 400; font-style: italic; color: var(--ink-2); }
-:is(.page-admin, .ad-scope) .ad-conc-row-sub {
+:is(.page-admin, .adm-scope) .adm-conc-row-title.is-empty { font-weight: 400; font-style: italic; color: var(--ink-2); }
+:is(.page-admin, .adm-scope) .adm-conc-row-sub {
     flex: 0 1 auto;
     min-width: 0;
     font-family: var(--font-text);
@@ -4617,22 +4617,22 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     color: var(--ink-2);
     overflow-wrap: anywhere;
 }
-:is(.page-admin, .ad-scope) .ad-conc-row-sub[hidden] { display: none; }
-:is(.page-admin, .ad-scope) .ad-conc-row .ad-chip { flex: 0 0 auto; }
-:is(.page-admin, .ad-scope) .ad-conc-detail {
+:is(.page-admin, .adm-scope) .adm-conc-row-sub[hidden] { display: none; }
+:is(.page-admin, .adm-scope) .adm-conc-row .adm-chip { flex: 0 0 auto; }
+:is(.page-admin, .adm-scope) .adm-conc-detail {
     min-width: 0;
-    padding: 0 var(--cell-x) 10px var(--ad-gap);
+    padding: 0 var(--cell-x) 10px var(--adm-gap);
 }
-:is(.page-admin, .ad-scope) .ad-conc-placeholder { padding: 12px 0; }
-:is(.page-admin, .ad-scope) .ad-conc-placeholder p {
+:is(.page-admin, .adm-scope) .adm-conc-placeholder { padding: 12px 0; }
+:is(.page-admin, .adm-scope) .adm-conc-placeholder p {
     margin: 0;
     font-family: var(--font-text);
     font-size: 1rem;
     line-height: 1.5;
     color: var(--ink-2);
 }
-:is(.page-admin, .ad-scope) .ad-conc-back { display: none; }
-:is(.page-admin, .ad-scope) .ad-conc-head {
+:is(.page-admin, .adm-scope) .adm-conc-back { display: none; }
+:is(.page-admin, .adm-scope) .adm-conc-head {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
@@ -4640,14 +4640,14 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     gap: 8px 16px;
     padding: 16px 0 4px;
 }
-:is(.page-admin, .ad-scope) .ad-conc-head-main {
+:is(.page-admin, .adm-scope) .adm-conc-head-main {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 6px 12px;
     min-width: 0;
 }
-:is(.page-admin, .ad-scope) .ad-conc-head-title {
+:is(.page-admin, .adm-scope) .adm-conc-head-title {
     margin: 0;
     min-width: 0;
     font-family: var(--font-text);
@@ -4657,7 +4657,7 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     color: var(--ink);
     overflow-wrap: anywhere;
 }
-:is(.page-admin, .ad-scope) .ad-conc-head-tools {
+:is(.page-admin, .adm-scope) .adm-conc-head-tools {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -4665,8 +4665,8 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     gap: 4px 10px;
     min-width: 0;
 }
-:is(.page-admin, .ad-scope) .ad-tr { padding: 0 0 10px; }
-:is(.page-admin, .ad-scope) .ad-tr-summary {
+:is(.page-admin, .adm-scope) .adm-tr { padding: 0 0 10px; }
+:is(.page-admin, .adm-scope) .adm-tr-summary {
     margin: 0;
     font-family: var(--font-text);
     font-size: 11px;
@@ -4676,7 +4676,7 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     text-transform: uppercase;
     color: var(--ink-2);
 }
-:is(.page-admin, .ad-scope) .ad-tr-missing {
+:is(.page-admin, .adm-scope) .adm-tr-missing {
     margin: 4px 0 0;
     font-family: var(--font-text);
     font-size: 0.84rem;
@@ -4684,9 +4684,9 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     color: var(--accent);
     overflow-wrap: anywhere;
 }
-:is(.page-admin, .ad-scope) .ad-tr-missing[hidden] { display: none; }
-:is(.page-admin, .ad-scope) .ad-sec { padding: 0 0 6px; }
-:is(.page-admin, .ad-scope) .ad-sec-title {
+:is(.page-admin, .adm-scope) .adm-tr-missing[hidden] { display: none; }
+:is(.page-admin, .adm-scope) .adm-sec { padding: 0 0 6px; }
+:is(.page-admin, .adm-scope) .adm-sec-title {
     margin: 0;
     padding: 14px 0 8px;
     border-bottom: 1px solid var(--grid-line);
@@ -4698,15 +4698,15 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     text-transform: uppercase;
     color: var(--ink-2);
 }
-:is(.page-admin, .ad-scope) .ad-sec > :not(.ad-sec-title) { padding: 12px 0; }
-:is(.page-admin, .ad-scope) .ad-cgrid2 {
+:is(.page-admin, .adm-scope) .adm-sec > :not(.adm-sec-title) { padding: 12px 0; }
+:is(.page-admin, .adm-scope) .adm-cgrid2 {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 var(--ad-gap);
+    gap: 0 var(--adm-gap);
     align-items: start;
 }
-:is(.page-admin, .ad-scope) .ad-bi { min-width: 0; }
-:is(.page-admin, .ad-scope) .ad-bi-head {
+:is(.page-admin, .adm-scope) .adm-bi { min-width: 0; }
+:is(.page-admin, .adm-scope) .adm-bi-head {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -4715,7 +4715,7 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     min-height: 24px;
     margin-bottom: 2px;
 }
-:is(.page-admin, .ad-scope) .ad-bi-actions {
+:is(.page-admin, .adm-scope) .adm-bi-actions {
     display: inline-flex;
     flex-wrap: wrap;
     align-items: center;
@@ -4723,8 +4723,8 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     gap: 4px 8px;
     margin-left: auto;
 }
-:is(.page-admin, .ad-scope) .ad-cprog-list { display: flex; flex-direction: column; }
-:is(.page-admin, .ad-scope) .ad-cprog-item {
+:is(.page-admin, .adm-scope) .adm-cprog-list { display: flex; flex-direction: column; }
+:is(.page-admin, .adm-scope) .adm-cprog-item {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: start;
@@ -4732,41 +4732,41 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     padding: 4px 0 12px;
     border-bottom: 1px solid var(--grid-line);
 }
-:is(.page-admin, .ad-scope) .ad-cprog-item:last-child { border-bottom: 0; }
-:is(.page-admin, .ad-scope) .ad-cprog-grid {
+:is(.page-admin, .adm-scope) .adm-cprog-item:last-child { border-bottom: 0; }
+:is(.page-admin, .adm-scope) .adm-cprog-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 var(--ad-gap);
+    gap: 0 var(--adm-gap);
     align-items: start;
     min-width: 0;
 }
-:is(.page-admin, .ad-scope) .ad-cprog-del { margin-top: 2px; }
-:is(.page-admin, .ad-scope) .ad-cprog-addbtn { margin-top: 8px; }
+:is(.page-admin, .adm-scope) .adm-cprog-del { margin-top: 2px; }
+:is(.page-admin, .adm-scope) .adm-cprog-addbtn { margin-top: 8px; }
 
-/* ── Felvételek: mester–részlet szerkesztő (a .ad-conc vázra épül) ────── */
-:is(.page-admin, .ad-scope) .ad-rec-list {
+/* ── Felvételek: mester–részlet szerkesztő (a .adm-conc vázra épül) ────── */
+:is(.page-admin, .adm-scope) .adm-rec-list {
     max-height: max(320px, calc(100vh - 260px));
     overflow-y: auto;
     overscroll-behavior: contain;
 }
-:is(.page-admin, .ad-scope) .ad-rec-rowwrap {
+:is(.page-admin, .adm-scope) .adm-rec-rowwrap {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     min-width: 0;
 }
 /* A kijelölt felvétel kártyája a TELJES sor (a szöveg + a ↑↓ sáv is):
-   a háttér és az accent bal sáv a .ad-rec-rowwrap-en, a gombon belül 0,
+   a háttér és az accent bal sáv a .adm-rec-rowwrap-en, a gombon belül 0,
    így a tartalom ugyanott marad (wrap 3px + gomb 0 + padding = gomb 3px + padding). */
-:is(.page-admin, .ad-scope) .ad-rec-rowwrap:has(.ad-conc-row[aria-current="true"]) {
+:is(.page-admin, .adm-scope) .adm-rec-rowwrap:has(.adm-conc-row[aria-current="true"]) {
     background: color-mix(in srgb, var(--accent) 8%, transparent);
     border-left: 3px solid var(--accent);
 }
-:is(.page-admin, .ad-scope) .ad-rec-rowwrap:has(.ad-conc-row[aria-current="true"]) .ad-conc-row {
+:is(.page-admin, .adm-scope) .adm-rec-rowwrap:has(.adm-conc-row[aria-current="true"]) .adm-conc-row {
     border-left-width: 0;
     background: transparent;
 }
-:is(.page-admin, .ad-scope) .ad-rec-row-top {
+:is(.page-admin, .adm-scope) .adm-rec-row-top {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -4774,23 +4774,23 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     flex: 1 1 100%;
     min-width: 0;
 }
-:is(.page-admin, .ad-scope) .ad-rec-row-top .ad-conc-row-meta { flex: 0 0 auto; }
-:is(.page-admin, .ad-scope) .ad-rec-row-tools,
-:is(.page-admin, .ad-scope) .ad-rec-rowtools {
+:is(.page-admin, .adm-scope) .adm-rec-row-top .adm-conc-row-meta { flex: 0 0 auto; }
+:is(.page-admin, .adm-scope) .adm-rec-row-tools,
+:is(.page-admin, .adm-scope) .adm-rec-rowtools {
     display: flex;
     align-items: center;
     gap: 4px;
     padding-right: var(--cell-x);
 }
-:is(.page-admin, .ad-scope) .ad-rec-rowtools .ad-tool { width: 32px; height: 32px; font-size: 0.9rem; }
-:is(.page-admin, .ad-scope) .ad-rec-ed-tool { width: 32px; height: 32px; font-size: 0.9rem; }
-:is(.page-admin, .ad-scope) .ad-rec-paste {
+:is(.page-admin, .adm-scope) .adm-rec-rowtools .adm-tool { width: 32px; height: 32px; font-size: 0.9rem; }
+:is(.page-admin, .adm-scope) .adm-rec-ed-tool { width: 32px; height: 32px; font-size: 0.9rem; }
+:is(.page-admin, .adm-scope) .adm-rec-paste {
     min-height: 56px;
     padding: 14px 4px;
     font-size: 1.05rem;
     line-height: 1.35;
 }
-:is(.page-admin, .ad-scope) .ad-rec-match {
+:is(.page-admin, .adm-scope) .adm-rec-match {
     margin: 0;
     padding-top: 8px !important;
     font-family: var(--font-text);
@@ -4802,8 +4802,8 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     color: var(--ink-2);
     overflow-wrap: anywhere;
 }
-:is(.page-admin, .ad-scope) .ad-rec-match[hidden] { display: none; }
-:is(.page-admin, .ad-scope) .ad-rec-preview {
+:is(.page-admin, .adm-scope) .adm-rec-match[hidden] { display: none; }
+:is(.page-admin, .adm-scope) .adm-rec-preview {
     position: relative;
     width: 100%;
     max-width: 720px;
@@ -4812,47 +4812,47 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     overflow: hidden;
     background: var(--ink);
 }
-:is(.page-admin, .ad-scope) .ad-rec-preview[hidden] { display: none; }
-:is(.page-admin, .ad-scope) .ad-rec-preview iframe,
-:is(.page-admin, .ad-scope) .ad-rec-preview video {
+:is(.page-admin, .adm-scope) .adm-rec-preview[hidden] { display: none; }
+:is(.page-admin, .adm-scope) .adm-rec-preview iframe,
+:is(.page-admin, .adm-scope) .adm-rec-preview video {
     display: block;
     width: 100%;
     height: 100%;
     border: 0;
 }
-:is(.page-admin, .ad-scope) .ad-rec-preview video { object-fit: cover; }
-:is(.page-admin, .ad-scope) .ad-sec > .ad-rec-match,
-:is(.page-admin, .ad-scope) .ad-sec > .ad-rec-preview { padding: 0; }
+:is(.page-admin, .adm-scope) .adm-rec-preview video { object-fit: cover; }
+:is(.page-admin, .adm-scope) .adm-sec > .adm-rec-match,
+:is(.page-admin, .adm-scope) .adm-sec > .adm-rec-preview { padding: 0; }
 
-/* ── Életrajz: mester–részlet szerkesztő (a .ad-conc vázra épül) ──────── */
-:is(.page-admin, .ad-scope) .ad-ele-list {
+/* ── Életrajz: mester–részlet szerkesztő (a .adm-conc vázra épül) ──────── */
+:is(.page-admin, .adm-scope) .adm-ele-list {
     max-height: max(320px, calc(100vh - 260px));
     overflow-y: auto;
     overscroll-behavior: contain;
 }
-:is(.page-admin, .ad-scope) .ad-ele-rowwrap {
+:is(.page-admin, .adm-scope) .adm-ele-rowwrap {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     min-width: 0;
 }
-:is(.page-admin, .ad-scope) .ad-ele-rowtools {
+:is(.page-admin, .adm-scope) .adm-ele-rowtools {
     display: flex;
     align-items: center;
     gap: 4px;
     padding-right: var(--cell-x);
 }
-:is(.page-admin, .ad-scope) .ad-ele-rowtools .ad-tool { width: 32px; height: 32px; font-size: 0.9rem; }
-:is(.page-admin, .ad-scope) .ad-ele-ed-tool { width: 32px; height: 32px; font-size: 0.9rem; }
-:is(.page-admin, .ad-scope) .ad-ele-item-heads,
-:is(.page-admin, .ad-scope) .ad-ele-itemrow {
+:is(.page-admin, .adm-scope) .adm-ele-rowtools .adm-tool { width: 32px; height: 32px; font-size: 0.9rem; }
+:is(.page-admin, .adm-scope) .adm-ele-ed-tool { width: 32px; height: 32px; font-size: 0.9rem; }
+:is(.page-admin, .adm-scope) .adm-ele-item-heads,
+:is(.page-admin, .adm-scope) .adm-ele-itemrow {
     display: grid;
     grid-template-columns: 132px minmax(0, 1fr) minmax(0, 1fr) auto;
-    gap: 0 var(--ad-gap);
+    gap: 0 var(--adm-gap);
     align-items: start;
     min-width: 0;
 }
-:is(.page-admin, .ad-scope) .ad-ele-item-heads {
+:is(.page-admin, .adm-scope) .adm-ele-item-heads {
     padding: 0 0 4px;
     font-family: var(--font-text);
     font-size: 10px;
@@ -4862,13 +4862,13 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     text-transform: uppercase;
     color: var(--ink-2);
 }
-:is(.page-admin, .ad-scope) .ad-ele-itemrow {
+:is(.page-admin, .adm-scope) .adm-ele-itemrow {
     padding: 12px 0 2px;
     border-top: 1px solid var(--grid-line);
 }
-:is(.page-admin, .ad-scope) .ad-ele-itemrow .ad-field-foot { min-height: 16px; }
-:is(.page-admin, .ad-scope) .ad-ele-encell { display: flex; flex-direction: column; min-width: 0; }
-:is(.page-admin, .ad-scope) .ad-ele-enhead {
+:is(.page-admin, .adm-scope) .adm-ele-itemrow .adm-field-foot { min-height: 16px; }
+:is(.page-admin, .adm-scope) .adm-ele-encell { display: flex; flex-direction: column; min-width: 0; }
+:is(.page-admin, .adm-scope) .adm-ele-enhead {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -4876,14 +4876,14 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     gap: 4px 8px;
     min-height: 24px;
 }
-:is(.page-admin, .ad-scope) .ad-ele-itemtools {
+:is(.page-admin, .adm-scope) .adm-ele-itemtools {
     display: flex;
     justify-content: flex-end;
     align-items: flex-start;
     padding-top: 20px;
 }
-:is(.page-admin, .ad-scope) .ad-ele-itemdel { width: 38px; height: 38px; font-size: 1.1rem; }
-:is(.page-admin, .ad-scope) .ad-ele-confirmbar {
+:is(.page-admin, .adm-scope) .adm-ele-itemdel { width: 38px; height: 38px; font-size: 1.1rem; }
+:is(.page-admin, .adm-scope) .adm-ele-confirmbar {
     grid-column: 1 / -1;
     display: flex;
     flex-wrap: wrap;
@@ -4891,30 +4891,30 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     gap: 6px 12px;
     padding: 8px 0 4px;
 }
-:is(.page-admin, .ad-scope) .ad-ele-itemaddrow { padding: 10px 0 2px !important; }
-:is(.page-admin, .ad-scope) .ad-ele-itemempty { margin: 0; }
+:is(.page-admin, .adm-scope) .adm-ele-itemaddrow { padding: 10px 0 2px !important; }
+:is(.page-admin, .adm-scope) .adm-ele-itemempty { margin: 0; }
 
 /* ── Elérhetőség: közösségi linkek listája (Név + URL + ×) ──────────────── */
-:is(.page-admin, .ad-scope) .ad-social-list { display: flex; flex-direction: column; min-width: 0; }
-:is(.page-admin, .ad-scope) .ad-social-row {
+:is(.page-admin, .adm-scope) .adm-social-list { display: flex; flex-direction: column; min-width: 0; }
+:is(.page-admin, .adm-scope) .adm-social-row {
     display: grid;
     grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.45fr) auto;
-    gap: 0 var(--ad-gap);
+    gap: 0 var(--adm-gap);
     align-items: start;
     min-width: 0;
     padding: 12px 0 2px;
     border-top: 1px solid var(--grid-line);
 }
-:is(.page-admin, .ad-scope) .ad-social-row:first-child { border-top: 0; padding-top: 0; }
-:is(.page-admin, .ad-scope) .ad-social-row .ad-field-foot { min-height: 16px; }
-:is(.page-admin, .ad-scope) .ad-social-tools {
+:is(.page-admin, .adm-scope) .adm-social-row:first-child { border-top: 0; padding-top: 0; }
+:is(.page-admin, .adm-scope) .adm-social-row .adm-field-foot { min-height: 16px; }
+:is(.page-admin, .adm-scope) .adm-social-tools {
     display: flex;
     justify-content: flex-end;
     align-items: flex-start;
     padding-top: 20px;
 }
-:is(.page-admin, .ad-scope) .ad-social-del { width: 38px; height: 38px; font-size: 1.1rem; }
-:is(.page-admin, .ad-scope) .ad-social-confirmbar {
+:is(.page-admin, .adm-scope) .adm-social-del { width: 38px; height: 38px; font-size: 1.1rem; }
+:is(.page-admin, .adm-scope) .adm-social-confirmbar {
     grid-column: 1 / -1;
     display: flex;
     flex-wrap: wrap;
@@ -4922,41 +4922,41 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     gap: 6px 12px;
     padding: 8px 0 4px;
 }
-:is(.page-admin, .ad-scope) .ad-social-addrow {
+:is(.page-admin, .adm-scope) .adm-social-addrow {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 6px 14px;
     padding: 12px 0 2px;
 }
-:is(.page-admin, .ad-scope) .ad-social-count {
+:is(.page-admin, .adm-scope) .adm-social-count {
     font-family: var(--font-text);
     font-size: 11px;
     letter-spacing: 0.06em;
     color: var(--ink-2);
 }
-:is(.page-admin, .ad-scope) .ad-social-empty { margin: 0; }
+:is(.page-admin, .adm-scope) .adm-social-empty { margin: 0; }
 
-/* ── Projektek: mester–részlet szerkesztő (a .ad-conc vázra épül) ─────── */
-:is(.page-admin, .ad-scope) .ad-proj-list {
+/* ── Projektek: mester–részlet szerkesztő (a .adm-conc vázra épül) ─────── */
+:is(.page-admin, .adm-scope) .adm-proj-list {
     max-height: max(320px, calc(100vh - 260px));
     overflow-y: auto;
     overscroll-behavior: contain;
 }
-:is(.page-admin, .ad-scope) .ad-proj-row {
+:is(.page-admin, .adm-scope) .adm-proj-row {
     display: grid;
     grid-template-columns: 44px minmax(0, 1fr);
     align-items: center;
     gap: 0 12px;
 }
-:is(.page-admin, .ad-scope) .ad-proj-rowtext {
+:is(.page-admin, .adm-scope) .adm-proj-rowtext {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     gap: 2px 10px;
     min-width: 0;
 }
-:is(.page-admin, .ad-scope) .ad-proj-thumb {
+:is(.page-admin, .adm-scope) .adm-proj-thumb {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -4966,21 +4966,21 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     background: var(--cream);
     border: 1px solid var(--grid-line);
 }
-:is(.page-admin, .ad-scope) .ad-proj-thumb img {
+:is(.page-admin, .adm-scope) .adm-proj-thumb img {
     display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
 }
-:is(.page-admin, .ad-scope) .ad-proj-thumb svg {
+:is(.page-admin, .adm-scope) .adm-proj-thumb svg {
     display: block;
     width: 22px;
     height: 22px;
     fill: var(--accent);
     opacity: 0.32;
 }
-:is(.page-admin, .ad-scope) .ad-proj-help { padding: 0 0 12px !important; margin-top: -8px; }
-:is(.page-admin, .ad-scope) .ad-proj-preview {
+:is(.page-admin, .adm-scope) .adm-proj-help { padding: 0 0 12px !important; margin-top: -8px; }
+:is(.page-admin, .adm-scope) .adm-proj-preview {
     position: relative;
     display: flex;
     align-items: center;
@@ -4992,7 +4992,7 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     background: var(--cream);
     border: 1px solid var(--grid-line);
 }
-:is(.page-admin, .ad-scope) .ad-proj-preview img {
+:is(.page-admin, .adm-scope) .adm-proj-preview img {
     display: block;
     width: 100%;
     height: 100%;
@@ -5002,29 +5002,29 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     -webkit-user-select: none;
     -webkit-user-drag: none;
 }
-:is(.page-admin, .ad-scope) .ad-sec > .ad-proj-preview { padding: 0; margin: 4px 0 14px; }
-:is(.page-admin, .ad-scope) .ad-proj-preview svg {
+:is(.page-admin, .adm-scope) .adm-sec > .adm-proj-preview { padding: 0; margin: 4px 0 14px; }
+:is(.page-admin, .adm-scope) .adm-proj-preview svg {
     display: block;
     width: 48px;
     height: 48px;
     fill: var(--accent);
     opacity: 0.32;
 }
-:is(.page-admin, .ad-scope) .ad-proj-photoactions {
+:is(.page-admin, .adm-scope) .adm-proj-photoactions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px 14px;
 }
-:is(.page-admin, .ad-scope) .ad-proj-focus { max-width: 420px; }
-:is(.page-admin, .ad-scope) .ad-proj-focusrow {
+:is(.page-admin, .adm-scope) .adm-proj-focus { max-width: 420px; }
+:is(.page-admin, .adm-scope) .adm-proj-focusrow {
     display: grid;
     grid-template-columns: 78px minmax(0, 1fr) 48px;
     align-items: center;
     gap: 0 10px;
     padding: 8px 0 0;
 }
-:is(.page-admin, .ad-scope) .ad-proj-focuslabel {
+:is(.page-admin, .adm-scope) .adm-proj-focuslabel {
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.12em;
@@ -5033,30 +5033,30 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     color: var(--ink-2);
     white-space: nowrap;
 }
-:is(.page-admin, .ad-scope) .ad-proj-zoom {
+:is(.page-admin, .adm-scope) .adm-proj-zoom {
     width: 100%;
     min-height: 32px;
     margin: 0;
     accent-color: var(--accent);
 }
-:is(.page-admin, .ad-scope) .ad-proj-focusout {
+:is(.page-admin, .adm-scope) .adm-proj-focusout {
     text-align: right;
     font-size: 0.86rem;
     font-variant-numeric: tabular-nums;
     color: var(--ink-2);
 }
-:is(.page-admin, .ad-scope) .ad-proj-msg {
+:is(.page-admin, .adm-scope) .adm-proj-msg {
     margin: 0;
     font-size: 0.9rem;
     line-height: 1.4;
     color: var(--ink-2);
 }
-:is(.page-admin, .ad-scope) .ad-proj-msg:empty { display: none; }
-:is(.page-admin, .ad-scope) .ad-proj-msg.is-error { color: var(--accent); }
-:is(.page-admin, .ad-scope) .ad-proj-msg.is-ok { color: var(--ink-2); }
+:is(.page-admin, .adm-scope) .adm-proj-msg:empty { display: none; }
+:is(.page-admin, .adm-scope) .adm-proj-msg.is-error { color: var(--accent); }
+:is(.page-admin, .adm-scope) .adm-proj-msg.is-ok { color: var(--ink-2); }
 /* Koncert-szerkesztő: Kép szekció (bélyegkép + húzás a fókuszhoz) */
-:is(.page-admin, .ad-scope) .ad-conc-linkhelp { padding: 0 0 12px !important; margin-top: -8px; }
-:is(.page-admin, .ad-scope) .ad-conc-photo {
+:is(.page-admin, .adm-scope) .adm-conc-linkhelp { padding: 0 0 12px !important; margin-top: -8px; }
+:is(.page-admin, .adm-scope) .adm-conc-photo {
     position: relative;
     display: flex;
     align-items: center;
@@ -5069,8 +5069,8 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     border: 1px solid var(--grid-line);
     touch-action: none;
 }
-:is(.page-admin, .ad-scope) .ad-sec > .ad-conc-photo { padding: 0; margin: 4px 0 14px; }
-:is(.page-admin, .ad-scope) .ad-conc-photo img {
+:is(.page-admin, .adm-scope) .adm-sec > .adm-conc-photo { padding: 0; margin: 4px 0 14px; }
+:is(.page-admin, .adm-scope) .adm-conc-photo img {
     display: block;
     width: 100%;
     height: 100%;
@@ -5081,26 +5081,26 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     -webkit-user-select: none;
     -webkit-user-drag: none;
 }
-:is(.page-admin, .ad-scope) .ad-conc-photo.is-dragging img { cursor: grabbing; }
-:is(.page-admin, .ad-scope) .ad-conc-photo svg {
+:is(.page-admin, .adm-scope) .adm-conc-photo.is-dragging img { cursor: grabbing; }
+:is(.page-admin, .adm-scope) .adm-conc-photo svg {
     display: block;
     width: 48px;
     height: 48px;
     fill: var(--accent);
     opacity: 0.32;
 }
-:is(.page-admin, .ad-scope) .ad-conc-photo-actions {
+:is(.page-admin, .adm-scope) .adm-conc-photo-actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px 14px;
 }
-:is(.page-admin, .ad-scope) .ad-conc-photo-focusread {
+:is(.page-admin, .adm-scope) .adm-conc-photo-focusread {
     display: inline-flex;
     align-items: baseline;
     gap: 6px;
 }
-:is(.page-admin, .ad-scope) .ad-conc-photo-focuslabel {
+:is(.page-admin, .adm-scope) .adm-conc-photo-focuslabel {
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.12em;
@@ -5109,24 +5109,24 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     color: var(--ink-2);
     white-space: nowrap;
 }
-:is(.page-admin, .ad-scope) .ad-conc-photo-focusout {
+:is(.page-admin, .adm-scope) .adm-conc-photo-focusout {
     font-size: 0.86rem;
     font-variant-numeric: tabular-nums;
     color: var(--ink-2);
 }
-:is(.page-admin, .ad-scope) .ad-conc-photo-file { display: none; }
-:is(.page-admin, .ad-scope) .ad-conc-photo-msg {
+:is(.page-admin, .adm-scope) .adm-conc-photo-file { display: none; }
+:is(.page-admin, .adm-scope) .adm-conc-photo-msg {
     margin: 0;
     font-size: 0.9rem;
     line-height: 1.4;
     color: var(--ink-2);
 }
-:is(.page-admin, .ad-scope) .ad-conc-photo-msg:empty { display: none; }
-:is(.page-admin, .ad-scope) .ad-conc-photo-msg.is-error { color: var(--accent); }
-:is(.page-admin, .ad-scope) .ad-conc-photo-msg.is-ok { color: var(--ink-2); }
-:is(.page-admin, .ad-scope) .ad-add-wrap { padding: 6px 0 0; }
+:is(.page-admin, .adm-scope) .adm-conc-photo-msg:empty { display: none; }
+:is(.page-admin, .adm-scope) .adm-conc-photo-msg.is-error { color: var(--accent); }
+:is(.page-admin, .adm-scope) .adm-conc-photo-msg.is-ok { color: var(--ink-2); }
+:is(.page-admin, .adm-scope) .adm-add-wrap { padding: 6px 0 0; }
 
-:is(.page-admin, .ad-scope) .ad-add {
+:is(.page-admin, .adm-scope) .adm-add {
     display: flex;
     align-items: center;
     justify-content: flex-start;
@@ -5147,13 +5147,13 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
 }
-:is(.page-admin, .ad-scope) .ad-add:hover { color: var(--accent); }
-:is(.page-admin, .ad-scope) .ad-add:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+:is(.page-admin, .adm-scope) .adm-add:hover { color: var(--accent); }
+:is(.page-admin, .adm-scope) .adm-add:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 
 /* ── Üres állapot, betöltés ────────────────────────────────────────────── */
-:is(.page-admin, .ad-scope) .ad-empty { padding: clamp(40px, 9vh, 88px) var(--cell-x); }
-:is(.page-admin, .ad-scope) .ad-empty p { margin: 0; max-width: 46ch; font-size: 1.05rem; line-height: 1.6; color: var(--ink-2); }
-:is(.page-admin, .ad-scope) .ad-loading {
+:is(.page-admin, .adm-scope) .adm-empty { padding: clamp(40px, 9vh, 88px) var(--cell-x); }
+:is(.page-admin, .adm-scope) .adm-empty p { margin: 0; max-width: 46ch; font-size: 1.05rem; line-height: 1.6; color: var(--ink-2); }
+:is(.page-admin, .adm-scope) .adm-loading {
     margin: 0;
     padding: clamp(36px, 8vh, 76px) var(--cell-x);
     font-size: 1.05rem;
@@ -5162,37 +5162,37 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
 }
 
 /* ── Belépés (kijelentkezve): középre zárt, max 34ch oszlop ───────────── */
-:is(.page-admin, .ad-scope) .ad-login {
+:is(.page-admin, .adm-scope) .adm-login {
     display: block;
     max-width: calc(34ch + 40px);
     margin: 0 auto;
     padding: clamp(44px, 10vh, 110px) 20px 80px;
 }
-:is(.page-admin, .ad-scope) .ad-login-inner { max-width: 34ch; }
+:is(.page-admin, .adm-scope) .adm-login-inner { max-width: 34ch; }
 /* A belépő lockup: [nagy tulipán] [Admin + alatta Csak Rebekának.].
    A tulipán a szövegblokk teljes magasságát kitölti (Admin felső szélétől a
    felirat aljáig): F*1.05 (a cím line-boxa) + 10px (felirat felső margó)
    + 13.5px (12px-es felirat 1.1 line-height). */
-:is(.page-admin, .ad-scope) .ad-login-lockup {
-    --ad-lockup-h: calc(clamp(2rem, 3.4vw, 2.6rem) * 1.05 + 23.5px);
+:is(.page-admin, .adm-scope) .adm-login-lockup {
+    --adm-lockup-h: calc(clamp(2rem, 3.4vw, 2.6rem) * 1.05 + 23.5px);
     display: flex;
     align-items: flex-start;
     gap: clamp(10px, 1.2vw, 18px);
 }
-:is(.page-admin, .ad-scope) .ad-login-lockup .ad-tulip {
+:is(.page-admin, .adm-scope) .adm-login-lockup .adm-tulip {
     flex: none;
-    width: var(--ad-lockup-h);
-    height: var(--ad-lockup-h);
+    width: var(--adm-lockup-h);
+    height: var(--adm-lockup-h);
     margin: 0;
     fill: var(--accent);
 }
-:is(.page-admin, .ad-scope) .ad-login-heading {
+:is(.page-admin, .adm-scope) .adm-login-heading {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     min-width: 0;
 }
-:is(.page-admin, .ad-scope) .ad-login-title {
+:is(.page-admin, .adm-scope) .adm-login-title {
     margin: 0;
     font-weight: 400;
     font-size: clamp(2rem, 3.4vw, 2.6rem);
@@ -5200,7 +5200,7 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     letter-spacing: -0.01em;
     color: var(--ink);
 }
-:is(.page-admin, .ad-scope) .ad-login-sub {
+:is(.page-admin, .adm-scope) .adm-login-sub {
     margin: 10px 0 0;
     font-size: 12px;
     font-weight: 700;
@@ -5210,46 +5210,50 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     color: var(--ink-2);
     white-space: nowrap;
 }
-:is(.page-admin, .ad-scope) .ad-login-form { display: flex; flex-direction: column; max-width: 34ch; margin-top: clamp(28px, 5vh, 44px); }
-:is(.page-admin, .ad-scope) .ad-login-form .ad-label { margin-bottom: 4px; }
-:is(.page-admin, .ad-scope) .ad-login-form .ad-input { min-height: 48px; font-size: 1.1rem; }
-:is(.page-admin, .ad-scope) .ad-login-form .ad-btn { width: 100%; min-height: 48px; margin-top: 24px; padding: 0 16px; }
-:is(.page-admin, .ad-scope) .ad-login-msg {
+:is(.page-admin, .adm-scope) .adm-login-form { display: flex; flex-direction: column; max-width: 34ch; margin-top: clamp(28px, 5vh, 44px); }
+:is(.page-admin, .adm-scope) .adm-login-form .adm-label { margin-bottom: 4px; }
+:is(.page-admin, .adm-scope) .adm-login-form .adm-input { min-height: 48px; font-size: 1.1rem; }
+:is(.page-admin, .adm-scope) .adm-login-form .adm-btn { width: 100%; min-height: 48px; margin-top: 24px; padding: 0 16px; }
+:is(.page-admin, .adm-scope) .adm-login-msg {
     min-height: 1.5em;
     margin: 14px 0 0;
     font-size: 0.95rem;
     line-height: 1.45;
     color: var(--accent);
 }
-:is(.page-admin, .ad-scope) .ad-login-note { margin: 28px 0 0; font-size: 1.02rem; line-height: 1.6; color: var(--ink); }
+:is(.page-admin, .adm-scope) .adm-login-note { margin: 28px 0 0; font-size: 1.02rem; line-height: 1.6; color: var(--ink); }
 
 /* Mobil alsó sáv / láb: asztalon rejtve (a gombok a munkasávban) */
-:is(.page-admin, .ad-scope) .ad-mbar { display: none; }
-:is(.page-admin, .ad-scope) .ad-mfoot { display: none; }
+:is(.page-admin, .adm-scope) .adm-mbar { display: none; }
+:is(.page-admin, .adm-scope) .adm-mfoot { display: none; }
 
 /* ═══════════════════════════════════════════════════════════════════════
-   MEGJELENÉS SZEKCIÓ (/admin/ lap alja, minden fül tartalma alatt)
+   MEGJELENÉS SZEKCIÓ (/admin/ lap alja, CSAK a Főoldal fülön — más fülön
+   a JS `hidden` attribútuma rejti, ezt erősíti az alábbi [hidden] szabály)
    Betűkártyák (minta a saját családjával), 5 színkombináció + „Egyedi”,
    egyéni színek (picker + hex) és WCAG kontraszt-kijelzés. Ugyanaz a
    krém + tinta nyelv: hajszálvonalak, 12px tracked uppercase címkék,
    --accent keret a kiválasztott kártyán. ─────────────────────────────── */
-:is(.page-admin, .ad-scope) .ad-appearance {
-    --ad-ok: #2f6b3f;
-    --ad-bad: #b3261e;
+:is(.page-admin, .adm-scope) .adm-appearance {
+    --adm-ok: #2f6b3f;
+    --adm-bad: #b3261e;
     margin-top: 8px;
     padding: clamp(26px, 4vh, 44px) 0 52px;
     border-top: 1px solid var(--grid-line);
 }
-:is(.page-admin, .ad-scope) .ad-appearance-head {
+/* A Megjelenés szekció csak a Főoldal fülön látszik; a rejtés a `hidden`
+   attribútummal történik (admin.js renderSection), ezt mindenáron érvényesítjük. */
+:is(.page-admin, .adm-scope) .adm-appearance[hidden] { display: none !important; }
+:is(.page-admin, .adm-scope) .adm-appearance-head {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-end;
     justify-content: space-between;
-    gap: 10px var(--ad-gap);
+    gap: 10px var(--adm-gap);
     padding: 0 var(--cell-x) clamp(18px, 2.8vh, 28px);
 }
-:is(.page-admin, .ad-scope) .ad-appearance-headtext { min-width: 0; }
-:is(.page-admin, .ad-scope) .ad-appearance-title {
+:is(.page-admin, .adm-scope) .adm-appearance-headtext { min-width: 0; }
+:is(.page-admin, .adm-scope) .adm-appearance-title {
     margin: 0;
     font-family: var(--font-text);
     font-weight: 400;
@@ -5258,7 +5262,7 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     letter-spacing: -0.01em;
     color: var(--ink);
 }
-:is(.page-admin, .ad-scope) .ad-appearance-sub {
+:is(.page-admin, .adm-scope) .adm-appearance-sub {
     margin: 8px 0 0;
     font-family: var(--font-text);
     font-size: 12px;
@@ -5268,12 +5272,12 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     text-transform: uppercase;
     color: var(--ink-2);
 }
-:is(.page-admin, .ad-scope) .ad-appearance-reset { align-self: flex-end; }
-:is(.page-admin, .ad-scope) .ad-appearance-block {
+:is(.page-admin, .adm-scope) .adm-appearance-reset { align-self: flex-end; }
+:is(.page-admin, .adm-scope) .adm-appearance-block {
     padding: clamp(18px, 2.4vh, 28px) 0;
     border-top: 1px solid var(--grid-line);
 }
-:is(.page-admin, .ad-scope) .ad-appearance-h {
+:is(.page-admin, .adm-scope) .adm-appearance-h {
     margin: 0 0 14px;
     padding: 0 var(--cell-x);
     font-family: var(--font-text);
@@ -5286,13 +5290,13 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
 }
 
 /* ── Betűkártyák (2 oszlop asztalon, 1 oszlop mobilon) ───────────────── */
-:is(.page-admin, .ad-scope) .ad-fonts {
+:is(.page-admin, .adm-scope) .adm-fonts {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--ad-gap);
+    gap: var(--adm-gap);
     padding: 0 var(--cell-x);
 }
-:is(.page-admin, .ad-scope) .ad-font-card {
+:is(.page-admin, .adm-scope) .adm-font-card {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -5312,14 +5316,14 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     -webkit-tap-highlight-color: transparent;
     transition: border-color 160ms ease, background-color 160ms ease;
 }
-:is(.page-admin, .ad-scope) .ad-font-card:hover { background: var(--cream); }
-:is(.page-admin, .ad-scope) .ad-font-card:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-:is(.page-admin, .ad-scope) .ad-font-card[aria-pressed="true"] {
+:is(.page-admin, .adm-scope) .adm-font-card:hover { background: var(--cream); }
+:is(.page-admin, .adm-scope) .adm-font-card:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+:is(.page-admin, .adm-scope) .adm-font-card[aria-pressed="true"] {
     border-color: var(--accent);
     box-shadow: inset 0 0 0 1px var(--accent);
 }
-:is(.page-admin, .ad-scope) .ad-font-card > span { max-width: 100%; overflow-wrap: anywhere; }
-:is(.page-admin, .ad-scope) .ad-font-name {
+:is(.page-admin, .adm-scope) .adm-font-card > span { max-width: 100%; overflow-wrap: anywhere; }
+:is(.page-admin, .adm-scope) .adm-font-name {
     font-size: 11px;
     font-weight: 400;
     letter-spacing: 0.16em;
@@ -5327,40 +5331,40 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     text-transform: uppercase;
     color: var(--ink-2);
 }
-:is(.page-admin, .ad-scope) .ad-font-title {
+:is(.page-admin, .adm-scope) .adm-font-title {
     margin-top: 4px;
     font-size: 1.6rem;
     font-weight: 400;
     line-height: 1.15;
 }
-:is(.page-admin, .ad-scope) .ad-font-meta {
+:is(.page-admin, .adm-scope) .adm-font-meta {
     font-size: 0.95rem;
     line-height: 1.4;
     color: var(--ink-2);
 }
-:is(.page-admin, .ad-scope) .ad-font-prose {
+:is(.page-admin, .adm-scope) .adm-font-prose {
     margin-top: 8px;
     font-size: 0.98rem;
     line-height: 1.55;
 }
-:is(.page-admin, .ad-scope) .ad-font-specimens {
+:is(.page-admin, .adm-scope) .adm-font-specimens {
     display: flex;
     flex-wrap: wrap;
     gap: 2px 16px;
     margin-top: 8px;
     font-size: 0.98rem;
 }
-:is(.page-admin, .ad-scope) .ad-font-bold { font-weight: 700; }
-:is(.page-admin, .ad-scope) .ad-font-italic { font-weight: 400; font-style: italic; }
+:is(.page-admin, .adm-scope) .adm-font-bold { font-weight: 700; }
+:is(.page-admin, .adm-scope) .adm-font-italic { font-weight: 400; font-style: italic; }
 
 /* ── Színkombinációk: 5 preset + „Egyedi” (3 oszlop asztalon) ────────── */
-:is(.page-admin, .ad-scope) .ad-presets {
+:is(.page-admin, .adm-scope) .adm-presets {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--ad-gap);
+    gap: var(--adm-gap);
     padding: 0 var(--cell-x);
 }
-:is(.page-admin, .ad-scope) .ad-preset {
+:is(.page-admin, .adm-scope) .adm-preset {
     display: flex;
     flex-direction: column;
     align-items: stretch;
@@ -5382,25 +5386,25 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     -webkit-tap-highlight-color: transparent;
     transition: border-color 160ms ease, background-color 160ms ease;
 }
-:is(.page-admin, .ad-scope) .ad-preset:hover { background: var(--cream); }
-:is(.page-admin, .ad-scope) .ad-preset:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-:is(.page-admin, .ad-scope) .ad-preset[aria-pressed="true"],
-:is(.page-admin, .ad-scope) .ad-preset.is-selected {
+:is(.page-admin, .adm-scope) .adm-preset:hover { background: var(--cream); }
+:is(.page-admin, .adm-scope) .adm-preset:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+:is(.page-admin, .adm-scope) .adm-preset[aria-pressed="true"],
+:is(.page-admin, .adm-scope) .adm-preset.is-selected {
     border-color: var(--accent);
     box-shadow: inset 0 0 0 1px var(--accent);
 }
-:is(.page-admin, .ad-scope) .ad-preset--custom { cursor: default; }
-:is(.page-admin, .ad-scope) .ad-preset--custom:hover { background: var(--bg); }
-:is(.page-admin, .ad-scope) .ad-preset--custom:not(.is-selected) { border-style: dashed; }
-:is(.page-admin, .ad-scope) .ad-preset-name { overflow-wrap: anywhere; }
-:is(.page-admin, .ad-scope) .ad-preset-swatch {
+:is(.page-admin, .adm-scope) .adm-preset--custom { cursor: default; }
+:is(.page-admin, .adm-scope) .adm-preset--custom:hover { background: var(--bg); }
+:is(.page-admin, .adm-scope) .adm-preset--custom:not(.is-selected) { border-style: dashed; }
+:is(.page-admin, .adm-scope) .adm-preset-name { overflow-wrap: anywhere; }
+:is(.page-admin, .adm-scope) .adm-preset-swatch {
     display: flex;
     align-items: center;
     gap: 5px;
     padding: 9px 8px;
     border: 1px solid var(--grid-line);
 }
-:is(.page-admin, .ad-scope) .ad-preset-dot {
+:is(.page-admin, .adm-scope) .adm-preset-dot {
     display: block;
     flex: 0 0 auto;
     width: 14px;
@@ -5410,12 +5414,12 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
 }
 
 /* ── Egyéni színek: soronként picker + hex mező ──────────────────────── */
-:is(.page-admin, .ad-scope) .ad-colors {
+:is(.page-admin, .adm-scope) .adm-colors {
     display: flex;
     flex-direction: column;
     padding: 0 var(--cell-x);
 }
-:is(.page-admin, .ad-scope) .ad-color-row {
+:is(.page-admin, .adm-scope) .adm-color-row {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 44px 132px minmax(120px, 1.3fr);
     align-items: center;
@@ -5423,8 +5427,8 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     padding: 8px 0;
     border-bottom: 1px solid var(--grid-line);
 }
-:is(.page-admin, .ad-scope) .ad-color-row:last-child { border-bottom: 0; }
-:is(.page-admin, .ad-scope) .ad-color-pick {
+:is(.page-admin, .adm-scope) .adm-color-row:last-child { border-bottom: 0; }
+:is(.page-admin, .adm-scope) .adm-color-pick {
     width: 44px;
     height: 44px;
     margin: 0;
@@ -5436,11 +5440,11 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     -webkit-appearance: none;
     appearance: none;
 }
-:is(.page-admin, .ad-scope) .ad-color-pick::-webkit-color-swatch-wrapper { padding: 0; }
-:is(.page-admin, .ad-scope) .ad-color-pick::-webkit-color-swatch { border: 0; border-radius: 0; }
-:is(.page-admin, .ad-scope) .ad-color-pick::-moz-color-swatch { border: 0; border-radius: 0; }
-:is(.page-admin, .ad-scope) .ad-color-pick:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-:is(.page-admin, .ad-scope) .ad-input.ad-hex {
+:is(.page-admin, .adm-scope) .adm-color-pick::-webkit-color-swatch-wrapper { padding: 0; }
+:is(.page-admin, .adm-scope) .adm-color-pick::-webkit-color-swatch { border: 0; border-radius: 0; }
+:is(.page-admin, .adm-scope) .adm-color-pick::-moz-color-swatch { border: 0; border-radius: 0; }
+:is(.page-admin, .adm-scope) .adm-color-pick:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+:is(.page-admin, .adm-scope) .adm-input.adm-hex {
     min-width: 132px;
     width: 100%;
     min-height: 44px;
@@ -5451,17 +5455,17 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     letter-spacing: 0.04em;
     text-transform: lowercase;
 }
-:is(.page-admin, .ad-scope) .ad-input.ad-hex:focus-visible { outline: 2px solid var(--ink); outline-offset: 0; }
-:is(.page-admin, .ad-scope) .ad-input.ad-hex.is-invalid {
-    border-color: var(--ad-bad);
-    box-shadow: inset 0 0 0 1px var(--ad-bad);
+:is(.page-admin, .adm-scope) .adm-input.adm-hex:focus-visible { outline: 2px solid var(--ink); outline-offset: 0; }
+:is(.page-admin, .adm-scope) .adm-input.adm-hex.is-invalid {
+    border-color: var(--adm-bad);
+    box-shadow: inset 0 0 0 1px var(--adm-bad);
 }
-:is(.page-admin, .ad-scope) .ad-input.ad-hex.is-invalid:focus-visible { outline-color: var(--ad-bad); }
+:is(.page-admin, .adm-scope) .adm-input.adm-hex.is-invalid:focus-visible { outline-color: var(--adm-bad); }
 
 /* ── Szín-minta a sor 4. oszlopában (a hex jobb oldalán) ─────────────────
    Minden elem a theme CSS-tokeneket használja — picker / hex / preset /
    betűváltás után az applyTheme() azonnal átfesti, külön frissítő kód nincs. */
-:is(.page-admin, .ad-scope) .ad-color-sample {
+:is(.page-admin, .adm-scope) .adm-color-sample {
     display: inline-flex;
     align-items: center;
     justify-self: start;
@@ -5471,7 +5475,7 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     line-height: 1.2;
     color: var(--ink);
 }
-:is(.page-admin, .ad-scope) .ad-sample-chip {
+:is(.page-admin, .adm-scope) .adm-sample-chip {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -5486,8 +5490,8 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     letter-spacing: 0.02em;
     line-height: 1;
 }
-:is(.page-admin, .ad-scope) .ad-color-sample--dim .ad-sample-chip { background: var(--dim); }
-:is(.page-admin, .ad-scope) .ad-sample-text {
+:is(.page-admin, .adm-scope) .adm-color-sample--dim .adm-sample-chip { background: var(--dim); }
+:is(.page-admin, .adm-scope) .adm-sample-text {
     display: block;
     min-width: 0;
     max-width: 100%;
@@ -5496,29 +5500,29 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     white-space: nowrap;
     color: var(--ink);
 }
-:is(.page-admin, .ad-scope) .ad-sample-ink {
+:is(.page-admin, .adm-scope) .adm-sample-ink {
     font-size: 0.98rem;
     font-weight: 700;
     letter-spacing: 0;
 }
-:is(.page-admin, .ad-scope) .ad-sample-ink2 {
+:is(.page-admin, .adm-scope) .adm-sample-ink2 {
     font-size: 0.92rem;
     font-weight: 400;
     letter-spacing: 0;
     color: var(--ink-2);
 }
-:is(.page-admin, .ad-scope) .ad-sample-rule {
+:is(.page-admin, .adm-scope) .adm-sample-rule {
     display: flex;
     flex-direction: column;
     gap: 5px;
     width: 64px;
 }
-:is(.page-admin, .ad-scope) .ad-sample-rule i {
+:is(.page-admin, .adm-scope) .adm-sample-rule i {
     display: block;
     height: 1px;
     background: var(--rule);
 }
-:is(.page-admin, .ad-scope) .ad-color-sample--accent .ad-tulip {
+:is(.page-admin, .adm-scope) .adm-color-sample--accent .adm-tulip {
     display: block;
     flex: none;
     width: 24px;
@@ -5528,13 +5532,13 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
 }
 
 /* ── Kontraszt-kijelzés (WCAG): 4.5 alatt piros, fölötte zöld ────────── */
-:is(.page-admin, .ad-scope) .ad-contrast {
+:is(.page-admin, .adm-scope) .adm-contrast {
     display: flex;
     flex-wrap: wrap;
     gap: 8px clamp(16px, 2.6vw, 34px);
     padding: 16px var(--cell-x) 0;
 }
-:is(.page-admin, .ad-scope) .ad-contrast-item {
+:is(.page-admin, .adm-scope) .adm-contrast-item {
     display: inline-flex;
     align-items: baseline;
     gap: 8px;
@@ -5547,7 +5551,7 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     text-transform: uppercase;
     color: var(--ink-2);
 }
-:is(.page-admin, .ad-scope) .ad-contrast-val {
+:is(.page-admin, .adm-scope) .adm-contrast-val {
     font-size: 0.98rem;
     font-weight: 700;
     letter-spacing: 0.02em;
@@ -5555,111 +5559,111 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     font-variant-numeric: tabular-nums;
     color: var(--ink-2);
 }
-:is(.page-admin, .ad-scope) .ad-contrast-item.is-ok .ad-contrast-val { color: var(--ad-ok); }
-:is(.page-admin, .ad-scope) .ad-contrast-item.is-bad .ad-contrast-val,
-:is(.page-admin, .ad-scope) .ad-contrast-item.is-bad .ad-contrast-label { color: var(--ad-bad); }
+:is(.page-admin, .adm-scope) .adm-contrast-item.is-ok .adm-contrast-val { color: var(--adm-ok); }
+:is(.page-admin, .adm-scope) .adm-contrast-item.is-bad .adm-contrast-val,
+:is(.page-admin, .adm-scope) .adm-contrast-item.is-bad .adm-contrast-label { color: var(--adm-bad); }
 
 @media (max-width: 960px) {
-    :is(.page-admin, .ad-scope) .ad-appearance { padding: 24px 0 36px; }
-    :is(.page-admin, .ad-scope) .ad-appearance-head {
+    :is(.page-admin, .adm-scope) .adm-appearance { padding: 24px 0 36px; }
+    :is(.page-admin, .adm-scope) .adm-appearance-head {
         flex-direction: column;
         align-items: flex-start;
         padding: 0 20px 16px;
         gap: 8px;
     }
-    :is(.page-admin, .ad-scope) .ad-appearance-reset { align-self: flex-start; min-height: 44px; }
-    :is(.page-admin, .ad-scope) .ad-appearance-h { padding: 0 20px; }
-    :is(.page-admin, .ad-scope) .ad-fonts { grid-template-columns: 1fr; padding: 0 20px; }
-    :is(.page-admin, .ad-scope) .ad-font-card { padding: 16px; }
-    :is(.page-admin, .ad-scope) .ad-font-title { font-size: 1.45rem; }
-    :is(.page-admin, .ad-scope) .ad-presets { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0 20px; }
-    :is(.page-admin, .ad-scope) .ad-colors { padding: 0 20px; }
-    :is(.page-admin, .ad-scope) .ad-color-row { grid-template-columns: minmax(0, 1fr) 44px 132px; gap: 8px 10px; }
-    :is(.page-admin, .ad-scope) .ad-color-sample { grid-column: 1 / -1; }
-    :is(.page-admin, .ad-scope) .ad-contrast { padding: 14px 20px 0; }
+    :is(.page-admin, .adm-scope) .adm-appearance-reset { align-self: flex-start; min-height: 44px; }
+    :is(.page-admin, .adm-scope) .adm-appearance-h { padding: 0 20px; }
+    :is(.page-admin, .adm-scope) .adm-fonts { grid-template-columns: 1fr; padding: 0 20px; }
+    :is(.page-admin, .adm-scope) .adm-font-card { padding: 16px; }
+    :is(.page-admin, .adm-scope) .adm-font-title { font-size: 1.45rem; }
+    :is(.page-admin, .adm-scope) .adm-presets { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0 20px; }
+    :is(.page-admin, .adm-scope) .adm-colors { padding: 0 20px; }
+    :is(.page-admin, .adm-scope) .adm-color-row { grid-template-columns: minmax(0, 1fr) 44px 132px; gap: 8px 10px; }
+    :is(.page-admin, .adm-scope) .adm-color-sample { grid-column: 1 / -1; }
+    :is(.page-admin, .adm-scope) .adm-contrast { padding: 14px 20px 0; }
 }
 
 @media (max-width: 960px) {
-    :is(.page-admin, .ad-scope) .ad-bar {
+    :is(.page-admin, .adm-scope) .adm-bar {
         display: block;
         padding: calc(env(safe-area-inset-top, 0px) + 68px) 20px 14px;
     }
-    :is(.page-admin, .ad-scope) .ad-bar-left { padding-left: 0; }
-    :is(.page-admin, .ad-scope) .ad-bar-right { display: none; }
-    :is(.page-admin, .ad-scope) .ad-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 0; }
-    :is(.page-admin, .ad-scope) .ad-tab {
+    :is(.page-admin, .adm-scope) .adm-bar-left { padding-left: 0; }
+    :is(.page-admin, .adm-scope) .adm-bar-right { display: none; }
+    :is(.page-admin, .adm-scope) .adm-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 0; }
+    :is(.page-admin, .adm-scope) .adm-tab {
         min-height: 68px;
         padding: 10px 10px 9px;
         border-bottom: 1px solid var(--grid-line);
     }
-    :is(.page-admin, .ad-scope) .ad-tab:nth-child(3n + 1) { border-left: 0; }
-    :is(.page-admin, .ad-scope) .ad-tab-title { margin-top: 5px; font-size: 0.86rem; }
-    :is(.page-admin, .ad-scope) .ad-tab-state { padding-top: 6px; font-size: 10px; }
-    :is(.page-admin, .ad-scope) .ad-row { display: block; padding: 14px 20px; }
-    :is(.page-admin, .ad-scope) .ad-row-label { padding: 0 0 8px; }
-    :is(.page-admin, .ad-scope) .ad-row-control { padding: 0; }
-    :is(.page-admin, .ad-scope) .ad-pair { grid-template-columns: 1fr; gap: 12px 0; }
-    :is(.page-admin, .ad-scope) .ad-input, :is(.page-admin, .ad-scope) .ad-area { font-size: 1rem; }
-    :is(.page-admin, .ad-scope) .ad-item-row { display: flex; flex-direction: column; align-items: stretch; }
-    :is(.page-admin, .ad-scope) .ad-item-toggle { min-height: 48px; padding: 12px 20px; }
-    :is(.page-admin, .ad-scope) .ad-tools { padding: 0 20px 10px; justify-content: flex-start; }
-    :is(.page-admin, .ad-scope) .ad-confirm { justify-content: flex-start; }
-    :is(.page-admin, .ad-scope) .ad-tool { width: 44px; height: 44px; }
-    :is(.page-admin, .ad-scope) .ad-linkbtn { min-height: 44px; }
-    :is(.page-admin, .ad-scope) .ad-year { padding: 18px 20px 8px; }
-    :is(.page-admin, .ad-scope) .ad-item-body .ad-row { padding: 14px 20px; }
-    :is(.page-admin, .ad-scope) .ad-item-body .ad-row-label { padding-left: 0; }
-    :is(.page-admin, .ad-scope) .ad-prog-fields { grid-template-columns: 1fr; gap: 10px 0; }
-    :is(.page-admin, .ad-scope) .ad-conc { grid-template-columns: minmax(0, 1fr); }
-    :is(.page-admin, .ad-scope) .ad-conc-list-col { border-right: 0; }
-    :is(.page-admin, .ad-scope) .ad-conc.is-mobile-detail .ad-conc-list-col { display: none; }
-    :is(.page-admin, .ad-scope) .ad-conc:not(.is-mobile-detail) .ad-conc-detail { display: none; }
-    :is(.page-admin, .ad-scope) .ad-conc-list { max-height: none; overflow-y: visible; }
-    :is(.page-admin, .ad-scope) .ad-conc-add { padding: 0 20px; min-height: 52px; }
-    :is(.page-admin, .ad-scope) .ad-conc-searchwrap { padding: 10px 20px; }
-    :is(.page-admin, .ad-scope) .ad-conc-search { min-height: 44px; font-size: 1rem; }
-    :is(.page-admin, .ad-scope) .ad-seg { padding: 10px 20px; }
-    :is(.page-admin, .ad-scope) .ad-seg-btn { min-height: 44px; }
-    :is(.page-admin, .ad-scope) .ad-conc-list .ad-year { padding: 18px 20px 8px; }
-    :is(.page-admin, .ad-scope) .ad-conc-row { padding: 12px 20px 12px 16px; min-height: 56px; }
-    :is(.page-admin, .ad-scope) .ad-conc-detail { padding: 0 20px 10px; }
-    :is(.page-admin, .ad-scope) .ad-conc-back { display: inline-flex; margin-top: 8px; min-height: 44px; }
-    :is(.page-admin, .ad-scope) .ad-conc-head { padding-top: 10px; }
-    :is(.page-admin, .ad-scope) .ad-rec-list { max-height: none; overflow-y: visible; }
-    :is(.page-admin, .ad-scope) .ad-ele-list { max-height: none; overflow-y: visible; }
-    :is(.page-admin, .ad-scope) .ad-ele-rowtools { padding-right: 20px; }
-    :is(.page-admin, .ad-scope) .ad-ele-rowtools .ad-tool,
-    :is(.page-admin, .ad-scope) .ad-ele-ed-tool { width: 44px; height: 44px; }
-    :is(.page-admin, .ad-scope) .ad-ele-item-heads { display: none; }
-    :is(.page-admin, .ad-scope) .ad-ele-items { padding: 8px 0 0; }
-    :is(.page-admin, .ad-scope) .ad-ele-itemrow { grid-template-columns: minmax(0, 1fr); gap: 10px 0; }
-    :is(.page-admin, .ad-scope) .ad-ele-itemtools { padding-top: 0; justify-content: flex-start; }
-    :is(.page-admin, .ad-scope) .ad-ele-itemdel { width: 44px; height: 44px; }
-    :is(.page-admin, .ad-scope) .ad-social-row { grid-template-columns: minmax(0, 1fr); gap: 10px 0; }
-    :is(.page-admin, .ad-scope) .ad-social-tools { padding-top: 0; justify-content: flex-start; }
-    :is(.page-admin, .ad-scope) .ad-social-del { width: 44px; height: 44px; }
-    :is(.page-admin, .ad-scope) .ad-social-addrow { padding: 14px 0 4px; }
-    :is(.page-admin, .ad-scope) .ad-proj-list { max-height: none; overflow-y: visible; }
-    :is(.page-admin, .ad-scope) .ad-proj-preview { max-width: none; }
-    :is(.page-admin, .ad-scope) .ad-conc-photo { max-width: none; }
-    :is(.page-admin, .ad-scope) .ad-proj-focus { max-width: none; }
-    :is(.page-admin, .ad-scope) .ad-proj-focusrow { grid-template-columns: 74px minmax(0, 1fr) 44px; }
-    :is(.page-admin, .ad-scope) .ad-proj-focusrow input[type="range"] { min-height: 44px; }
-    :is(.page-admin, .ad-scope) .ad-rec-row-tools,
-    :is(.page-admin, .ad-scope) .ad-rec-rowtools { padding-right: 20px; }
-    :is(.page-admin, .ad-scope) .ad-rec-rowtools .ad-tool,
-    :is(.page-admin, .ad-scope) .ad-rec-ed-tool { width: 44px; height: 44px; }
-    :is(.page-admin, .ad-scope) .ad-rec-preview { max-width: none; }
-    :is(.page-admin, .ad-scope) .ad-cgrid2 { grid-template-columns: 1fr; gap: 12px 0; }
-    :is(.page-admin, .ad-scope) .ad-bi-actions .ad-linkbtn { min-height: 44px; }
-    :is(.page-admin, .ad-scope) .ad-cprog-item { grid-template-columns: minmax(0, 1fr); }
-    :is(.page-admin, .ad-scope) .ad-cprog-grid { grid-template-columns: minmax(0, 1fr); gap: 12px 0; }
-    :is(.page-admin, .ad-scope) .ad-cprog-del { justify-self: start; }
-    :is(.page-admin, .ad-scope) .ad-add { padding: 0 20px; min-height: 52px; }
-    :is(.page-admin, .ad-scope) .ad-notice { padding: 12px 20px; }
-    :is(.page-admin, .ad-scope) .ad-empty { padding: 40px 20px; }
-    :is(.page-admin, .ad-scope) .ad-btn { min-height: 44px; }
-    :is(.page-admin, .ad-scope) .ad-mbar {
+    :is(.page-admin, .adm-scope) .adm-tab:nth-child(3n + 1) { border-left: 0; }
+    :is(.page-admin, .adm-scope) .adm-tab-title { margin-top: 5px; font-size: 0.86rem; }
+    :is(.page-admin, .adm-scope) .adm-tab-state { padding-top: 6px; font-size: 10px; }
+    :is(.page-admin, .adm-scope) .adm-row { display: block; padding: 14px 20px; }
+    :is(.page-admin, .adm-scope) .adm-row-label { padding: 0 0 8px; }
+    :is(.page-admin, .adm-scope) .adm-row-control { padding: 0; }
+    :is(.page-admin, .adm-scope) .adm-pair { grid-template-columns: 1fr; gap: 12px 0; }
+    :is(.page-admin, .adm-scope) .adm-input, :is(.page-admin, .adm-scope) .adm-area { font-size: 1rem; }
+    :is(.page-admin, .adm-scope) .adm-item-row { display: flex; flex-direction: column; align-items: stretch; }
+    :is(.page-admin, .adm-scope) .adm-item-toggle { min-height: 48px; padding: 12px 20px; }
+    :is(.page-admin, .adm-scope) .adm-tools { padding: 0 20px 10px; justify-content: flex-start; }
+    :is(.page-admin, .adm-scope) .adm-confirm { justify-content: flex-start; }
+    :is(.page-admin, .adm-scope) .adm-tool { width: 44px; height: 44px; }
+    :is(.page-admin, .adm-scope) .adm-linkbtn { min-height: 44px; }
+    :is(.page-admin, .adm-scope) .adm-year { padding: 18px 20px 8px; }
+    :is(.page-admin, .adm-scope) .adm-item-body .adm-row { padding: 14px 20px; }
+    :is(.page-admin, .adm-scope) .adm-item-body .adm-row-label { padding-left: 0; }
+    :is(.page-admin, .adm-scope) .adm-prog-fields { grid-template-columns: 1fr; gap: 10px 0; }
+    :is(.page-admin, .adm-scope) .adm-conc { grid-template-columns: minmax(0, 1fr); }
+    :is(.page-admin, .adm-scope) .adm-conc-list-col { border-right: 0; }
+    :is(.page-admin, .adm-scope) .adm-conc.is-mobile-detail .adm-conc-list-col { display: none; }
+    :is(.page-admin, .adm-scope) .adm-conc:not(.is-mobile-detail) .adm-conc-detail { display: none; }
+    :is(.page-admin, .adm-scope) .adm-conc-list { max-height: none; overflow-y: visible; }
+    :is(.page-admin, .adm-scope) .adm-conc-add { padding: 0 20px; min-height: 52px; }
+    :is(.page-admin, .adm-scope) .adm-conc-searchwrap { padding: 10px 20px; }
+    :is(.page-admin, .adm-scope) .adm-conc-search { min-height: 44px; font-size: 1rem; }
+    :is(.page-admin, .adm-scope) .adm-seg { padding: 10px 20px; }
+    :is(.page-admin, .adm-scope) .adm-seg-btn { min-height: 44px; }
+    :is(.page-admin, .adm-scope) .adm-conc-list .adm-year { padding: 18px 20px 8px; }
+    :is(.page-admin, .adm-scope) .adm-conc-row { padding: 12px 20px 12px 16px; min-height: 56px; }
+    :is(.page-admin, .adm-scope) .adm-conc-detail { padding: 0 20px 10px; }
+    :is(.page-admin, .adm-scope) .adm-conc-back { display: inline-flex; margin-top: 8px; min-height: 44px; }
+    :is(.page-admin, .adm-scope) .adm-conc-head { padding-top: 10px; }
+    :is(.page-admin, .adm-scope) .adm-rec-list { max-height: none; overflow-y: visible; }
+    :is(.page-admin, .adm-scope) .adm-ele-list { max-height: none; overflow-y: visible; }
+    :is(.page-admin, .adm-scope) .adm-ele-rowtools { padding-right: 20px; }
+    :is(.page-admin, .adm-scope) .adm-ele-rowtools .adm-tool,
+    :is(.page-admin, .adm-scope) .adm-ele-ed-tool { width: 44px; height: 44px; }
+    :is(.page-admin, .adm-scope) .adm-ele-item-heads { display: none; }
+    :is(.page-admin, .adm-scope) .adm-ele-items { padding: 8px 0 0; }
+    :is(.page-admin, .adm-scope) .adm-ele-itemrow { grid-template-columns: minmax(0, 1fr); gap: 10px 0; }
+    :is(.page-admin, .adm-scope) .adm-ele-itemtools { padding-top: 0; justify-content: flex-start; }
+    :is(.page-admin, .adm-scope) .adm-ele-itemdel { width: 44px; height: 44px; }
+    :is(.page-admin, .adm-scope) .adm-social-row { grid-template-columns: minmax(0, 1fr); gap: 10px 0; }
+    :is(.page-admin, .adm-scope) .adm-social-tools { padding-top: 0; justify-content: flex-start; }
+    :is(.page-admin, .adm-scope) .adm-social-del { width: 44px; height: 44px; }
+    :is(.page-admin, .adm-scope) .adm-social-addrow { padding: 14px 0 4px; }
+    :is(.page-admin, .adm-scope) .adm-proj-list { max-height: none; overflow-y: visible; }
+    :is(.page-admin, .adm-scope) .adm-proj-preview { max-width: none; }
+    :is(.page-admin, .adm-scope) .adm-conc-photo { max-width: none; }
+    :is(.page-admin, .adm-scope) .adm-proj-focus { max-width: none; }
+    :is(.page-admin, .adm-scope) .adm-proj-focusrow { grid-template-columns: 74px minmax(0, 1fr) 44px; }
+    :is(.page-admin, .adm-scope) .adm-proj-focusrow input[type="range"] { min-height: 44px; }
+    :is(.page-admin, .adm-scope) .adm-rec-row-tools,
+    :is(.page-admin, .adm-scope) .adm-rec-rowtools { padding-right: 20px; }
+    :is(.page-admin, .adm-scope) .adm-rec-rowtools .adm-tool,
+    :is(.page-admin, .adm-scope) .adm-rec-ed-tool { width: 44px; height: 44px; }
+    :is(.page-admin, .adm-scope) .adm-rec-preview { max-width: none; }
+    :is(.page-admin, .adm-scope) .adm-cgrid2 { grid-template-columns: 1fr; gap: 12px 0; }
+    :is(.page-admin, .adm-scope) .adm-bi-actions .adm-linkbtn { min-height: 44px; }
+    :is(.page-admin, .adm-scope) .adm-cprog-item { grid-template-columns: minmax(0, 1fr); }
+    :is(.page-admin, .adm-scope) .adm-cprog-grid { grid-template-columns: minmax(0, 1fr); gap: 12px 0; }
+    :is(.page-admin, .adm-scope) .adm-cprog-del { justify-self: start; }
+    :is(.page-admin, .adm-scope) .adm-add { padding: 0 20px; min-height: 52px; }
+    :is(.page-admin, .adm-scope) .adm-notice { padding: 12px 20px; }
+    :is(.page-admin, .adm-scope) .adm-empty { padding: 40px 20px; }
+    :is(.page-admin, .adm-scope) .adm-btn { min-height: 44px; }
+    :is(.page-admin, .adm-scope) .adm-mbar {
         position: sticky;
         bottom: 0;
         z-index: 5;
@@ -5671,22 +5675,22 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
         background: var(--bg);
         border-top: 1px solid var(--grid-line);
     }
-    :is(.page-admin, .ad-scope) .ad-mbar .ad-status { grid-column: 1 / -1; font-size: 10px; letter-spacing: 0.08em; min-height: 14px; }
-    :is(.page-admin, .ad-scope) .ad-mbar .ad-linkbtn { grid-column: 1; justify-self: start; min-height: 44px; padding: 0; font-size: 11px; letter-spacing: 0.08em; }
-    :is(.page-admin, .ad-scope) .ad-mbar .ad-btn { grid-column: 2; justify-self: end; min-width: 148px; padding: 0 14px; font-size: 11px; letter-spacing: 0.1em; }
-    :is(.page-admin, .ad-scope) .ad-mfoot {
+    :is(.page-admin, .adm-scope) .adm-mbar .adm-status { grid-column: 1 / -1; font-size: 10px; letter-spacing: 0.08em; min-height: 14px; }
+    :is(.page-admin, .adm-scope) .adm-mbar .adm-linkbtn { grid-column: 1; justify-self: start; min-height: 44px; padding: 0; font-size: 11px; letter-spacing: 0.08em; }
+    :is(.page-admin, .adm-scope) .adm-mbar .adm-btn { grid-column: 2; justify-self: end; min-width: 148px; padding: 0 14px; font-size: 11px; letter-spacing: 0.1em; }
+    :is(.page-admin, .adm-scope) .adm-mfoot {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         gap: 4px 18px;
         padding: 18px 20px calc(20px + env(safe-area-inset-bottom, 0px));
     }
-    :is(.page-admin, .ad-scope) .ad-mfoot .ad-linkbtn { min-height: 44px; }
+    :is(.page-admin, .adm-scope) .adm-mfoot .adm-linkbtn { min-height: 44px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    :is(.page-admin, .ad-scope) .ad-tab,
-    :is(.page-admin, .ad-scope) .ad-btn { transition: none; }
+    :is(.page-admin, .adm-scope) .adm-tab,
+    :is(.page-admin, .adm-scope) .adm-btn { transition: none; }
 }
 
 /* ── Kijelentkezés az Admin menüpont helyén (csak az /admin/ lapon, bejelentkezve) ──
@@ -5725,7 +5729,7 @@ button.admin-strip {
    A /koncertek/ lapon a „Szerkesztés” gombra a naptár rejtve, helyette a
    <main>-ben (a fejléc alatt) az #e-konc-edit host: ugyanaz a mester–részlet
    koncert-szerkesztő, mint az /admin/ Koncertek fülén (concerts-editor.js;
-   a host .ad-scope, így az admin .ad-* szabályai érvényesek rá). A hostot az
+   a host .adm-scope, így az admin .adm-* szabályai érvényesek rá). A hostot az
    inline-edit.js injektálja, csak edit módban; kijelentkezve semmi nem
    jelenik meg. Kilépéskor a host eltűnik, a naptár-réteg (a DOM megmarad)
    újra látszik.
@@ -5755,14 +5759,14 @@ html.is-editing.page-lock body { -webkit-user-select: auto; user-select: auto; }
    placeholder) tetejét lenyomjuk, hogy ne takarja a fejlécet / a Törlés
    gombot. A „Válassz koncertet…” placeholder így közvetlenül a felső
    padding (12px) után, a bal oszlop első sorához igazítva áll. */
-html.is-editing:has(main.page-koncert) .e-konc .ad-conc-editor { padding-top: 56px; }
+html.is-editing:has(main.page-koncert) .e-konc .adm-conc-editor { padding-top: 56px; }
 
 /* ═══════════════════════════════════════════════════════════════════════
    FELVÉTELEK LAP — szerkesztő nézet (bejelentkezve, edit mód)
    A /felvetelek/ lapon a „Szerkesztés” gombra a felvétel-sávok rejtve,
    helyette a <main>-ben az #e-felv-edit host: ugyanaz a mester–részlet
    felvétel-szerkesztő, mint az /admin/ Felvételek fülén
-   (recordings-editor.js; a host .ad-scope, így az admin .ad-* szabályai
+   (recordings-editor.js; a host .adm-scope, így az admin .adm-* szabályai
    érvényesek rá). A hostot az inline-edit.js injektálja, csak edit módban;
    kijelentkezve semmi nem jelenik meg. Kilépéskor a host eltűnik, a sávok
    a szerkesztett modellel újra látszanak.
@@ -5781,11 +5785,11 @@ html.is-editing .page-felvetelek > .temp-grid { display: none !important; }
 /* A felvétel-szerkesztő nézetben a klaszter a jobb oszlop teteje fölé ül:
    a részlet tetejét lenyomjuk, hogy ne takarja a fejlécet / a Törlés gombot
    (mint a /koncertek/ szerkesztő nézetben). */
-html.is-editing:has(main.page-felvetelek) .e-felv .ad-conc-detail { padding-top: 56px; }
+html.is-editing:has(main.page-felvetelek) .e-felv .adm-conc-detail { padding-top: 56px; }
 /* Mobilon a fab a „← Vissza a listához” gomb fölé lógna: a részlet tetejét
    tovább nyomjuk, hogy a vissza-link a fab alatt kezdődjön. */
 @media (max-width: 960px) {
-    html.is-editing:has(main.page-felvetelek) .e-felv .ad-conc-detail { padding-top: 92px; }
+    html.is-editing:has(main.page-felvetelek) .e-felv .adm-conc-detail { padding-top: 92px; }
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
@@ -5793,7 +5797,7 @@ html.is-editing:has(main.page-felvetelek) .e-felv .ad-conc-detail { padding-top:
    - .m-edit-top: in-flow sticky felső sáv a <main.page> első gyermeke
      (bal „← Mentés és kilépés", jobb az oldal neve); a fixed .edit-fab
      mobilon rejtve.
-   - A szerkesztő-listák (.ad-conc-list-col) ≈ 1 képernyő magasak, belső
+   - A szerkesztő-listák (.adm-conc-list-col) ≈ 1 képernyő magasak, belső
      görgetéssel; a sor címe 1 sor (ellipsis).
    - Touch méretek: .p-zoom csík ≥44px, range thumb ≥24px, 390-en belül.
    - A tartalom alja ne érjen a fixed .edit-bar alá.
@@ -5910,29 +5914,29 @@ html.is-editing:has(main.page-felvetelek) .e-felv .ad-conc-detail { padding-top:
     /* Mobil szerkesztő-listák: a lista-oszlop ≈ 1 képernyő magas, belső
        görgetéssel (a hosszú dokumentumflow helyett). A gomb/szűrő sáv a
        görgető tetején sticky marad. */
-    html.is-editing .ad-scope .ad-conc-list-col {
+    html.is-editing .adm-scope .adm-conc-list-col {
         max-height: calc(100dvh - 48px - 64px - 96px);
         overflow-y: auto;
         -webkit-overflow-scrolling: touch;
         overscroll-behavior: contain;
     }
-    html.is-editing .ad-scope .ad-conc-tools {
+    html.is-editing .adm-scope .adm-conc-tools {
         position: sticky;
         top: 0;
         z-index: 2;
         background: var(--bg);
     }
     /* A sor címe 1 sor (ellipsis). */
-    html.is-editing .ad-scope .ad-conc-row-title {
+    html.is-editing .adm-scope .adm-conc-row-title {
         overflow: hidden;
         white-space: nowrap;
         text-overflow: ellipsis;
         overflow-wrap: normal;
     }
     /* A régi fab-hely miatti felső térköz mobilon nem kell. */
-    html.is-editing:has(main.page-koncert) .e-konc .ad-conc-detail,
-    html.is-editing:has(main.page-koncert) .e-konc .ad-conc-editor,
-    html.is-editing:has(main.page-felvetelek) .e-felv .ad-conc-detail { padding-top: 0; }
+    html.is-editing:has(main.page-koncert) .e-konc .adm-conc-detail,
+    html.is-editing:has(main.page-koncert) .e-konc .adm-conc-editor,
+    html.is-editing:has(main.page-felvetelek) .e-felv .adm-conc-detail { padding-top: 0; }
 
     /* Touch méretek: .p-zoom csík ≥44px, range thumb ≥24px, 390-en belül. */
     .p-photo .p-zoom,

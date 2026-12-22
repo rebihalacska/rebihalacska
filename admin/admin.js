@@ -230,7 +230,7 @@
     function clone(v) { return JSON.parse(JSON.stringify(v)); }
     function pad2(n) { return (n < 10 ? "0" : "") + n; }
     function slug(s) { return String(s).replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-+|-+$/g, ""); }
-    function fid(path) { return "ad-f-" + slug(path); }
+    function fid(path) { return "adm-f-" + slug(path); }
     function todayIso() {
         var d = new Date();
         return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
@@ -363,14 +363,14 @@
     }
     function autosizeAll(root) {
         if (!root || !root.querySelectorAll) return;
-        var areas = root.querySelectorAll("textarea.ad-area");
+        var areas = root.querySelectorAll("textarea.adm-area");
         for (var i = 0; i < areas.length; i++) autosize(areas[i]);
     }
 
     function makeField(o) {
         var id = o.id || fid(o.path);
         var tag = o.multiline ? "textarea" : "input";
-        var attrs = { id: id, "data-path": o.path, "data-focus-id": id, class: o.multiline ? "ad-area" : "ad-input" };
+        var attrs = { id: id, "data-path": o.path, "data-focus-id": id, class: o.multiline ? "adm-area" : "adm-input" };
         if (!o.multiline) attrs.type = o.type || "text";
         if (o.placeholder) attrs.placeholder = o.placeholder;
         if (o.maxlength) attrs.maxlength = String(o.maxlength);
@@ -381,18 +381,18 @@
         input.value = o.value == null ? "" : String(o.value);
         if (o.multiline && o.rows) input.rows = o.rows;
 
-        var errId = "ad-e-" + slug(o.path);
-        var err = el("p", { class: "ad-err", id: errId });
+        var errId = "adm-e-" + slug(o.path);
+        var err = el("p", { class: "adm-err", id: errId });
         input.setAttribute("aria-describedby", errId);
-        var count = el("span", { class: "ad-count", "aria-hidden": "true", hidden: true });
+        var count = el("span", { class: "adm-count", "aria-hidden": "true", hidden: true });
         var labelEl = null;
         if (o.labelText) {
-            labelEl = el("label", { class: "ad-tag", "for": id },
+            labelEl = el("label", { class: "adm-tag", "for": id },
                 o.srPrefix ? el("span", { class: "sr-only", text: o.srPrefix + " " }) : null,
                 o.labelText);
         }
-        var wrap = el("div", { class: "ad-field" }, labelEl, input,
-            el("div", { class: "ad-field-foot" }, err, count));
+        var wrap = el("div", { class: "adm-field" }, labelEl, input,
+            el("div", { class: "adm-field-foot" }, err, count));
 
         function applyError(msg) {
             if (msg) {
@@ -437,19 +437,19 @@
     }
 
     function singleRow(labelText, field, helpText) {
-        var label = el("label", { class: "ad-label", "for": field.id, text: labelText });
-        return el("div", { class: "ad-row" },
-            el("div", { class: "ad-row-label" }, label),
-            el("div", { class: "ad-row-control" }, field.node,
-                helpText ? el("p", { class: "ad-help", text: helpText }) : null));
+        var label = el("label", { class: "adm-label", "for": field.id, text: labelText });
+        return el("div", { class: "adm-row" },
+            el("div", { class: "adm-row-label" }, label),
+            el("div", { class: "adm-row-control" }, field.node,
+                helpText ? el("p", { class: "adm-help", text: helpText }) : null));
     }
 
     // Kétnyelvű pár: bal HU, jobb EN, apró HU/EN címke a mezők fölött, az EN
     // placeholder-e „EN — hiányzik”; ha a HU ki van töltve és az EN üres, a sor
     // jobb felső sarkában accent „EN hiányzik” badge (nincs másoló gomb).
     function biPair(o) {
-        var badge = el("span", { class: "ad-missing", hidden: true, text: "EN hiányzik" });
-        var actions = el("span", { class: "ad-bi-actions" });
+        var badge = el("span", { class: "adm-missing", hidden: true, text: "EN hiányzik" });
+        var actions = el("span", { class: "adm-bi-actions" });
         var huRef = null, enRef = null;
         function syncBadge() {
             var hu = huRef ? huRef.value : "";
@@ -477,11 +477,11 @@
         enRef = en.input;
         actions.replaceChildren(badge);
         syncBadge();
-        var node = el("div", { class: "ad-bi" },
-            el("div", { class: "ad-bi-head" },
-                o.label ? el("span", { class: "ad-label", text: o.label }) : null,
+        var node = el("div", { class: "adm-bi" },
+            el("div", { class: "adm-bi-head" },
+                o.label ? el("span", { class: "adm-label", text: o.label }) : null,
                 actions),
-            el("div", { class: "ad-pair" }, hu.node, en.node));
+            el("div", { class: "adm-pair" }, hu.node, en.node));
         return { node: node, hu: hu, en: en, refresh: updateBadge };
     }
 
@@ -496,10 +496,10 @@
             maxlength: o.maxlength, placeholder: o.placeholder,
             after: o.after
         });
-        return el("div", { class: "ad-row ad-row-bi" },
-            el("div", { class: "ad-row-label" },
-                el("span", { class: "ad-label", text: o.label })),
-            el("div", { class: "ad-row-control" }, pair.node));
+        return el("div", { class: "adm-row adm-row-bi" },
+            el("div", { class: "adm-row-label" },
+                el("span", { class: "adm-label", text: o.label })),
+            el("div", { class: "adm-row-control" }, pair.node));
     }
 
     // ── Piszkozat (localStorage) + piszkos állapot ───────────────────────
@@ -887,10 +887,10 @@
     function updateTabStates() {
         if (!refs.tabs) return;
         SECTIONS.forEach(function (sec) {
-            var btn = refs.tabs.querySelector('.ad-tab[data-sec="' + sec.id + '"]');
+            var btn = refs.tabs.querySelector('.adm-tab[data-sec="' + sec.id + '"]');
             if (!btn) return;
             var st = tabStateFor(sec.id);
-            var stateEl = btn.querySelector(".ad-tab-state");
+            var stateEl = btn.querySelector(".adm-tab-state");
             if (stateEl) {
                 stateEl.textContent = st.text;
                 stateEl.classList.toggle("is-warn", !!st.warn);
@@ -904,7 +904,7 @@
     function tulipSvg() {
         var NS = "http://www.w3.org/2000/svg";
         var svg = document.createElementNS(NS, "svg");
-        svg.setAttribute("class", "ad-tulip");
+        svg.setAttribute("class", "adm-tulip");
         svg.setAttribute("viewBox", "0 0 100 100");
         svg.setAttribute("aria-hidden", "true");
         svg.setAttribute("focusable", "false");
@@ -925,17 +925,17 @@
     // így nincs külön frissítő kód — az applyTheme() azonnal átfesti.
     function colorSample(key) {
         var box = el("span", {
-            class: "ad-color-sample ad-color-sample--" + key,
+            class: "adm-color-sample adm-color-sample--" + key,
             "aria-hidden": "true"
         });
         if (key === "bg" || key === "dim") {
-            box.appendChild(el("span", { class: "ad-sample-chip", text: "Aa" }));
+            box.appendChild(el("span", { class: "adm-sample-chip", text: "Aa" }));
         } else if (key === "ink") {
-            box.appendChild(el("span", { class: "ad-sample-text ad-sample-ink", text: "Pethő Rebeka" }));
+            box.appendChild(el("span", { class: "adm-sample-text adm-sample-ink", text: "Pethő Rebeka" }));
         } else if (key === "ink2") {
-            box.appendChild(el("span", { class: "ad-sample-text ad-sample-ink2", text: "fuvola · koncertek" }));
+            box.appendChild(el("span", { class: "adm-sample-text adm-sample-ink2", text: "fuvola · koncertek" }));
         } else if (key === "rule") {
-            box.appendChild(el("span", { class: "ad-sample-rule" },
+            box.appendChild(el("span", { class: "adm-sample-rule" },
                 el("i"), el("i"), el("i")));
         } else if (key === "accent") {
             box.appendChild(tulipSvg());
@@ -947,26 +947,26 @@
         state.view = "loading";
         refs = {};
         main.replaceChildren(
-            el("div", { class: "ad-bar" },
-                el("div", { class: "ad-bar-left" },
-                    el("h1", { class: "ad-title", text: "Admin" }),
-                    el("p", { class: "ad-sub", text: "Pethő Rebeka honlapja" })),
-                el("div", { class: "ad-bar-right" },
-                    el("span", { class: "ad-status", text: "Betöltés…", role: "status", "aria-live": "polite" })))
+            el("div", { class: "adm-bar" },
+                el("div", { class: "adm-bar-left" },
+                    el("h1", { class: "adm-title", text: "Admin" }),
+                    el("p", { class: "adm-sub", text: "Pethő Rebeka honlapja" })),
+                el("div", { class: "adm-bar-right" },
+                    el("span", { class: "adm-status", text: "Betöltés…", role: "status", "aria-live": "polite" })))
         );
     }
 
     function renderEditorError() {
         state.view = "loading";
         refs = {};
-        var retry = el("button", { class: "ad-linkbtn ad-danger", type: "button", text: "Újrapróbálom" });
+        var retry = el("button", { class: "adm-linkbtn adm-danger", type: "button", text: "Újrapróbálom" });
         retry.addEventListener("click", function () { loadEditor(); });
         main.replaceChildren(
-            el("div", { class: "ad-bar" },
-                el("div", { class: "ad-bar-left" },
-                    el("h1", { class: "ad-title", text: "Admin" }),
-                    el("p", { class: "ad-sub", text: "Pethő Rebeka honlapja" }))),
-            el("div", { class: "ad-notice is-error", role: "alert" },
+            el("div", { class: "adm-bar" },
+                el("div", { class: "adm-bar-left" },
+                    el("h1", { class: "adm-title", text: "Admin" }),
+                    el("p", { class: "adm-sub", text: "Pethő Rebeka honlapja" }))),
+            el("div", { class: "adm-notice is-error", role: "alert" },
                 el("p", { text: "A tartalom betöltése nem sikerült. Ellenőrizd a hálózatot, majd próbáld újra." }),
                 retry)
         );
@@ -975,37 +975,37 @@
     function renderLogin() {
         state.view = "login";
         refs = {};
-        var inner = el("div", { class: "ad-login-inner" });
-        var lockup = el("div", { class: "ad-login-lockup" });
+        var inner = el("div", { class: "adm-login-inner" });
+        var lockup = el("div", { class: "adm-login-lockup" });
         lockup.appendChild(tulipSvg());
-        var head = el("div", { class: "ad-login-heading" });
-        head.appendChild(el("h1", { class: "ad-login-title", text: "Admin" }));
-        head.appendChild(el("p", { class: "ad-login-sub", text: "Csak Rebekának." }));
+        var head = el("div", { class: "adm-login-heading" });
+        head.appendChild(el("h1", { class: "adm-login-title", text: "Admin" }));
+        head.appendChild(el("p", { class: "adm-login-sub", text: "Csak Rebekának." }));
         lockup.appendChild(head);
         inner.appendChild(lockup);
         if (state.loginBlocked) {
-            inner.appendChild(el("p", { class: "ad-login-note", text: state.loginBlocked }));
+            inner.appendChild(el("p", { class: "adm-login-note", text: state.loginBlocked }));
         } else {
             var input = el("input", {
-                id: "ad-pw", class: "ad-input", name: "password", type: "password",
-                autocomplete: "current-password", required: true, "aria-describedby": "ad-login-msg",
+                id: "adm-pw", class: "adm-input", name: "password", type: "password",
+                autocomplete: "current-password", required: true, "aria-describedby": "adm-login-msg",
                 spellcheck: "false"
             });
-            var label = el("label", { class: "ad-label", "for": "ad-pw", text: "Jelszó" });
-            var btn = el("button", { class: "ad-btn", type: "submit", text: "Belépés" });
+            var label = el("label", { class: "adm-label", "for": "adm-pw", text: "Jelszó" });
+            var btn = el("button", { class: "adm-btn", type: "submit", text: "Belépés" });
             var msg = el("p", {
-                class: "ad-login-msg", id: "ad-login-msg", role: "status",
+                class: "adm-login-msg", id: "adm-login-msg", role: "status",
                 "aria-live": "polite", text: state.loginMsg || ""
             });
-            var form = el("form", { class: "ad-login-form", novalidate: true }, label, input, btn, msg);
+            var form = el("form", { class: "adm-login-form", novalidate: true }, label, input, btn, msg);
             form.addEventListener("submit", function (event) {
                 event.preventDefault();
                 submitLogin(input, msg, btn);
             });
             inner.appendChild(form);
         }
-        main.replaceChildren(el("section", { class: "ad-login", "aria-label": "Admin belépés" }, inner));
-        var pw = main.querySelector("#ad-pw");
+        main.replaceChildren(el("section", { class: "adm-login", "aria-label": "Admin belépés" }, inner));
+        var pw = main.querySelector("#adm-pw");
         if (pw) { try { pw.focus({ preventScroll: true }); } catch (e) { pw.focus(); } }
     }
     function showLoginBlocked(text) {
@@ -1061,13 +1061,13 @@
         if (state.dirty) statusText = "Mentetlen változás";
         else if (state.published) statusText = "Közzétéve · " + hhmm(state.published);
         else statusText = state.notice && state.notice.kind === "info" ? "Minden mentve" : "Minden mentve";
-        var cls = "ad-status" + (state.dirty ? " is-dirty" : (state.published ? " is-published" : ""));
+        var cls = "adm-status" + (state.dirty ? " is-dirty" : (state.published ? " is-published" : ""));
 
         [refs.statusDesk, refs.statusMob].forEach(function (node) {
             if (!node) return;
             node.className = cls;
             node.replaceChildren(
-                el("span", { class: "ad-dot", "aria-hidden": "true", hidden: !state.dirty }),
+                el("span", { class: "adm-dot", "aria-hidden": "true", hidden: !state.dirty }),
                 el("span", { text: statusText })
             );
         });
@@ -1104,19 +1104,19 @@
         if (!refs.notice) return;
         if (!state.notice) {
             refs.notice.hidden = true;
-            refs.notice.className = "ad-notice";
+            refs.notice.className = "adm-notice";
             refs.notice.removeAttribute("role");
             refs.notice.replaceChildren();
             return;
         }
         var isError = state.notice.kind === "error";
         refs.notice.hidden = false;
-        refs.notice.className = "ad-notice " + (isError ? "is-error" : "is-info");
+        refs.notice.className = "adm-notice " + (isError ? "is-error" : "is-info");
         refs.notice.setAttribute("role", isError ? "alert" : "status");
         var kids = [el("p", { text: state.notice.text })];
         if (state.notice.retry) {
             var retry = el("button", {
-                class: "ad-linkbtn" + (isError ? " ad-danger" : ""),
+                class: "adm-linkbtn" + (isError ? " adm-danger" : ""),
                 type: "button", text: "Újrapróbálom"
             });
             retry.addEventListener("click", publish);
@@ -1224,61 +1224,61 @@
 
     function buildAppearance() {
         var section = el("section", {
-            class: "ad-appearance", id: "megjelenes",
-            "aria-labelledby": "ad-appearance-title"
+            class: "adm-appearance", id: "megjelenes",
+            "aria-labelledby": "adm-appearance-title"
         });
-        var fontName = el("p", { class: "ad-appearance-sub", id: "ad-appearance-font", text: "" });
+        var fontName = el("p", { class: "adm-appearance-sub", id: "adm-appearance-font", text: "" });
         var reset = el("button", {
-            class: "ad-linkbtn ad-appearance-reset", type: "button", text: "Visszaállítás",
+            class: "adm-linkbtn adm-appearance-reset", type: "button", text: "Visszaállítás",
             "aria-label": "Téma visszaállítása alapértelmezésre (Vanília, Libre Baskerville)"
         });
         reset.addEventListener("click", resetTheme);
-        section.appendChild(el("div", { class: "ad-appearance-head" },
-            el("div", { class: "ad-appearance-headtext" },
-                el("h2", { class: "ad-appearance-title", id: "ad-appearance-title", text: "Megjelenés" }),
+        section.appendChild(el("div", { class: "adm-appearance-head" },
+            el("div", { class: "adm-appearance-headtext" },
+                el("h2", { class: "adm-appearance-title", id: "adm-appearance-title", text: "Megjelenés" }),
                 fontName),
             reset));
         refs.appearanceFontName = fontName;
 
         // Betűk: 6 kártya, mindegyik a saját családjával renderelt mintával.
         refs.fontCards = {};
-        var fontsGrid = el("div", { class: "ad-fonts", role: "group", "aria-label": "Betűcsalád" });
+        var fontsGrid = el("div", { class: "adm-fonts", role: "group", "aria-label": "Betűcsalád" });
         THEME_FONTS.forEach(function (f) {
             var card = el("button", {
-                class: "ad-font-card", type: "button", "data-font": f.key,
+                class: "adm-font-card", type: "button", "data-font": f.key,
                 "aria-pressed": "false"
             });
             card.style.fontFamily = f.family;
-            card.appendChild(el("span", { class: "ad-font-name", text: f.name }));
-            card.appendChild(el("span", { class: "ad-font-title", text: "Pethő Rebeka" }));
-            card.appendChild(el("span", { class: "ad-font-meta", text: "fuvola · Koncertek — 2026. március 14." }));
+            card.appendChild(el("span", { class: "adm-font-name", text: f.name }));
+            card.appendChild(el("span", { class: "adm-font-title", text: "Pethő Rebeka" }));
+            card.appendChild(el("span", { class: "adm-font-meta", text: "fuvola · Koncertek — 2026. március 14." }));
             card.appendChild(el("span", {
-                class: "ad-font-prose",
+                class: "adm-font-prose",
                 text: "A hajnali próba után a terem csendje még sokáig velünk maradt."
             }));
-            card.appendChild(el("span", { class: "ad-font-specimens" },
-                el("span", { class: "ad-font-bold", text: "Bold" }),
-                el("span", { class: "ad-font-italic", text: "dőlt" })));
+            card.appendChild(el("span", { class: "adm-font-specimens" },
+                el("span", { class: "adm-font-bold", text: "Bold" }),
+                el("span", { class: "adm-font-italic", text: "dőlt" })));
             card.addEventListener("click", function () { selectFont(f.key); });
             refs.fontCards[f.key] = card;
             fontsGrid.appendChild(card);
         });
-        section.appendChild(el("div", { class: "ad-appearance-block" },
-            el("h3", { class: "ad-appearance-h", text: "Betűk" }),
+        section.appendChild(el("div", { class: "adm-appearance-block" },
+            el("h3", { class: "adm-appearance-h", text: "Betűk" }),
             fontsGrid));
 
         // Színkombinációk: 5 preset + „Egyedi” kártya (a jelenlegi színekkel).
         refs.presetCards = {};
-        var presetsGrid = el("div", { class: "ad-presets", role: "group", "aria-label": "Színkombinációk" });
+        var presetsGrid = el("div", { class: "adm-presets", role: "group", "aria-label": "Színkombinációk" });
         THEME_PRESETS.forEach(function (p) {
             var card = el("button", {
-                class: "ad-preset", type: "button", "data-preset": p.key, "aria-pressed": "false"
+                class: "adm-preset", type: "button", "data-preset": p.key, "aria-pressed": "false"
             });
-            card.appendChild(el("span", { class: "ad-preset-name", text: p.name }));
-            var swatch = el("span", { class: "ad-preset-swatch" });
+            card.appendChild(el("span", { class: "adm-preset-name", text: p.name }));
+            var swatch = el("span", { class: "adm-preset-swatch" });
             swatch.style.backgroundColor = p.colors.bg;
             THEME_COLOR_KEYS.forEach(function (k) {
-                var dot = el("i", { class: "ad-preset-dot", "aria-hidden": "true" });
+                var dot = el("i", { class: "adm-preset-dot", "aria-hidden": "true" });
                 dot.style.backgroundColor = p.colors[k];
                 swatch.appendChild(dot);
             });
@@ -1288,14 +1288,14 @@
             presetsGrid.appendChild(card);
         });
         var customCard = el("div", {
-            class: "ad-preset ad-preset--custom", "data-preset": "egyedi", role: "status",
+            class: "adm-preset adm-preset--custom", "data-preset": "egyedi", role: "status",
             "aria-label": "Egyedi színkombináció"
         });
-        customCard.appendChild(el("span", { class: "ad-preset-name", text: "Egyedi" }));
-        var customSwatch = el("span", { class: "ad-preset-swatch" });
+        customCard.appendChild(el("span", { class: "adm-preset-name", text: "Egyedi" }));
+        var customSwatch = el("span", { class: "adm-preset-swatch" });
         var customDots = {};
         THEME_COLOR_KEYS.forEach(function (k) {
-            var dot = el("i", { class: "ad-preset-dot", "aria-hidden": "true" });
+            var dot = el("i", { class: "adm-preset-dot", "aria-hidden": "true" });
             customSwatch.appendChild(dot);
             customDots[k] = dot;
         });
@@ -1304,21 +1304,21 @@
         refs.customSwatch = customSwatch;
         refs.customDots = customDots;
         presetsGrid.appendChild(customCard);
-        section.appendChild(el("div", { class: "ad-appearance-block" },
-            el("h3", { class: "ad-appearance-h", text: "Színkombinációk" }),
+        section.appendChild(el("div", { class: "adm-appearance-block" },
+            el("h3", { class: "adm-appearance-h", text: "Színkombinációk" }),
             presetsGrid));
 
         // Egyéni színek: 6 sor (color picker + hex mező) + kontraszt-kijelzés.
         refs.colorRows = {};
-        var colorsBox = el("div", { class: "ad-colors" });
+        var colorsBox = el("div", { class: "adm-colors" });
         THEME_COLOR_ROWS.forEach(function (row) {
-            var id = "ad-color-" + row.key;
+            var id = "adm-color-" + row.key;
             var pick = el("input", {
-                class: "ad-color-pick", type: "color", id: id, "data-color-key": row.key,
+                class: "adm-color-pick", type: "color", id: id, "data-color-key": row.key,
                 "aria-label": row.label + " színe"
             });
             var hex = el("input", {
-                class: "ad-input ad-hex", type: "text", maxlength: "7",
+                class: "adm-input adm-hex", type: "text", maxlength: "7",
                 pattern: "#[0-9a-fA-F]{6}", spellcheck: "false", autocomplete: "off",
                 "data-path": "theme.colors." + row.key, "data-color-hex": row.key,
                 "aria-label": row.label + " hex kód", placeholder: "#rrggbb"
@@ -1354,29 +1354,29 @@
                     hex.classList.remove("is-invalid");
                 }
             });
-            colorsBox.appendChild(el("div", { class: "ad-color-row" },
-                el("label", { class: "ad-label", "for": id, text: row.label }),
+            colorsBox.appendChild(el("div", { class: "adm-color-row" },
+                el("label", { class: "adm-label", "for": id, text: row.label }),
                 pick,
                 hex,
                 colorSample(row.key)));
             refs.colorRows[row.key] = { pick: pick, hex: hex };
         });
-        section.appendChild(el("div", { class: "ad-appearance-block" },
-            el("h3", { class: "ad-appearance-h", text: "Egyéni színek" }),
+        section.appendChild(el("div", { class: "adm-appearance-block" },
+            el("h3", { class: "adm-appearance-h", text: "Egyéni színek" }),
             colorsBox));
 
         refs.contrast = {};
         var contrastBox = el("div", {
-            class: "ad-contrast", role: "group", "aria-label": "Kontrasztarányok (WCAG)"
+            class: "adm-contrast", role: "group", "aria-label": "Kontrasztarányok (WCAG)"
         });
         [
             { key: "ink", label: "Tinta / háttér", min: THEME_MIN_CONTRAST },
             { key: "ink2", label: "Halk tinta / háttér", min: THEME_MIN_CONTRAST },
             { key: "accent", label: "Kiemelés / háttér", min: THEME_MIN_ACCENT_CONTRAST }
         ].forEach(function (c) {
-            var valEl = el("span", { class: "ad-contrast-val", text: "" });
-            var item = el("p", { class: "ad-contrast-item", "data-contrast": c.key },
-                el("span", { class: "ad-contrast-label", text: c.label }), valEl);
+            var valEl = el("span", { class: "adm-contrast-val", text: "" });
+            var item = el("p", { class: "adm-contrast-item", "data-contrast": c.key },
+                el("span", { class: "adm-contrast-label", text: c.label }), valEl);
             contrastBox.appendChild(item);
             refs.contrast[c.key] = { node: item, val: valEl, min: c.min };
         });
@@ -1394,39 +1394,39 @@
         state.notice = null;
         refs = {};
 
-        refs.statusDesk = el("span", { class: "ad-status", "aria-hidden": "true" });
-        refs.statusMob = el("span", { class: "ad-status", "aria-hidden": "true" });
+        refs.statusDesk = el("span", { class: "adm-status", "aria-hidden": "true" });
+        refs.statusMob = el("span", { class: "adm-status", "aria-hidden": "true" });
         refs.discardDesk = el("button", {
-            class: "ad-linkbtn ad-danger", type: "button", text: "Eldobás",
+            class: "adm-linkbtn adm-danger", type: "button", text: "Eldobás",
             "aria-label": "Piszkozat eldobása"
         });
         refs.previewDesk = el("a", {
-            class: "ad-linkbtn", href: "/?draft=1", target: "_blank", rel: "noopener", text: "Előnézet"
+            class: "adm-linkbtn", href: "/?draft=1", target: "_blank", rel: "noopener", text: "Előnézet"
         });
-        refs.publishDesk = el("button", { class: "ad-btn", type: "button", text: "Közzététel" });
-        refs.logoutDesk = el("button", { class: "ad-linkbtn", type: "button", text: "Kijelentkezés" });
+        refs.publishDesk = el("button", { class: "adm-btn", type: "button", text: "Közzététel" });
+        refs.logoutDesk = el("button", { class: "adm-linkbtn", type: "button", text: "Kijelentkezés" });
 
         refs.previewMob = el("a", {
-            class: "ad-linkbtn", href: "/?draft=1", target: "_blank", rel: "noopener", text: "Előnézet"
+            class: "adm-linkbtn", href: "/?draft=1", target: "_blank", rel: "noopener", text: "Előnézet"
         });
-        refs.publishMob = el("button", { class: "ad-btn", type: "button", text: "Közzététel" });
-        refs.discardMfoot = el("button", { class: "ad-linkbtn ad-danger", type: "button", text: "Piszkozat eldobása" });
-        refs.logoutMfoot = el("button", { class: "ad-linkbtn", type: "button", text: "Kijelentkezés" });
+        refs.publishMob = el("button", { class: "adm-btn", type: "button", text: "Közzététel" });
+        refs.discardMfoot = el("button", { class: "adm-linkbtn adm-danger", type: "button", text: "Piszkozat eldobása" });
+        refs.logoutMfoot = el("button", { class: "adm-linkbtn", type: "button", text: "Kijelentkezés" });
 
-        refs.notice = el("div", { class: "ad-notice", hidden: true });
-        refs.tabs = el("nav", { class: "ad-tabs", "aria-label": "Szekciók" });
+        refs.notice = el("div", { class: "adm-notice", hidden: true });
+        refs.tabs = el("nav", { class: "adm-tabs", "aria-label": "Szekciók" });
         refs.editor = el("div", {
-            class: "ad-editor", id: "ad-editor", role: "region", tabindex: "-1"
+            class: "adm-editor", id: "adm-editor", role: "region", tabindex: "-1"
         });
-        refs.live = el("p", { class: "sr-only", id: "ad-status-live", role: "status", "aria-live": "polite" });
+        refs.live = el("p", { class: "sr-only", id: "adm-status-live", role: "status", "aria-live": "polite" });
 
         SECTIONS.forEach(function (sec) {
             var btn = el("button", {
-                class: "ad-tab", type: "button", id: "ad-tab-" + sec.id, "data-sec": sec.id
+                class: "adm-tab", type: "button", id: "adm-tab-" + sec.id, "data-sec": sec.id
             },
-                el("span", { class: "ad-tab-num", text: sec.num }),
-                el("span", { class: "ad-tab-title", text: sec.title }),
-                el("span", { class: "ad-tab-state" }));
+                el("span", { class: "adm-tab-num", text: sec.num }),
+                el("span", { class: "adm-tab-title", text: sec.title }),
+                el("span", { class: "adm-tab-state" }));
             btn.addEventListener("click", function () { selectSection(sec.id); });
             refs.tabs.appendChild(btn);
         });
@@ -1441,14 +1441,14 @@
             b.addEventListener("click", publish);
         });
 
-        var bar = el("div", { class: "ad-bar" },
-            el("div", { class: "ad-bar-left" },
-                el("h1", { class: "ad-title", text: "Admin" }),
-                el("p", { class: "ad-sub", text: "Pethő Rebeka honlapja" })),
-            el("div", { class: "ad-bar-right" },
+        var bar = el("div", { class: "adm-bar" },
+            el("div", { class: "adm-bar-left" },
+                el("h1", { class: "adm-title", text: "Admin" }),
+                el("p", { class: "adm-sub", text: "Pethő Rebeka honlapja" })),
+            el("div", { class: "adm-bar-right" },
                 refs.statusDesk, refs.discardDesk, refs.previewDesk, refs.publishDesk, refs.logoutDesk));
-        var mfoot = el("div", { class: "ad-mfoot" }, refs.discardMfoot, refs.logoutMfoot);
-        var mbar = el("div", { class: "ad-mbar" }, refs.statusMob, refs.previewMob, refs.publishMob);
+        var mfoot = el("div", { class: "adm-mfoot" }, refs.discardMfoot, refs.logoutMfoot);
+        var mbar = el("div", { class: "adm-mbar" }, refs.statusMob, refs.previewMob, refs.publishMob);
 
         main.replaceChildren(bar, refs.notice, refs.tabs, refs.editor, mfoot, mbar, refs.live);
 
@@ -1470,9 +1470,9 @@
         renderSection();
         syncBar();
         if (refs.tabs) {
-            /* A sticky .ad-bar a viewport tetején ül: a fülsort alá kell
+            /* A sticky .adm-bar a viewport tetején ül: a fülsort alá kell
                görgetni (nem a tetejére), különben a sáv eltakarná. */
-            var barEl = main.querySelector(":scope > .ad-bar");
+            var barEl = main.querySelector(":scope > .adm-bar");
             var barSticky = barEl && window.getComputedStyle(barEl).position === "sticky";
             var barH = barSticky ? barEl.offsetHeight : 0;
             var top = refs.tabs.getBoundingClientRect().top + (window.pageYOffset || 0);
@@ -1493,7 +1493,10 @@
         else if (state.active === "eletrajz") nodes = renderEletrajz();
         else nodes = renderElerhetoseg();
         refs.editor.replaceChildren.apply(refs.editor, nodes);
-        refs.editor.setAttribute("aria-labelledby", "ad-tab-" + state.active);
+        refs.editor.setAttribute("aria-labelledby", "adm-tab-" + state.active);
+        /* A „Megjelenés" (téma) szekció csak a fő admin oldalon, a Főoldal
+           fülön látszik — más fülön rejtve (a CSS `[hidden]`-je erősítve). */
+        if (refs.appearance) refs.appearance.hidden = state.active !== "altalanos";
         autosizeAll(refs.editor);
     }
     function rerenderSection(focusId) {
@@ -1518,7 +1521,7 @@
     }
 
     function renderEmpty() {
-        return [el("div", { class: "ad-empty" }, el("p", { text: EMPTY_TEXT }))];
+        return [el("div", { class: "adm-empty" }, el("p", { text: EMPTY_TEXT }))];
     }
 
     // ── 01 Főoldal ───────────────────────────────────────────────────────
@@ -1571,7 +1574,7 @@
 
     function renderKoncertek() {
         destroyConcEditor();
-        var host = el("div", { class: "ad-conc-mount" });
+        var host = el("div", { class: "adm-conc-mount" });
         if (window.RebiConcertsEditor) {
             concEditor = window.RebiConcertsEditor.mount(host, {
                 model: state.draft.koncertek,
@@ -1756,12 +1759,12 @@
         }
         if (!state.selectedProject && list.length) state.selectedProject = list[0];
 
-        var root = el("div", { class: "ad-conc ad-proj" });
-        var listCol = el("div", { class: "ad-conc-list-col" });
-        var detailCol = el("div", { class: "ad-conc-detail" });
+        var root = el("div", { class: "adm-conc adm-proj" });
+        var listCol = el("div", { class: "adm-conc-list-col" });
+        var detailCol = el("div", { class: "adm-conc-detail" });
         var rowUpdaters = [];
-        var trSummary = el("p", { class: "ad-tr-summary" });
-        var trMissing = el("p", { class: "ad-tr-missing", hidden: true });
+        var trSummary = el("p", { class: "adm-tr-summary" });
+        var trMissing = el("p", { class: "adm-tr-missing", hidden: true });
 
         function refreshSummary() {
             var p = state.selectedProject;
@@ -1791,12 +1794,12 @@
         }
 
         var addBtn = el("button", {
-            class: "ad-add ad-conc-add", type: "button", text: "+ Új projekt",
+            class: "adm-add adm-conc-add", type: "button", text: "+ Új projekt",
             "data-focus-id": "proj-add"
         });
         addBtn.addEventListener("click", addProject);
-        var listHost = el("div", { class: "ad-conc-list ad-proj-list" });
-        listCol.appendChild(el("div", { class: "ad-conc-tools" }, addBtn));
+        var listHost = el("div", { class: "adm-conc-list adm-proj-list" });
+        listCol.appendChild(el("div", { class: "adm-conc-tools" }, addBtn));
         listCol.appendChild(listHost);
         root.appendChild(listCol);
         root.appendChild(detailCol);
@@ -1805,27 +1808,27 @@
             rowUpdaters = [];
             listHost.replaceChildren();
             if (!list.length) {
-                listHost.appendChild(el("div", { class: "ad-empty ad-conc-empty" },
+                listHost.appendChild(el("div", { class: "adm-empty adm-conc-empty" },
                     el("p", { text: "Még nincs projekt. A „+ Új projekt” gombbal vehetsz fel egyet." })));
                 return;
             }
-            var ul = el("ul", { class: "ad-conc-ul" });
+            var ul = el("ul", { class: "adm-conc-ul" });
             list.forEach(function (p, i) { ul.appendChild(projectRow(p, i)); });
             listHost.appendChild(ul);
         }
 
         function projectRow(p, idx) {
             var selected = state.selectedProject === p;
-            var thumb = el("span", { class: "ad-proj-thumb", "aria-hidden": "true" });
-            var meta = el("span", { class: "ad-conc-row-meta", text: pad2(idx + 1) });
-            var titleEl = el("span", { class: "ad-conc-row-title" });
-            var subEl = el("span", { class: "ad-conc-row-sub" });
+            var thumb = el("span", { class: "adm-proj-thumb", "aria-hidden": "true" });
+            var meta = el("span", { class: "adm-conc-row-meta", text: pad2(idx + 1) });
+            var titleEl = el("span", { class: "adm-conc-row-title" });
+            var subEl = el("span", { class: "adm-conc-row-sub" });
             var btn = el("button", {
-                class: "ad-conc-row ad-proj-row", type: "button",
+                class: "adm-conc-row adm-proj-row", type: "button",
                 "data-focus-id": "proj-row-" + idx,
                 "aria-current": selected ? "true" : null
             }, thumb,
-                el("span", { class: "ad-proj-rowtext" }, meta, titleEl, subEl));
+                el("span", { class: "adm-proj-rowtext" }, meta, titleEl, subEl));
             var thumbImg = null;
             var thumbSvg = null;
             function updateThumb() {
@@ -1876,20 +1879,20 @@
             rowUpdaters.push(update);
             btn.addEventListener("click", function () { selectProject(p); });
             var upBtn = el("button", {
-                class: "ad-tool ad-rec-up", type: "button", text: "↑",
+                class: "adm-tool adm-rec-up", type: "button", text: "↑",
                 "aria-label": "Projekt feljebb", "data-focus-id": "proj-up-" + idx
             });
             var downBtn = el("button", {
-                class: "ad-tool ad-rec-down", type: "button", text: "↓",
+                class: "adm-tool adm-rec-down", type: "button", text: "↓",
                 "aria-label": "Projekt lejjebb", "data-focus-id": "proj-down-" + idx
             });
             if (idx === 0) upBtn.disabled = true;
             if (idx === list.length - 1) downBtn.disabled = true;
             upBtn.addEventListener("click", function () { moveProject(idx, -1, "row"); });
             downBtn.addEventListener("click", function () { moveProject(idx, 1, "row"); });
-            return el("li", { class: "ad-conc-li" },
-                el("div", { class: "ad-rec-rowwrap" }, btn,
-                    el("div", { class: "ad-rec-rowtools" }, upBtn, downBtn)));
+            return el("li", { class: "adm-conc-li" },
+                el("div", { class: "adm-rec-rowwrap" }, btn,
+                    el("div", { class: "adm-rec-rowtools" }, upBtn, downBtn)));
         }
 
         function selectProject(p) {
@@ -1941,7 +1944,7 @@
             var p = state.selectedProject;
             if (!p || list.indexOf(p) === -1) {
                 state.selectedProject = null;
-                detailCol.appendChild(el("div", { class: "ad-conc-placeholder" },
+                detailCol.appendChild(el("div", { class: "adm-conc-placeholder" },
                     el("p", { text: list.length
                         ? "Válassz projektet a listából."
                         : "Még nincs projekt. A „+ Új projekt” gombbal vehetsz fel egyet." })));
@@ -1952,10 +1955,10 @@
 
         function projectEditor(p, idx) {
             var base = "projektek." + idx;
-            var wrap = el("div", { class: "ad-conc-editor ad-proj-editor" });
+            var wrap = el("div", { class: "adm-conc-editor adm-proj-editor" });
 
             var backBtn = el("button", {
-                class: "ad-linkbtn ad-conc-back", type: "button",
+                class: "adm-linkbtn adm-conc-back", type: "button",
                 text: "← Vissza a listához", "data-focus-id": "proj-back"
             });
             backBtn.addEventListener("click", function () {
@@ -1968,14 +1971,14 @@
             });
             wrap.appendChild(backBtn);
 
-            var headTitle = el("h2", { class: "ad-conc-head-title" });
-            var tools = el("div", { class: "ad-conc-head-tools" });
+            var headTitle = el("h2", { class: "adm-conc-head-title" });
+            var tools = el("div", { class: "adm-conc-head-tools" });
             var edUp = el("button", {
-                class: "ad-tool ad-rec-ed-tool", type: "button", text: "↑",
+                class: "adm-tool adm-rec-ed-tool", type: "button", text: "↑",
                 "aria-label": "Projekt feljebb", "data-focus-id": "proj-ed-up"
             });
             var edDown = el("button", {
-                class: "ad-tool ad-rec-ed-tool", type: "button", text: "↓",
+                class: "adm-tool adm-rec-ed-tool", type: "button", text: "↓",
                 "aria-label": "Projekt lejjebb", "data-focus-id": "proj-ed-down"
             });
             if (idx === 0) edUp.disabled = true;
@@ -1983,23 +1986,23 @@
             edUp.addEventListener("click", function () { moveProject(idx, -1, "editor"); });
             edDown.addEventListener("click", function () { moveProject(idx, 1, "editor"); });
             var delBtn = el("button", {
-                class: "ad-linkbtn ad-danger", type: "button", text: "Törlés",
+                class: "adm-linkbtn adm-danger", type: "button", text: "Törlés",
                 "aria-label": "Projekt törlése", "data-focus-id": "proj-del"
             });
             function showTools() { tools.replaceChildren(edUp, edDown, delBtn); }
             delBtn.addEventListener("click", function () {
                 var yes = el("button", {
-                    class: "ad-linkbtn ad-danger", type: "button", text: "Igen",
+                    class: "adm-linkbtn adm-danger", type: "button", text: "Igen",
                     "data-focus-id": "proj-del-yes"
                 });
                 var no = el("button", {
-                    class: "ad-linkbtn", type: "button", text: "Mégse",
+                    class: "adm-linkbtn", type: "button", text: "Mégse",
                     "data-focus-id": "proj-del-no"
                 });
                 yes.addEventListener("click", function () { deleteProject(p); });
                 no.addEventListener("click", function () { showTools(); focusFocus("proj-del"); });
-                tools.replaceChildren(el("span", { class: "ad-confirm" },
-                    el("span", { class: "ad-confirm-text", text: "Biztosan?" }), yes, no));
+                tools.replaceChildren(el("span", { class: "adm-confirm" },
+                    el("span", { class: "adm-confirm-text", text: "Biztosan?" }), yes, no));
                 try { no.focus(); } catch (e) { /* ignore */ }
             });
             showTools();
@@ -2011,14 +2014,14 @@
             refreshHead();
             refreshSummary();
 
-            wrap.appendChild(el("div", { class: "ad-conc-head" },
-                el("div", { class: "ad-conc-head-main" }, headTitle),
+            wrap.appendChild(el("div", { class: "adm-conc-head" },
+                el("div", { class: "adm-conc-head-main" }, headTitle),
                 tools));
-            wrap.appendChild(el("div", { class: "ad-tr" }, trSummary, trMissing));
+            wrap.appendChild(el("div", { class: "adm-tr" }, trSummary, trMissing));
 
             function secBlock(t) {
-                return el("section", { class: "ad-sec" },
-                    el("h3", { class: "ad-sec-title", text: t }));
+                return el("section", { class: "adm-sec" },
+                    el("h3", { class: "adm-sec-title", text: t }));
             }
 
             // 1. Alap
@@ -2059,31 +2062,31 @@
                 huSpec: { type: "members" }, enSpec: { type: "members" },
                 after: notifyChange
             }).node);
-            secBase.appendChild(el("p", { class: "ad-help ad-proj-help",
+            secBase.appendChild(el("p", { class: "adm-help adm-proj-help",
                 text: "A közreműködőket vessző választja el (pl. Pethő Rebeka – fuvola, Csapó Boglárka – fuvola)." }));
             wrap.appendChild(secBase);
 
             // 2. Kép
             var secPhoto = secBlock("Kép");
-            var preview = el("div", { class: "ad-proj-preview" });
-            var msg = el("p", { class: "ad-proj-msg", role: "status", "aria-live": "polite" });
+            var preview = el("div", { class: "adm-proj-preview" });
+            var msg = el("p", { class: "adm-proj-msg", role: "status", "aria-live": "polite" });
             var fileInput = el("input", {
-                type: "file", accept: "image/*", class: "ad-proj-fileinput",
+                type: "file", accept: "image/*", class: "adm-proj-fileinput",
                 "aria-label": "Projekt kép kiválasztása", hidden: true
             });
             var uploadBtn = el("button", {
-                class: "ad-btn ad-proj-uploadbtn", type: "button", text: "Kép feltöltése",
+                class: "adm-btn adm-proj-uploadbtn", type: "button", text: "Kép feltöltése",
                 "data-focus-id": "proj-upload"
             });
             var removeBtn = el("button", {
-                class: "ad-linkbtn ad-danger", type: "button", text: "Kép eltávolítása",
+                class: "adm-linkbtn adm-danger", type: "button", text: "Kép eltávolítása",
                 "data-focus-id": "proj-remove"
             });
             var zoomInput = el("input", {
                 type: "range", min: "1", max: "3", step: "0.05",
-                class: "ad-proj-zoom", "aria-label": "Nagyítás"
+                class: "adm-proj-zoom", "aria-label": "Nagyítás"
             });
-            var zoomOut = el("span", { class: "ad-proj-focusout ad-proj-zoomout" });
+            var zoomOut = el("span", { class: "adm-proj-focusout adm-proj-zoomout" });
 
             function parseFocus(f) {
                 var m = /^(\d{1,3})% (\d{1,3})%$/.exec(typeof f === "string" ? f.trim() : "");
@@ -2180,15 +2183,15 @@
             // módban kell húzni (a zoom a fotó alján megjelenő csíkon is
             // állítható). Az előnézet csak tükrözi a photoFocus + photoZoom-ot.
 
-            var actions = el("div", { class: "ad-proj-photoactions" }, uploadBtn, removeBtn, fileInput);
-            var zoomRow = el("div", { class: "ad-proj-focusrow" },
-                el("span", { class: "ad-proj-focuslabel", text: "Nagyítás" }), zoomInput, zoomOut);
-            var photoHelp = el("p", { class: "ad-help ad-proj-zoomhelp",
+            var actions = el("div", { class: "adm-proj-photoactions" }, uploadBtn, removeBtn, fileInput);
+            var zoomRow = el("div", { class: "adm-proj-focusrow" },
+                el("span", { class: "adm-proj-focuslabel", text: "Nagyítás" }), zoomInput, zoomOut);
+            var photoHelp = el("p", { class: "adm-help adm-proj-zoomhelp",
                 text: "A fókuszt a /projektek/ lapon, szerkesztés módban húzd a fotón (a nagyítás a fotó csíkján is állítható)." });
             refreshPhotoUI();
             secPhoto.appendChild(preview);
             secPhoto.appendChild(actions);
-            secPhoto.appendChild(el("div", { class: "ad-proj-focus" }, zoomRow));
+            secPhoto.appendChild(el("div", { class: "adm-proj-focus" }, zoomRow));
             secPhoto.appendChild(photoHelp);
             secPhoto.appendChild(msg);
             wrap.appendChild(secPhoto);
@@ -2264,7 +2267,7 @@
         var container = state.draft.felvetelek;
         if (!container || typeof container !== "object") container = state.draft.felvetelek = { items: [] };
         if (!Array.isArray(container.items)) container.items = [];
-        var host = el("div", { class: "ad-rec-mount" });
+        var host = el("div", { class: "adm-rec-mount" });
         if (window.RebiRecordingsEditor) {
             recEditor = window.RebiRecordingsEditor.mount(host, {
                 model: container,
@@ -2275,7 +2278,7 @@
         return [host];
     }
 
-    // ── 05 Életrajz: mester–részlet szerkesztő (a .ad-conc vázra épül) ────
+    // ── 05 Életrajz: mester–részlet szerkesztő (a .adm-conc vázra épül) ────
     // Bal: a szekciók listája (index + cím HU + elem-szám), „+ Új szekció”.
     // Jobb: Cím HU|EN, Szöveg HU|EN (textarea, 4 sor), Lista — Listacím
     // HU|EN + elemek [Jelölő][HU][EN][törlés], „+ Elem”; szekció ↑↓ + Törlés
@@ -2292,12 +2295,12 @@
         }
         if (!state.selectedEletrajz && items.length) state.selectedEletrajz = items[0];
 
-        var root = el("div", { class: "ad-conc ad-ele" });
-        var listCol = el("div", { class: "ad-conc-list-col" });
-        var detailCol = el("div", { class: "ad-conc-detail" });
+        var root = el("div", { class: "adm-conc adm-ele" });
+        var listCol = el("div", { class: "adm-conc-list-col" });
+        var detailCol = el("div", { class: "adm-conc-detail" });
         var rowUpdaters = [];
-        var trSummary = el("p", { class: "ad-tr-summary" });
-        var trMissing = el("p", { class: "ad-tr-missing", hidden: true });
+        var trSummary = el("p", { class: "adm-tr-summary" });
+        var trMissing = el("p", { class: "adm-tr-missing", hidden: true });
 
         function refreshSummary() {
             var st = eletrajzStats();
@@ -2320,12 +2323,12 @@
         }
 
         var addBtn = el("button", {
-            class: "ad-add ad-conc-add", type: "button", text: "+ Új szekció",
+            class: "adm-add adm-conc-add", type: "button", text: "+ Új szekció",
             "data-focus-id": "ele-add"
         });
         addBtn.addEventListener("click", addEletrajzSection);
-        var listHost = el("div", { class: "ad-conc-list ad-ele-list" });
-        listCol.appendChild(el("div", { class: "ad-conc-tools" }, addBtn));
+        var listHost = el("div", { class: "adm-conc-list adm-ele-list" });
+        listCol.appendChild(el("div", { class: "adm-conc-tools" }, addBtn));
         listCol.appendChild(listHost);
         root.appendChild(listCol);
         root.appendChild(detailCol);
@@ -2334,11 +2337,11 @@
             rowUpdaters = [];
             listHost.replaceChildren();
             if (!items.length) {
-                listHost.appendChild(el("div", { class: "ad-empty ad-conc-empty" },
+                listHost.appendChild(el("div", { class: "adm-empty adm-conc-empty" },
                     el("p", { text: "Még nincs szekció. A „+ Új szekció” gombbal vehetsz fel egyet." })));
                 return;
             }
-            var ul = el("ul", { class: "ad-conc-ul" });
+            var ul = el("ul", { class: "adm-conc-ul" });
             items.forEach(function (s, i) { ul.appendChild(eletrajzRow(s, i)); });
             listHost.appendChild(ul);
         }
@@ -2347,11 +2350,11 @@
             var title = s && s.title && typeof s.title === "object" ? s.title : {};
             var list = s && s.list && typeof s.list === "object" ? s.list : {};
             var selected = state.selectedEletrajz === s;
-            var meta = el("span", { class: "ad-conc-row-meta", text: pad2(idx + 1) });
-            var titleEl = el("span", { class: "ad-conc-row-title" });
-            var sub = el("span", { class: "ad-conc-row-sub" });
+            var meta = el("span", { class: "adm-conc-row-meta", text: pad2(idx + 1) });
+            var titleEl = el("span", { class: "adm-conc-row-title" });
+            var sub = el("span", { class: "adm-conc-row-sub" });
             var btn = el("button", {
-                class: "ad-conc-row ad-ele-row", type: "button",
+                class: "adm-conc-row adm-ele-row", type: "button",
                 "data-focus-id": "ele-row-" + idx,
                 "aria-current": selected ? "true" : null
             }, meta, titleEl, sub);
@@ -2368,20 +2371,20 @@
             rowUpdaters.push(update);
             btn.addEventListener("click", function () { selectEletrajz(s); });
             var upBtn = el("button", {
-                class: "ad-tool ad-ele-up", type: "button", text: "↑",
+                class: "adm-tool adm-ele-up", type: "button", text: "↑",
                 "aria-label": "Szekció feljebb", "data-focus-id": "ele-up-" + idx
             });
             var downBtn = el("button", {
-                class: "ad-tool ad-ele-down", type: "button", text: "↓",
+                class: "adm-tool adm-ele-down", type: "button", text: "↓",
                 "aria-label": "Szekció lejjebb", "data-focus-id": "ele-down-" + idx
             });
             if (idx === 0) upBtn.disabled = true;
             if (idx === items.length - 1) downBtn.disabled = true;
             upBtn.addEventListener("click", function () { moveEletrajzSection(idx, -1, "row"); });
             downBtn.addEventListener("click", function () { moveEletrajzSection(idx, 1, "row"); });
-            return el("li", { class: "ad-conc-li" },
-                el("div", { class: "ad-ele-rowwrap" }, btn,
-                    el("div", { class: "ad-ele-rowtools" }, upBtn, downBtn)));
+            return el("li", { class: "adm-conc-li" },
+                el("div", { class: "adm-ele-rowwrap" }, btn,
+                    el("div", { class: "adm-ele-rowtools" }, upBtn, downBtn)));
         }
 
         function selectEletrajz(s) {
@@ -2432,7 +2435,7 @@
             var s = state.selectedEletrajz;
             if (!s || items.indexOf(s) === -1) {
                 state.selectedEletrajz = null;
-                detailCol.appendChild(el("div", { class: "ad-conc-placeholder" },
+                detailCol.appendChild(el("div", { class: "adm-conc-placeholder" },
                     el("p", { text: items.length
                         ? "Válassz szekciót a listából."
                         : "Még nincs szekció. A „+ Új szekció” gombbal vehetsz fel egyet." })));
@@ -2450,10 +2453,10 @@
             if (!s.list.title || typeof s.list.title !== "object") s.list.title = norm.list.title;
             if (!Array.isArray(s.list.items)) s.list.items = norm.list.items;
             var title = s.title, text = s.text, list = s.list;
-            var wrap = el("div", { class: "ad-conc-editor ad-ele-editor" });
+            var wrap = el("div", { class: "adm-conc-editor adm-ele-editor" });
 
             var backBtn = el("button", {
-                class: "ad-linkbtn ad-conc-back", type: "button",
+                class: "adm-linkbtn adm-conc-back", type: "button",
                 text: "← Vissza a listához", "data-focus-id": "ele-back"
             });
             backBtn.addEventListener("click", function () {
@@ -2466,14 +2469,14 @@
             });
             wrap.appendChild(backBtn);
 
-            var headTitle = el("h2", { class: "ad-conc-head-title" });
-            var tools = el("div", { class: "ad-conc-head-tools" });
+            var headTitle = el("h2", { class: "adm-conc-head-title" });
+            var tools = el("div", { class: "adm-conc-head-tools" });
             var edUp = el("button", {
-                class: "ad-tool ad-ele-ed-tool", type: "button", text: "↑",
+                class: "adm-tool adm-ele-ed-tool", type: "button", text: "↑",
                 "aria-label": "Szekció feljebb", "data-focus-id": "ele-ed-up"
             });
             var edDown = el("button", {
-                class: "ad-tool ad-ele-ed-tool", type: "button", text: "↓",
+                class: "adm-tool adm-ele-ed-tool", type: "button", text: "↓",
                 "aria-label": "Szekció lejjebb", "data-focus-id": "ele-ed-down"
             });
             if (idx === 0) edUp.disabled = true;
@@ -2481,23 +2484,23 @@
             edUp.addEventListener("click", function () { moveEletrajzSection(idx, -1, "editor"); });
             edDown.addEventListener("click", function () { moveEletrajzSection(idx, 1, "editor"); });
             var delBtn = el("button", {
-                class: "ad-linkbtn ad-danger", type: "button", text: "Törlés",
+                class: "adm-linkbtn adm-danger", type: "button", text: "Törlés",
                 "aria-label": "Szekció törlése", "data-focus-id": "ele-del"
             });
             function showTools() { tools.replaceChildren(edUp, edDown, delBtn); }
             delBtn.addEventListener("click", function () {
                 var yes = el("button", {
-                    class: "ad-linkbtn ad-danger", type: "button", text: "Igen",
+                    class: "adm-linkbtn adm-danger", type: "button", text: "Igen",
                     "data-focus-id": "ele-del-yes"
                 });
                 var no = el("button", {
-                    class: "ad-linkbtn", type: "button", text: "Mégse",
+                    class: "adm-linkbtn", type: "button", text: "Mégse",
                     "data-focus-id": "ele-del-no"
                 });
                 yes.addEventListener("click", function () { deleteEletrajzSection(s); });
                 no.addEventListener("click", function () { showTools(); focusFocus("ele-del"); });
-                tools.replaceChildren(el("span", { class: "ad-confirm" },
-                    el("span", { class: "ad-confirm-text", text: "Biztosan?" }), yes, no));
+                tools.replaceChildren(el("span", { class: "adm-confirm" },
+                    el("span", { class: "adm-confirm-text", text: "Biztosan?" }), yes, no));
                 try { no.focus(); } catch (e) { /* ignore */ }
             });
             showTools();
@@ -2509,14 +2512,14 @@
             refreshHead();
             refreshSummary();
 
-            wrap.appendChild(el("div", { class: "ad-conc-head" },
-                el("div", { class: "ad-conc-head-main" }, headTitle),
+            wrap.appendChild(el("div", { class: "adm-conc-head" },
+                el("div", { class: "adm-conc-head-main" }, headTitle),
                 tools));
-            wrap.appendChild(el("div", { class: "ad-tr" }, trSummary, trMissing));
+            wrap.appendChild(el("div", { class: "adm-tr" }, trSummary, trMissing));
 
             function secBlock(t) {
-                return el("section", { class: "ad-sec" },
-                    el("h3", { class: "ad-sec-title", text: t }));
+                return el("section", { class: "adm-sec" },
+                    el("h3", { class: "adm-sec-title", text: t }));
             }
 
             // 1. Cím — HU|EN pár („EN hiányzik” badge a biPair-ban)
@@ -2560,9 +2563,9 @@
                 after: function () { notifyChange(); }
             }).node);
 
-            var itemHost = el("div", { class: "ad-ele-items" });
+            var itemHost = el("div", { class: "adm-ele-items" });
             var addItemBtn = el("button", {
-                class: "ad-linkbtn ad-ele-itemadd", type: "button", text: "+ Elem",
+                class: "adm-linkbtn adm-ele-itemadd", type: "button", text: "+ Elem",
                 "aria-label": "Új elem a listához", "data-focus-id": "ele-item-add"
             });
             addItemBtn.addEventListener("click", function () {
@@ -2575,9 +2578,9 @@
 
             function itemRow(it, j) {
                 var ib = base + ".list.items." + j;
-                var row = el("div", { class: "ad-ele-itemrow" });
+                var row = el("div", { class: "adm-ele-itemrow" });
 
-                var badge = el("span", { class: "ad-missing", hidden: true, text: "EN hiányzik" });
+                var badge = el("span", { class: "adm-missing", hidden: true, text: "EN hiányzik" });
 
                 var huField = null, enField = null;
                 function syncItemBadge() {
@@ -2610,23 +2613,23 @@
                     placeholder: "EN — hiányzik", labelText: "EN",
                     srPrefix: "Elem " + (j + 1), after: onItemInput
                 });
-                var enWrap = el("div", { class: "ad-ele-encell" },
-                    el("div", { class: "ad-ele-enhead" }, badge), enField.node);
+                var enWrap = el("div", { class: "adm-ele-encell" },
+                    el("div", { class: "adm-ele-enhead" }, badge), enField.node);
                 syncItemBadge();
 
-                var toolsCell = el("div", { class: "ad-ele-itemtools" });
+                var toolsCell = el("div", { class: "adm-ele-itemtools" });
                 var delBtn = el("button", {
-                    class: "ad-tool ad-ele-itemdel", type: "button", text: "×",
+                    class: "adm-tool adm-ele-itemdel", type: "button", text: "×",
                     "aria-label": "Elem törlése", "data-focus-id": "ele-item-del-" + j
                 });
                 delBtn.addEventListener("click", function () {
-                    var confirmBar = el("div", { class: "ad-ele-confirmbar" });
+                    var confirmBar = el("div", { class: "adm-ele-confirmbar" });
                     var yes = el("button", {
-                        class: "ad-linkbtn ad-danger", type: "button", text: "Törlés",
+                        class: "adm-linkbtn adm-danger", type: "button", text: "Törlés",
                         "data-focus-id": "ele-item-del-yes-" + j
                     });
                     var no = el("button", {
-                        class: "ad-linkbtn", type: "button", text: "Mégse",
+                        class: "adm-linkbtn", type: "button", text: "Mégse",
                         "data-focus-id": "ele-item-del-no-" + j
                     });
                     var removeBar = function () {
@@ -2648,7 +2651,7 @@
                         removeBar();
                         focusFocus("ele-item-del-" + j);
                     });
-                    confirmBar.appendChild(el("span", { class: "ad-confirm-text", text: "Biztosan törlöd?" }));
+                    confirmBar.appendChild(el("span", { class: "adm-confirm-text", text: "Biztosan törlöd?" }));
                     confirmBar.appendChild(yes);
                     confirmBar.appendChild(no);
                     row.appendChild(confirmBar);
@@ -2666,11 +2669,11 @@
             function renderItemList() {
                 itemHost.replaceChildren();
                 if (!list.items.length) {
-                    itemHost.appendChild(el("p", { class: "ad-help ad-ele-itemempty",
+                    itemHost.appendChild(el("p", { class: "adm-help adm-ele-itemempty",
                         text: "Még nincs elem. A „+ Elem” gombbal adhatsz hozzá." }));
                     return;
                 }
-                itemHost.appendChild(el("div", { class: "ad-ele-item-heads", "aria-hidden": "true" },
+                itemHost.appendChild(el("div", { class: "adm-ele-item-heads", "aria-hidden": "true" },
                     el("span", { text: "Jelölő" }),
                     el("span", { text: "HU" }),
                     el("span", { text: "EN" }),
@@ -2679,7 +2682,7 @@
             }
             renderItemList();
             secList.appendChild(itemHost);
-            secList.appendChild(el("div", { class: "ad-ele-itemaddrow" }, addItemBtn));
+            secList.appendChild(el("div", { class: "adm-ele-itemaddrow" }, addItemBtn));
             wrap.appendChild(secList);
 
             return wrap;
@@ -2740,11 +2743,11 @@
         var data = state.draft.elerhetoseg;
         if (!Array.isArray(data.socials)) data.socials = normalizeElerhetoseg(data).socials;
 
-        var socialHost = el("div", { class: "ad-social-list" });
-        var countEl = el("span", { class: "ad-social-count" });
+        var socialHost = el("div", { class: "adm-social-list" });
+        var countEl = el("span", { class: "adm-social-count" });
         var addBtn = el("button", {
-            class: "ad-linkbtn ad-social-add", type: "button", text: "+ Social link",
-            "aria-label": "Új közösségi link", "data-focus-id": "ad-social-add"
+            class: "adm-linkbtn adm-social-add", type: "button", text: "+ Social link",
+            "aria-label": "Új közösségi link", "data-focus-id": "adm-social-add"
         });
 
         function updateAdd() {
@@ -2756,7 +2759,7 @@
 
         function socialRow(it, i) {
             var base = "elerhetoseg.socials." + i;
-            var row = el("div", { class: "ad-social-row" });
+            var row = el("div", { class: "adm-social-row" });
             var nameField = makeField({
                 path: base + ".name", value: it.name || "",
                 commit: function (v) { it.name = v; },
@@ -2772,20 +2775,20 @@
                 placeholder: "https://www.youtube.com/@…", labelText: "URL",
                 srPrefix: "Közösségi link " + (i + 1) + " URL-je"
             });
-            var tools = el("div", { class: "ad-social-tools" });
+            var tools = el("div", { class: "adm-social-tools" });
             var delBtn = el("button", {
-                class: "ad-tool ad-social-del", type: "button", text: "×",
-                "aria-label": "Közösségi link törlése", "data-focus-id": "ad-social-del-" + i
+                class: "adm-tool adm-social-del", type: "button", text: "×",
+                "aria-label": "Közösségi link törlése", "data-focus-id": "adm-social-del-" + i
             });
             delBtn.addEventListener("click", function () {
-                var confirmBar = el("div", { class: "ad-social-confirmbar" });
+                var confirmBar = el("div", { class: "adm-social-confirmbar" });
                 var yes = el("button", {
-                    class: "ad-linkbtn ad-danger", type: "button", text: "Törlés",
-                    "data-focus-id": "ad-social-del-yes-" + i
+                    class: "adm-linkbtn adm-danger", type: "button", text: "Törlés",
+                    "data-focus-id": "adm-social-del-yes-" + i
                 });
                 var no = el("button", {
-                    class: "ad-linkbtn", type: "button", text: "Mégse",
-                    "data-focus-id": "ad-social-del-no-" + i
+                    class: "adm-linkbtn", type: "button", text: "Mégse",
+                    "data-focus-id": "adm-social-del-no-" + i
                 });
                 var removeBar = function () {
                     if (confirmBar.parentNode) confirmBar.parentNode.removeChild(confirmBar);
@@ -2796,13 +2799,13 @@
                     removeBar();
                     data.socials.splice(k, 1);
                     markDirty();
-                    rerenderSection("ad-social-add");
+                    rerenderSection("adm-social-add");
                 });
                 no.addEventListener("click", function () {
                     removeBar();
-                    focusFocus("ad-social-del-" + i);
+                    focusFocus("adm-social-del-" + i);
                 });
-                confirmBar.appendChild(el("span", { class: "ad-confirm-text", text: "Biztosan törlöd?" }));
+                confirmBar.appendChild(el("span", { class: "adm-confirm-text", text: "Biztosan törlöd?" }));
                 confirmBar.appendChild(yes);
                 confirmBar.appendChild(no);
                 row.appendChild(confirmBar);
@@ -2819,7 +2822,7 @@
             socialHost.replaceChildren();
             data.socials.forEach(function (it, i) { socialHost.appendChild(socialRow(it, i)); });
             if (!data.socials.length) {
-                socialHost.appendChild(el("p", { class: "ad-help ad-social-empty",
+                socialHost.appendChild(el("p", { class: "adm-help adm-social-empty",
                     text: "Még nincs közösségi link. A „+ Social link” gombbal adhatsz hozzá (legfeljebb 3)." }));
             }
             updateAdd();
@@ -2851,12 +2854,12 @@
                     spec: { max: 60, required: true, type: "phone" },
                     maxlength: 60, inputmode: "tel", placeholder: "+36 30 000 0000"
                 })),
-            el("div", { class: "ad-row" },
-                el("div", { class: "ad-row-label" },
-                    el("span", { class: "ad-label", text: "Közösségi linkek" })),
-                el("div", { class: "ad-row-control" },
+            el("div", { class: "adm-row" },
+                el("div", { class: "adm-row-label" },
+                    el("span", { class: "adm-label", text: "Közösségi linkek" })),
+                el("div", { class: "adm-row-control" },
                     socialHost,
-                    el("div", { class: "ad-social-addrow" }, addBtn, countEl)))
+                    el("div", { class: "adm-social-addrow" }, addBtn, countEl)))
         ];
     }
 
@@ -3051,6 +3054,14 @@
         if (!err) return true;
         state.touched[err.path] = true;
         if (err.section === "appearance") {
+            /* A Megjelenés szekció csak a Főoldal fülön látszik: ha épp más
+               fülön állunk, oda kell váltani, hogy a hiba és a fókusz célba
+               érjen. */
+            if (state.active !== "altalanos") {
+                state.active = "altalanos";
+                updateTabStates();
+                renderSection();
+            }
             state.themeError = err;
             refreshAppearance();
             syncBar();

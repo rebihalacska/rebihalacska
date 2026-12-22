@@ -80,7 +80,7 @@
         unmountConcertsEditor();
         var host = document.createElement("div");
         host.id = "e-konc-edit";
-        host.className = "e-konc ad-scope";
+        host.className = "e-konc adm-scope";
         host.setAttribute("role", "region");
         host.setAttribute("aria-label", tr("Koncertek szerkesztése", "Edit concerts"));
         mainEl.appendChild(host);
@@ -219,7 +219,7 @@
         unmountRecordingsEditor();
         var host = document.createElement("div");
         host.id = "e-felv-edit";
-        host.className = "e-felv ad-scope";
+        host.className = "e-felv adm-scope";
         host.setAttribute("role", "region");
         host.setAttribute("aria-label", tr("Felvételek szerkesztése", "Edit recordings"));
         mainEl.appendChild(host);

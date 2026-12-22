@@ -1,3 +1,63 @@
 {
-  "concerts": []
+  "concerts": [
+    {
+      "date": "2026-12-24",
+      "time": "",
+      "title": "Teszt karácsonyi konci",
+      "title_en": "Test Christmas concert",
+      "city": "Budapest",
+      "city_en": "",
+      "place": "Liszt Ferenc Z E",
+      "place_en": "",
+      "ticketUrl": "https://zeneakademia.hu",
+      "linkText": "Jegyek",
+      "linkText_en": "",
+      "collaborators": "ő meg ő meg ő is",
+      "collaborators_en": "",
+      "text": "leírás",
+      "text_en": "desc",
+      "programme": [],
+      "photo": "",
+      "photoFocus": ""
+    },
+    {
+      "date": "2027-01-02",
+      "time": "19:30",
+      "title": "Újévi demó koncert",
+      "title_en": "New Year demo concert",
+      "city": "Budapest",
+      "city_en": "Budapest",
+      "place": "Zeneakadémia, Nagyterem",
+      "place_en": "Liszt Academy, Grand Hall",
+      "ticketUrl": "https://zeneakademia.hu/jegyek",
+      "linkText": "Jegyvásárlás",
+      "linkText_en": "Buy tickets",
+      "collaborators": "Közreműködik: Pethő Rebeka — fuvola, Kovács Anna — zongora",
+      "collaborators_en": "Featuring: Rebeka Pethő — flute, Anna Kovács — piano",
+      "text": "Demó leírás az újévi koncerthez. A műsorban Bach, Debussy és Fauré művei csendülnek fel.",
+      "text_en": "Demo description for the New Year concert. The programme features works by Bach, Debussy and Fauré.",
+      "programme": [
+        {
+          "composer": "J. S. Bach",
+          "composer_en": "J. S. Bach",
+          "work": "h-moll szvit, BWV 1067",
+          "work_en": "Suite in B minor, BWV 1067"
+        },
+        {
+          "composer": "Claude Debussy",
+          "composer_en": "Claude Debussy",
+          "work": "Syrinx",
+          "work_en": "Syrinx"
+        },
+        {
+          "composer": "Gabriel Fauré",
+          "composer_en": "Gabriel Fauré",
+          "work": "Fantasie, op. 79",
+          "work_en": "Fantaisie, Op. 79"
+        }
+      ],
+      "photo": "",
+      "photoFocus": ""
+    }
+  ]
 }

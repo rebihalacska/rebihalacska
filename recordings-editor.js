@@ -193,7 +193,7 @@
         }
         function pad2(n) { return (n < 10 ? "0" : "") + n; }
         function slug(s) { return String(s).replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-+|-+$/g, ""); }
-        function fid(path) { return "ad-f-" + slug(path); }
+        function fid(path) { return "adm-f-" + slug(path); }
         function autosize(area) {
             if (!area || !area.isConnected) return;
             area.style.height = "auto";
@@ -242,7 +242,7 @@
         function makeField(o) {
             var id = o.id || fid(o.path);
             var tag = o.multiline ? "textarea" : "input";
-            var attrs = { id: id, "data-path": o.path, "data-focus-id": id, class: o.multiline ? "ad-area" : "ad-input" };
+            var attrs = { id: id, "data-path": o.path, "data-focus-id": id, class: o.multiline ? "adm-area" : "adm-input" };
             if (!o.multiline) attrs.type = o.type || "text";
             if (o.placeholder) attrs.placeholder = o.placeholder;
             if (o.maxlength) attrs.maxlength = String(o.maxlength);
@@ -253,18 +253,18 @@
             input.value = o.value == null ? "" : String(o.value);
             if (o.multiline && o.rows) input.rows = o.rows;
 
-            var errId = "ad-e-" + slug(o.path);
-            var err = el("p", { class: "ad-err", id: errId });
+            var errId = "adm-e-" + slug(o.path);
+            var err = el("p", { class: "adm-err", id: errId });
             input.setAttribute("aria-describedby", errId);
-            var count = el("span", { class: "ad-count", "aria-hidden": "true", hidden: true });
+            var count = el("span", { class: "adm-count", "aria-hidden": "true", hidden: true });
             var labelEl = null;
             if (o.labelText) {
-                labelEl = el("label", { class: "ad-tag", "for": id },
+                labelEl = el("label", { class: "adm-tag", "for": id },
                     o.srPrefix ? el("span", { class: "sr-only", text: o.srPrefix + " " }) : null,
                     o.labelText);
             }
-            var wrap = el("div", { class: "ad-field" }, labelEl, input,
-                el("div", { class: "ad-field-foot" }, err, count));
+            var wrap = el("div", { class: "adm-field" }, labelEl, input,
+                el("div", { class: "adm-field-foot" }, err, count));
 
             function applyError(msg) {
                 if (msg) {
@@ -305,8 +305,8 @@
         // üres, a sor jobb felső sarkában accent „EN hiányzik” badge (nincs
         // másoló gomb).
         function biPair(o) {
-            var badge = el("span", { class: "ad-missing", hidden: true, text: "EN hiányzik" });
-            var actions = el("span", { class: "ad-bi-actions" });
+            var badge = el("span", { class: "adm-missing", hidden: true, text: "EN hiányzik" });
+            var actions = el("span", { class: "adm-bi-actions" });
             var huRef = null, enRef = null;
             function syncBadge() {
                 var hu = huRef ? huRef.value : "";
@@ -334,11 +334,11 @@
             enRef = en.input;
             actions.replaceChildren(badge);
             syncBadge();
-            var node = el("div", { class: "ad-bi" },
-                el("div", { class: "ad-bi-head" },
-                    o.label ? el("span", { class: "ad-label", text: o.label }) : null,
+            var node = el("div", { class: "adm-bi" },
+                el("div", { class: "adm-bi-head" },
+                    o.label ? el("span", { class: "adm-label", text: o.label }) : null,
                     actions),
-                el("div", { class: "ad-pair" }, hu.node, en.node));
+                el("div", { class: "adm-pair" }, hu.node, en.node));
             return { node: node, hu: hu, en: en, refresh: updateBadge };
         }
 
@@ -371,11 +371,11 @@
             return { total: total, done: done, missing: missing };
         }
 
-        var root = el("div", { class: "ad-conc ad-rec" });
-        var listCol = el("div", { class: "ad-conc-list-col" });
-        var detailCol = el("div", { class: "ad-conc-detail" });
-        var trSummary = el("p", { class: "ad-tr-summary" });
-        var trMissing = el("p", { class: "ad-tr-missing", hidden: true });
+        var root = el("div", { class: "adm-conc adm-rec" });
+        var listCol = el("div", { class: "adm-conc-list-col" });
+        var detailCol = el("div", { class: "adm-conc-detail" });
+        var trSummary = el("p", { class: "adm-tr-summary" });
+        var trMissing = el("p", { class: "adm-tr-missing", hidden: true });
 
         function refreshSummary() {
             var st = felvetelStats();
@@ -405,7 +405,7 @@
             var h = bar.getBoundingClientRect().height;
             return h > 0 ? h : 0;
         }
-        // Mobil: a lista belső görgetése (a .ad-conc-list-col a görgető)
+        // Mobil: a lista belső görgetése (a .adm-conc-list-col a görgető)
         // megmarad a részlet-nézetből visszatérve.
         function saveListScroll() {
             if (listCol && listCol.getClientRects().length) ui.felvetelListScroll = listCol.scrollTop;
@@ -424,12 +424,12 @@
         }
 
         var addBtn = el("button", {
-            class: "ad-add ad-conc-add", type: "button", text: "+ Új felvétel",
+            class: "adm-add adm-conc-add", type: "button", text: "+ Új felvétel",
             "data-focus-id": "felv-add"
         });
         addBtn.addEventListener("click", addFelvetel);
-        var listHost = el("div", { class: "ad-conc-list ad-rec-list" });
-        listCol.appendChild(el("div", { class: "ad-conc-tools" }, addBtn));
+        var listHost = el("div", { class: "adm-conc-list adm-rec-list" });
+        listCol.appendChild(el("div", { class: "adm-conc-tools" }, addBtn));
         listCol.appendChild(listHost);
         root.appendChild(listCol);
         root.appendChild(detailCol);
@@ -438,11 +438,11 @@
             rowUpdaters = [];
             listHost.replaceChildren();
             if (!items.length) {
-                listHost.appendChild(el("div", { class: "ad-empty ad-conc-empty" },
+                listHost.appendChild(el("div", { class: "adm-empty adm-conc-empty" },
                     el("p", { text: "Még nincs felvétel. A „+ Új felvétel” gombbal vehetsz fel egyet." })));
                 return;
             }
-            var ul = el("ul", { class: "ad-conc-ul" });
+            var ul = el("ul", { class: "adm-conc-ul" });
             items.forEach(function (f, i) { ul.appendChild(felvetelRow(f, i)); });
             listHost.appendChild(ul);
         }
@@ -450,13 +450,13 @@
         function felvetelRow(f, idx) {
             var title = felvetelTitleOf(f);
             var selected = ui.selectedFelvetel === f;
-            var meta = el("span", { class: "ad-conc-row-meta", text: pad2(idx + 1) });
-            var chip = el("span", { class: "ad-chip", hidden: true });
-            var top = el("span", { class: "ad-rec-row-top" }, meta, chip);
-            var titleEl = el("span", { class: "ad-conc-row-title" });
-            var sub = el("span", { class: "ad-conc-row-sub" });
+            var meta = el("span", { class: "adm-conc-row-meta", text: pad2(idx + 1) });
+            var chip = el("span", { class: "adm-chip", hidden: true });
+            var top = el("span", { class: "adm-rec-row-top" }, meta, chip);
+            var titleEl = el("span", { class: "adm-conc-row-title" });
+            var sub = el("span", { class: "adm-conc-row-sub" });
             var btn = el("button", {
-                class: "ad-conc-row ad-rec-row", type: "button",
+                class: "adm-conc-row adm-rec-row", type: "button",
                 "data-focus-id": "felv-row-" + idx,
                 "aria-current": selected ? "true" : null
             }, top, titleEl, sub);
@@ -475,20 +475,20 @@
             rowUpdaters.push(update);
             btn.addEventListener("click", function () { selectFelvetel(f); });
             var upBtn = el("button", {
-                class: "ad-tool ad-rec-up", type: "button", text: "↑",
+                class: "adm-tool adm-rec-up", type: "button", text: "↑",
                 "aria-label": "Felvétel feljebb", "data-focus-id": "felv-up-" + idx
             });
             var downBtn = el("button", {
-                class: "ad-tool ad-rec-down", type: "button", text: "↓",
+                class: "adm-tool adm-rec-down", type: "button", text: "↓",
                 "aria-label": "Felvétel lejjebb", "data-focus-id": "felv-down-" + idx
             });
             if (idx === 0) upBtn.disabled = true;
             if (idx === items.length - 1) downBtn.disabled = true;
             upBtn.addEventListener("click", function () { moveFelvetel(idx, -1, "row"); });
             downBtn.addEventListener("click", function () { moveFelvetel(idx, 1, "row"); });
-            return el("li", { class: "ad-conc-li" },
-                el("div", { class: "ad-rec-rowwrap" }, btn,
-                    el("div", { class: "ad-rec-rowtools" }, upBtn, downBtn)));
+            return el("li", { class: "adm-conc-li" },
+                el("div", { class: "adm-rec-rowwrap" }, btn,
+                    el("div", { class: "adm-rec-rowtools" }, upBtn, downBtn)));
         }
 
         function selectFelvetel(f) {
@@ -540,7 +540,7 @@
             var f = ui.selectedFelvetel;
             if (!f || items.indexOf(f) === -1) {
                 ui.selectedFelvetel = null;
-                detailCol.appendChild(el("div", { class: "ad-conc-placeholder" },
+                detailCol.appendChild(el("div", { class: "adm-conc-placeholder" },
                     el("p", { text: items.length
                         ? "Válassz felvételt a listából."
                         : "Még nincs felvétel. A „+ Új felvétel” gombbal vehetsz fel egyet." })));
@@ -552,10 +552,10 @@
         function felvetelEditor(f, idx) {
             var base = "felvetelek.items." + idx;
             var title = felvetelTitleOf(f);
-            var wrap = el("div", { class: "ad-conc-editor ad-rec-editor" });
+            var wrap = el("div", { class: "adm-conc-editor adm-rec-editor" });
 
             var backBtn = el("button", {
-                class: "ad-linkbtn ad-conc-back", type: "button",
+                class: "adm-linkbtn adm-conc-back", type: "button",
                 text: "← Vissza a listához", "data-focus-id": "felv-back"
             });
             backBtn.addEventListener("click", function () {
@@ -574,15 +574,15 @@
             });
             wrap.appendChild(backBtn);
 
-            var headTitle = el("h2", { class: "ad-conc-head-title" });
-            var chip = el("span", { class: "ad-chip", hidden: true });
-            var tools = el("div", { class: "ad-conc-head-tools" });
+            var headTitle = el("h2", { class: "adm-conc-head-title" });
+            var chip = el("span", { class: "adm-chip", hidden: true });
+            var tools = el("div", { class: "adm-conc-head-tools" });
             var edUp = el("button", {
-                class: "ad-tool ad-rec-ed-tool", type: "button", text: "↑",
+                class: "adm-tool adm-rec-ed-tool", type: "button", text: "↑",
                 "aria-label": "Felvétel feljebb", "data-focus-id": "felv-ed-up"
             });
             var edDown = el("button", {
-                class: "ad-tool ad-rec-ed-tool", type: "button", text: "↓",
+                class: "adm-tool adm-rec-ed-tool", type: "button", text: "↓",
                 "aria-label": "Felvétel lejjebb", "data-focus-id": "felv-ed-down"
             });
             if (idx === 0) edUp.disabled = true;
@@ -590,29 +590,29 @@
             edUp.addEventListener("click", function () { moveFelvetel(idx, -1, "editor"); });
             edDown.addEventListener("click", function () { moveFelvetel(idx, 1, "editor"); });
             var delBtn = el("button", {
-                class: "ad-linkbtn ad-danger", type: "button", text: "Törlés",
+                class: "adm-linkbtn adm-danger", type: "button", text: "Törlés",
                 "aria-label": "Felvétel törlése", "data-focus-id": "felv-del"
             });
             function showTools() { tools.replaceChildren(edUp, edDown, delBtn); }
             delBtn.addEventListener("click", function () {
                 var yes = el("button", {
-                    class: "ad-linkbtn ad-danger", type: "button", text: "Igen",
+                    class: "adm-linkbtn adm-danger", type: "button", text: "Igen",
                     "data-focus-id": "felv-del-yes"
                 });
                 var no = el("button", {
-                    class: "ad-linkbtn", type: "button", text: "Mégse",
+                    class: "adm-linkbtn", type: "button", text: "Mégse",
                     "data-focus-id": "felv-del-no"
                 });
                 yes.addEventListener("click", function () { deleteFelvetel(f); });
                 no.addEventListener("click", function () { showTools(); focusFocus("felv-del"); });
-                tools.replaceChildren(el("span", { class: "ad-confirm" },
-                    el("span", { class: "ad-confirm-text", text: "Biztosan?" }), yes, no));
+                tools.replaceChildren(el("span", { class: "adm-confirm" },
+                    el("span", { class: "adm-confirm-text", text: "Biztosan?" }), yes, no));
                 try { no.focus(); } catch (e) { /* ignore */ }
             });
             showTools();
 
-            var matchLine = el("p", { class: "ad-rec-match", hidden: true });
-            var preview = el("div", { class: "ad-rec-preview", hidden: true });
+            var matchLine = el("p", { class: "adm-rec-match", hidden: true });
+            var preview = el("div", { class: "adm-rec-preview", hidden: true });
 
             function previewLabel() {
                 return (title.hu || "").trim() || (title.en || "").trim() || "Videó előnézet";
@@ -666,14 +666,14 @@
             refreshHead();
             refreshSummary();
 
-            wrap.appendChild(el("div", { class: "ad-conc-head" },
-                el("div", { class: "ad-conc-head-main" }, headTitle, chip),
+            wrap.appendChild(el("div", { class: "adm-conc-head" },
+                el("div", { class: "adm-conc-head-main" }, headTitle, chip),
                 tools));
-            wrap.appendChild(el("div", { class: "ad-tr" }, trSummary, trMissing));
+            wrap.appendChild(el("div", { class: "adm-tr" }, trSummary, trMissing));
 
             function secBlock(t) {
-                return el("section", { class: "ad-sec" },
-                    el("h3", { class: "ad-sec-title", text: t }));
+                return el("section", { class: "adm-sec" },
+                    el("h3", { class: "adm-sec-title", text: t }));
             }
 
             // 1. Videó — nagy link-beillesztő mező + élő beágyazás-előnézet
@@ -696,7 +696,7 @@
                 labelText: "Videó link",
                 placeholder: "Illeszd be a videó linkjét (YouTube, Vimeo, Dailymotion vagy közvetlen videó URL)"
             });
-            videoField.input.classList.add("ad-rec-paste");
+            videoField.input.classList.add("adm-rec-paste");
             videoField.input.addEventListener("blur", function () {
                 var v = videoField.input.value;
                 videoRaw.set(f, v);

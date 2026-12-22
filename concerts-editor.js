@@ -151,7 +151,7 @@
     function tulipSvg() {
         var NS = "http://www.w3.org/2000/svg";
         var svg = document.createElementNS(NS, "svg");
-        svg.setAttribute("class", "ad-tulip");
+        svg.setAttribute("class", "adm-tulip");
         svg.setAttribute("viewBox", "0 0 100 100");
         svg.setAttribute("aria-hidden", "true");
         svg.setAttribute("focusable", "false");
@@ -225,7 +225,7 @@
         }
         function pad2(n) { return (n < 10 ? "0" : "") + n; }
         function slug(s) { return String(s).replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-+|-+$/g, ""); }
-        function fid(path) { return "ad-f-" + slug(path); }
+        function fid(path) { return "adm-f-" + slug(path); }
         function todayIso() {
             var d = new Date();
             return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
@@ -307,7 +307,7 @@
         function makeField(o) {
             var id = o.id || fid(o.path);
             var tag = o.multiline ? "textarea" : "input";
-            var attrs = { id: id, "data-path": o.path, "data-focus-id": id, class: o.multiline ? "ad-area" : "ad-input" };
+            var attrs = { id: id, "data-path": o.path, "data-focus-id": id, class: o.multiline ? "adm-area" : "adm-input" };
             if (!o.multiline) attrs.type = o.type || "text";
             if (o.placeholder) attrs.placeholder = o.placeholder;
             if (o.maxlength) attrs.maxlength = String(o.maxlength);
@@ -318,18 +318,18 @@
             input.value = o.value == null ? "" : String(o.value);
             if (o.multiline && o.rows) input.rows = o.rows;
 
-            var errId = "ad-e-" + slug(o.path);
-            var err = el("p", { class: "ad-err", id: errId });
+            var errId = "adm-e-" + slug(o.path);
+            var err = el("p", { class: "adm-err", id: errId });
             input.setAttribute("aria-describedby", errId);
-            var count = el("span", { class: "ad-count", "aria-hidden": "true", hidden: true });
+            var count = el("span", { class: "adm-count", "aria-hidden": "true", hidden: true });
             var labelEl = null;
             if (o.labelText) {
-                labelEl = el("label", { class: "ad-tag", "for": id },
+                labelEl = el("label", { class: "adm-tag", "for": id },
                     o.srPrefix ? el("span", { class: "sr-only", text: o.srPrefix + " " }) : null,
                     o.labelText);
             }
-            var wrap = el("div", { class: "ad-field" }, labelEl, input,
-                el("div", { class: "ad-field-foot" }, err, count));
+            var wrap = el("div", { class: "adm-field" }, labelEl, input,
+                el("div", { class: "adm-field-foot" }, err, count));
 
             function applyError(msg) {
                 if (msg) {
@@ -378,8 +378,8 @@
         // üres, a sor jobb felső sarkában accent „EN hiányzik” badge (nincs
         // másoló gomb).
         function biPair(o) {
-            var badge = el("span", { class: "ad-missing", hidden: true, text: "EN hiányzik" });
-            var actions = el("span", { class: "ad-bi-actions" });
+            var badge = el("span", { class: "adm-missing", hidden: true, text: "EN hiányzik" });
+            var actions = el("span", { class: "adm-bi-actions" });
             var huRef = null, enRef = null;
             function syncBadge() {
                 var hu = huRef ? huRef.value : "";
@@ -409,11 +409,11 @@
             enRef = en.input;
             actions.replaceChildren(badge);
             syncBadge();
-            var node = el("div", { class: "ad-bi" },
-                el("div", { class: "ad-bi-head" },
-                    o.label ? el("span", { class: "ad-label", text: o.label }) : null,
+            var node = el("div", { class: "adm-bi" },
+                el("div", { class: "adm-bi-head" },
+                    o.label ? el("span", { class: "adm-label", text: o.label }) : null,
                     actions),
-                el("div", { class: "ad-pair" }, hu.node, en.node));
+                el("div", { class: "adm-pair" }, hu.node, en.node));
             return { node: node, hu: hu, en: en, refresh: updateBadge };
         }
 
@@ -531,9 +531,9 @@
         }
 
         // ── Felépítés: bal lista (kereső + szűrő), jobb szerkesztő ──────
-        var root = el("div", { class: "ad-conc" });
-        var listCol = el("div", { class: "ad-conc-list-col" });
-        var detailCol = el("div", { class: "ad-conc-detail" });
+        var root = el("div", { class: "adm-conc" });
+        var listCol = el("div", { class: "adm-conc-list-col" });
+        var detailCol = el("div", { class: "adm-conc-detail" });
 
         if (ui.selectedConcert && model.concerts.indexOf(ui.selectedConcert) === -1) {
             ui.selectedConcert = null;
@@ -541,17 +541,17 @@
         }
 
         var searchInput = el("input", {
-            class: "ad-input ad-conc-search", type: "search",
+            class: "adm-input adm-conc-search", type: "search",
             placeholder: "Keresés cím, város, helyszín, mű…",
             "aria-label": "Keresés a koncertek között",
             "data-focus-id": "concert-search", spellcheck: "false", autocomplete: "off"
         });
         searchInput.value = ui.concertQuery || "";
         var segBtns = {};
-        var seg = el("div", { class: "ad-seg", role: "group", "aria-label": "Koncertek szűrése" });
+        var seg = el("div", { class: "adm-seg", role: "group", "aria-label": "Koncertek szűrése" });
         [["upcoming", "Közelgő"], ["past", "Korábbi"], ["all", "Mind"]].forEach(function (f) {
             var b = el("button", {
-                class: "ad-seg-btn", type: "button", text: f[1],
+                class: "adm-seg-btn", type: "button", text: f[1],
                 "data-filter": f[0], "data-focus-id": "concert-filter-" + f[0]
             });
             b.addEventListener("click", function () {
@@ -574,13 +574,13 @@
             renderList();
         });
         var addBtn = el("button", {
-            class: "ad-add ad-conc-add", type: "button", text: "+ Új koncert",
+            class: "adm-add adm-conc-add", type: "button", text: "+ Új koncert",
             "data-focus-id": "concert-add"
         });
         addBtn.addEventListener("click", addConcert);
-        var listHost = el("div", { class: "ad-conc-list" });
-        listCol.appendChild(el("div", { class: "ad-conc-tools" }, addBtn,
-            el("div", { class: "ad-conc-searchwrap" }, searchInput), seg));
+        var listHost = el("div", { class: "adm-conc-list" });
+        listCol.appendChild(el("div", { class: "adm-conc-tools" }, addBtn,
+            el("div", { class: "adm-conc-searchwrap" }, searchInput), seg));
         listCol.appendChild(listHost);
         root.appendChild(listCol);
         root.appendChild(detailCol);
@@ -599,7 +599,7 @@
             var h = bar.getBoundingClientRect().height;
             return h > 0 ? h : 0;
         }
-        // Mobil: a lista belső görgetési pozíciója (a .ad-conc-list-col a
+        // Mobil: a lista belső görgetési pozíciója (a .adm-conc-list-col a
         // görgető) a részlet-nézetbe lépéskor megőrződik, és a „← Vissza a
         // listához” után ugyanoda áll vissza (a display:none különben
         // nullázza).
@@ -658,7 +658,7 @@
             rowUpdaters = [];
             listHost.replaceChildren();
             if (!entries.length) {
-                listHost.appendChild(el("div", { class: "ad-empty ad-conc-empty" },
+                listHost.appendChild(el("div", { class: "adm-empty adm-conc-empty" },
                     el("p", { text: model.concerts.length
                         ? "Nincs a keresésnek vagy a szűrőnek megfelelő koncert."
                         : "Még nincs koncert. Az „+ Új koncert” gombbal vehetsz fel egyet." })));
@@ -666,10 +666,10 @@
                 return;
             }
             groups.forEach(function (g) {
-                listHost.appendChild(el("h2", { class: "ad-year" },
-                    el("span", { class: "ad-year-num", text: g.year }),
-                    el("span", { class: "ad-year-count", text: g.items.length + " koncert" })));
-                var ul = el("ul", { class: "ad-conc-ul" });
+                listHost.appendChild(el("h2", { class: "adm-year" },
+                    el("span", { class: "adm-year-num", text: g.year }),
+                    el("span", { class: "adm-year-count", text: g.items.length + " koncert" })));
+                var ul = el("ul", { class: "adm-conc-ul" });
                 g.items.forEach(function (e) { ul.appendChild(concertRow(e.c, e.i)); });
                 listHost.appendChild(ul);
             });
@@ -678,11 +678,11 @@
 
         function concertRow(c, idx) {
             var selected = ui.selectedConcert === c;
-            var meta = el("span", { class: "ad-conc-row-meta" });
-            var title = el("span", { class: "ad-conc-row-title" });
-            var sub = el("span", { class: "ad-conc-row-sub" });
+            var meta = el("span", { class: "adm-conc-row-meta" });
+            var title = el("span", { class: "adm-conc-row-title" });
+            var sub = el("span", { class: "adm-conc-row-sub" });
             var btn = el("button", {
-                class: "ad-conc-row", type: "button",
+                class: "adm-conc-row", type: "button",
                 "data-focus-id": "concert-row-" + idx,
                 "aria-current": selected ? "true" : null
             }, meta, title, sub);
@@ -698,7 +698,7 @@
             update();
             rowUpdaters.push(update);
             btn.addEventListener("click", function () { selectConcert(c); });
-            return el("li", { class: "ad-conc-li" }, btn);
+            return el("li", { class: "adm-conc-li" }, btn);
         }
 
         function selectConcert(c) {
@@ -759,7 +759,7 @@
             var c = ui.selectedConcert;
             if (!c || arr.indexOf(c) === -1) {
                 ui.selectedConcert = null;
-                detailCol.appendChild(el("div", { class: "ad-conc-placeholder" },
+                detailCol.appendChild(el("div", { class: "adm-conc-placeholder" },
                     el("p", { text: "Válassz koncertet a listából." })));
                 return;
             }
@@ -768,10 +768,10 @@
 
         function concertEditor(c, idx) {
             var base = "koncertek." + idx;
-            var wrap = el("div", { class: "ad-conc-editor" });
+            var wrap = el("div", { class: "adm-conc-editor" });
 
             var backBtn = el("button", {
-                class: "ad-linkbtn ad-conc-back", type: "button",
+                class: "adm-linkbtn adm-conc-back", type: "button",
                 text: "← Vissza a listához", "data-focus-id": "concert-back"
             });
             backBtn.addEventListener("click", function () {
@@ -790,10 +790,10 @@
             });
             wrap.appendChild(backBtn);
 
-            var headTitle = el("h2", { class: "ad-conc-head-title" });
-            var tools = el("div", { class: "ad-conc-head-tools" });
+            var headTitle = el("h2", { class: "adm-conc-head-title" });
+            var tools = el("div", { class: "adm-conc-head-tools" });
             var delBtn = el("button", {
-                class: "ad-linkbtn ad-danger", type: "button", text: "Törlés",
+                class: "adm-linkbtn adm-danger", type: "button", text: "Törlés",
                 "aria-label": "Koncert törlése", "data-focus-id": "concert-del"
             });
             var delConfirm = false;
@@ -824,8 +824,8 @@
             });
             tools.replaceChildren(delBtn);
 
-            var trSummary = el("p", { class: "ad-tr-summary" });
-            var trMissing = el("p", { class: "ad-tr-missing", hidden: true });
+            var trSummary = el("p", { class: "adm-tr-summary" });
+            var trMissing = el("p", { class: "adm-tr-missing", hidden: true });
 
             function refreshHead() {
                 var parts = [formatConcertDate(c.date)];
@@ -852,14 +852,14 @@
             refreshHead();
             refreshSummary();
 
-            wrap.appendChild(el("div", { class: "ad-conc-head" },
-                el("div", { class: "ad-conc-head-main" }, headTitle),
+            wrap.appendChild(el("div", { class: "adm-conc-head" },
+                el("div", { class: "adm-conc-head-main" }, headTitle),
                 tools));
-            wrap.appendChild(el("div", { class: "ad-tr" }, trSummary, trMissing));
+            wrap.appendChild(el("div", { class: "adm-tr" }, trSummary, trMissing));
 
             function secBlock(title) {
-                return el("section", { class: "ad-sec" },
-                    el("h3", { class: "ad-sec-title", text: title }));
+                return el("section", { class: "adm-sec" },
+                    el("h3", { class: "adm-sec-title", text: title }));
             }
 
             // 1. Alap
@@ -876,7 +876,7 @@
                 maxlength: 5, placeholder: "19:30", inputmode: "numeric",
                 labelText: "Idő"
             });
-            secBase.appendChild(el("div", { class: "ad-cgrid2" }, dateField.node, timeField.node));
+            secBase.appendChild(el("div", { class: "adm-cgrid2" }, dateField.node, timeField.node));
             secBase.appendChild(biPair({
                 label: "Cím",
                 huPath: base + ".title", enPath: base + ".title_en",
@@ -922,18 +922,18 @@
                 maxlength: 300, huPlaceholder: "Jegyek", enPlaceholder: "Tickets",
                 after: notifyChange
             }).node);
-            secBase.appendChild(el("p", { class: "ad-help ad-conc-linkhelp",
+            secBase.appendChild(el("p", { class: "adm-help adm-conc-linkhelp",
                 text: "Ha üres, a koncert-panel a beépített „Jegyek” / „Tickets” szöveget használja." }));
             wrap.appendChild(secBase);
 
             // 2. Program
             var secProg = secBlock("Program");
-            var progHost = el("div", { class: "ad-cprog" });
+            var progHost = el("div", { class: "adm-cprog" });
             secProg.appendChild(progHost);
             wrap.appendChild(secProg);
             function rebuildProgramme(focus) {
                 var prog = Array.isArray(c.programme) ? c.programme : (c.programme = []);
-                var list = el("div", { class: "ad-cprog-list" });
+                var list = el("div", { class: "adm-cprog-list" });
                 prog.forEach(function (p, j) {
                     if (!p || typeof p !== "object") { p = prog[j] = {}; }
                     var pb = base + ".programme." + j;
@@ -956,7 +956,7 @@
                         maxlength: 300, after: notifyChange
                     });
                     var rm = el("button", {
-                        class: "ad-linkbtn ad-danger ad-cprog-del", type: "button",
+                        class: "adm-linkbtn adm-danger adm-cprog-del", type: "button",
                         text: "Törlés", "aria-label": (j + 1) + ". mű törlése",
                         "data-focus-id": "concert-prog-del-" + j
                     });
@@ -966,11 +966,11 @@
                         refreshSummary();
                         rebuildProgramme("concert-prog-add");
                     });
-                    list.appendChild(el("div", { class: "ad-cprog-item" },
-                        el("div", { class: "ad-cprog-grid" }, compo.node, work.node), rm));
+                    list.appendChild(el("div", { class: "adm-cprog-item" },
+                        el("div", { class: "adm-cprog-grid" }, compo.node, work.node), rm));
                 });
                 var addProg = el("button", {
-                    class: "ad-linkbtn ad-cprog-addbtn", type: "button", text: "+ Mű",
+                    class: "adm-linkbtn adm-cprog-addbtn", type: "button", text: "+ Mű",
                     "data-focus-id": "concert-prog-add"
                 });
                 addProg.addEventListener("click", function () {
@@ -1014,19 +1014,19 @@
             // 4. Kép (photo + photoFocus): bélyegkép, feltöltés/Csere/Törlés,
             //    húzás a fókuszhoz (a nyilvános .cal-panel object-position-je).
             var secPhoto = secBlock("Kép");
-            var photoPreview = el("div", { class: "ad-conc-photo" });
-            var photoMsg = el("p", { class: "ad-conc-photo-msg", role: "status", "aria-live": "polite" });
-            var photoOut = el("span", { class: "ad-conc-photo-focusout" });
+            var photoPreview = el("div", { class: "adm-conc-photo" });
+            var photoMsg = el("p", { class: "adm-conc-photo-msg", role: "status", "aria-live": "polite" });
+            var photoOut = el("span", { class: "adm-conc-photo-focusout" });
             var photoFile = el("input", {
-                type: "file", accept: "image/*", class: "ad-conc-photo-file",
+                type: "file", accept: "image/*", class: "adm-conc-photo-file",
                 "aria-label": "Koncert kép kiválasztása", hidden: true
             });
             var photoUploadBtn = el("button", {
-                class: "ad-btn ad-conc-photo-upload", type: "button", text: "Kép feltöltése",
+                class: "adm-btn adm-conc-photo-upload", type: "button", text: "Kép feltöltése",
                 "data-focus-id": "concert-photo-upload"
             });
             var photoRemoveBtn = el("button", {
-                class: "ad-linkbtn ad-danger", type: "button", text: "Kép törlése",
+                class: "adm-linkbtn adm-danger", type: "button", text: "Kép törlése",
                 "data-focus-id": "concert-photo-remove"
             });
 
@@ -1139,12 +1139,12 @@
                 focusFocus("concert-photo-upload");
             });
 
-            var photoActions = el("div", { class: "ad-conc-photo-actions" },
+            var photoActions = el("div", { class: "adm-conc-photo-actions" },
                 photoUploadBtn, photoRemoveBtn,
-                el("span", { class: "ad-conc-photo-focusread" },
-                    el("span", { class: "ad-conc-photo-focuslabel", text: "Fókusz" }), photoOut),
+                el("span", { class: "adm-conc-photo-focusread" },
+                    el("span", { class: "adm-conc-photo-focuslabel", text: "Fókusz" }), photoOut),
                 photoFile);
-            var photoHelp = el("p", { class: "ad-help ad-conc-photo-help",
+            var photoHelp = el("p", { class: "adm-help adm-conc-photo-help",
                 text: "A fókuszt a bélyegképen húzással állíthatod (X% Y%)." });
             refreshPhotoUI();
             secPhoto.appendChild(photoPreview);

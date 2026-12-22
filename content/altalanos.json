@@ -6,6 +6,7 @@
   "hero": {
     "src": "/assets/photos/0328.jpg",
     "focus": "50% 0%",
+    "zoom": 1,
     "alt": {
       "hu": "Pethő Rebeka fuvolával",
       "en": "Pethő Rebeka with her flute"

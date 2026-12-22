@@ -13,7 +13,8 @@
     "desc_en": "",
     "members_en": [],
     "photo": "/assets/photos/0328.jpg",
-    "photoFocus": "50% 20%"
+    "photoFocus": "50% 20%",
+    "photoZoom": 1
   },
   {
     "title": "Pethő Rebeka és Szekrényessy Csanád",
@@ -25,7 +26,8 @@
     "desc_en": "",
     "members_en": [],
     "photo": "/assets/photos/rebeka-csanad.jpg",
-    "photoFocus": "50% 20%"
+    "photoFocus": "50% 20%",
+    "photoZoom": 1
   },
   {
     "title": "Ars Septem",
@@ -45,7 +47,8 @@
     "desc_en": "",
     "members_en": [],
     "photo": "/assets/photos/ars-septem.jpg",
-    "photoFocus": "50% 20%"
+    "photoFocus": "50% 20%",
+    "photoZoom": 1
   },
   {
     "title": "Pethő Rebeka – Szöllősy Vágó Panna",
@@ -57,7 +60,8 @@
     "desc_en": "",
     "members_en": [],
     "photo": "/assets/photos/rebeka-panna.jpg",
-    "photoFocus": "50% 20%"
+    "photoFocus": "50% 20%",
+    "photoZoom": 1
   },
   {
     "title": "Trio Felice",
@@ -74,7 +78,8 @@
     "desc_en": "",
     "members_en": [],
     "photo": "/assets/photos/trio-felice.jpg",
-    "photoFocus": "50% 20%"
+    "photoFocus": "50% 20%",
+    "photoZoom": 1
   },
   {
     "title": "“Gyökereinkből táplálkozunk”",
@@ -92,7 +97,8 @@
     "desc_en": "",
     "members_en": [],
     "photo": "",
-    "photoFocus": "50% 20%"
+    "photoFocus": "50% 20%",
+    "photoZoom": 1
   },
   {
     "title": "Oktatás, mesterkurzusok",
@@ -104,6 +110,7 @@
     "desc_en": "",
     "members_en": [],
     "photo": "",
-    "photoFocus": "50% 20%"
+    "photoFocus": "50% 20%",
+    "photoZoom": 1
   }
 ]
