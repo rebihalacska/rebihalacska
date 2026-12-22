@@ -300,46 +300,28 @@
             return { node: wrap, input: input, id: id, err: err };
         }
 
-        // Kétnyelvű pár: bal HU, jobb EN, apró HU/EN címke a mezők fölött, az
-        // EN placeholder-e „EN — hiányzik”; ha a HU ki van töltve és az EN
-        // üres, a sor jobb felső sarkában accent „EN hiányzik” badge (nincs
-        // másoló gomb).
+        // Kétnyelvű pár: bal HU, jobb EN, apró HU/EN címke a mezők fölött.
+        // A fejlécsor a címkét tartja (ha van); a magassága változatlan.
         function biPair(o) {
-            var badge = el("span", { class: "adm-missing", hidden: true, text: "EN hiányzik" });
-            var actions = el("span", { class: "adm-bi-actions" });
-            var huRef = null, enRef = null;
-            function syncBadge() {
-                var hu = huRef ? huRef.value : "";
-                var en = enRef ? enRef.value : "";
-                badge.hidden = !(hu.trim().length > 0 && en.trim().length === 0);
-            }
-            function updateBadge() {
-                syncBadge();
-                if (o.after) o.after();
-            }
+            function after() { if (o.after) o.after(); }
             var srLabel = o.srLabel || o.label;
             var hu = makeField({
                 path: o.huPath, value: o.huValue, commit: o.commitHu, spec: o.huSpec,
                 multiline: o.multiline, rows: o.rows, type: o.type,
                 maxlength: o.maxlength, placeholder: o.placeholder,
-                labelText: "HU", srPrefix: srLabel, after: updateBadge
+                labelText: "HU", srPrefix: srLabel, after: after
             });
             var en = makeField({
                 path: o.enPath, value: o.enValue, commit: o.commitEn, spec: o.enSpec,
                 multiline: o.multiline, rows: o.rows, type: o.type,
-                maxlength: o.maxlength, placeholder: o.placeholder || "EN — hiányzik",
-                labelText: "EN", srPrefix: srLabel, after: updateBadge
+                maxlength: o.maxlength, placeholder: o.placeholder || "",
+                labelText: "EN", srPrefix: srLabel, after: after
             });
-            huRef = hu.input;
-            enRef = en.input;
-            actions.replaceChildren(badge);
-            syncBadge();
             var node = el("div", { class: "adm-bi" },
                 el("div", { class: "adm-bi-head" },
-                    o.label ? el("span", { class: "adm-label", text: o.label }) : null,
-                    actions),
+                    o.label ? el("span", { class: "adm-label", text: o.label }) : null),
                 el("div", { class: "adm-pair" }, hu.node, en.node));
-            return { node: node, hu: hu, en: en, refresh: updateBadge };
+            return { node: node, hu: hu, en: en, refresh: after };
         }
 
         // ── Felvétel-lista és szerkesztő ────────────────────────────────
@@ -375,18 +357,11 @@
         var listCol = el("div", { class: "adm-conc-list-col" });
         var detailCol = el("div", { class: "adm-conc-detail" });
         var trSummary = el("p", { class: "adm-tr-summary" });
-        var trMissing = el("p", { class: "adm-tr-missing", hidden: true });
 
         function refreshSummary() {
             var st = felvetelStats();
-            trSummary.textContent = "Fordítás: " + st.done + " / " + st.total + " mező kész";
-            if (st.missing.length) {
-                trMissing.textContent = "Hiányzik: " + st.missing.join(", ");
-                trMissing.hidden = false;
-            } else {
-                trMissing.textContent = "";
-                trMissing.hidden = true;
-            }
+            trSummary.textContent = "Fordítás: " + st.done + " / " + st.total + " mező kész" +
+                (st.missing.length ? " · " + st.missing.length + " hiányzik" : "");
         }
         function notifyChange() {
             refreshSummary();
@@ -669,7 +644,7 @@
             wrap.appendChild(el("div", { class: "adm-conc-head" },
                 el("div", { class: "adm-conc-head-main" }, headTitle, chip),
                 tools));
-            wrap.appendChild(el("div", { class: "adm-tr" }, trSummary, trMissing));
+            wrap.appendChild(el("div", { class: "adm-tr" }, trSummary));
 
             function secBlock(t) {
                 return el("section", { class: "adm-sec" },
@@ -714,7 +689,7 @@
             secVideo.appendChild(preview);
             wrap.appendChild(secVideo);
 
-            // 2. Cím — HU|EN pár („EN hiányzik” badge a biPair-ban)
+            // 2. Cím — HU|EN pár
             var secTitle = secBlock("Cím");
             secTitle.appendChild(biPair({
                 label: null, srLabel: "Cím",

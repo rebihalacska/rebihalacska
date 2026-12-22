@@ -444,45 +444,28 @@
                 helpText ? el("p", { class: "adm-help", text: helpText }) : null));
     }
 
-    // Kétnyelvű pár: bal HU, jobb EN, apró HU/EN címke a mezők fölött, az EN
-    // placeholder-e „EN — hiányzik”; ha a HU ki van töltve és az EN üres, a sor
-    // jobb felső sarkában accent „EN hiányzik” badge (nincs másoló gomb).
+    // Kétnyelvű pár: bal HU, jobb EN, apró HU/EN címke a mezők fölött. A
+    // fejlécsor a címkét tartja (ha van); a magassága változatlan.
     function biPair(o) {
-        var badge = el("span", { class: "adm-missing", hidden: true, text: "EN hiányzik" });
-        var actions = el("span", { class: "adm-bi-actions" });
-        var huRef = null, enRef = null;
-        function syncBadge() {
-            var hu = huRef ? huRef.value : "";
-            var en = enRef ? enRef.value : "";
-            badge.hidden = !(hu.trim().length > 0 && en.trim().length === 0);
-        }
-        function updateBadge() {
-            syncBadge();
-            if (o.after) o.after();
-        }
+        function after() { if (o.after) o.after(); }
         var srLabel = o.srLabel || o.label;
         var hu = makeField({
             path: o.huPath, value: o.huValue, commit: o.commitHu, spec: o.huSpec,
             multiline: o.multiline, rows: o.rows, type: o.type,
             maxlength: o.maxlength, placeholder: o.placeholder,
-            labelText: "HU", srPrefix: srLabel, after: updateBadge
+            labelText: "HU", srPrefix: srLabel, after: after
         });
         var en = makeField({
             path: o.enPath, value: o.enValue, commit: o.commitEn, spec: o.enSpec,
             multiline: o.multiline, rows: o.rows, type: o.type,
-            maxlength: o.maxlength, placeholder: o.placeholder || "EN — hiányzik",
-            labelText: "EN", srPrefix: srLabel, after: updateBadge
+            maxlength: o.maxlength, placeholder: o.placeholder || "",
+            labelText: "EN", srPrefix: srLabel, after: after
         });
-        huRef = hu.input;
-        enRef = en.input;
-        actions.replaceChildren(badge);
-        syncBadge();
         var node = el("div", { class: "adm-bi" },
             el("div", { class: "adm-bi-head" },
-                o.label ? el("span", { class: "adm-label", text: o.label }) : null,
-                actions),
+                o.label ? el("span", { class: "adm-label", text: o.label }) : null),
             el("div", { class: "adm-pair" }, hu.node, en.node));
-        return { node: node, hu: hu, en: en, refresh: updateBadge };
+        return { node: node, hu: hu, en: en, refresh: after };
     }
 
     function bilingualRow(o) {
@@ -1588,8 +1571,8 @@
     // ── 03 Projektek ─────────────────────────────────────────────────────
     // Mester–részlet szerkesztő (a Koncertek/Felvételek vázán): bal a
     // projekt-lista (sorszám, HU cím, alcím, kis kép-thumbnail, ↑/↓), jobb a
-    // szerkesztő: Alap (Cím, Alcím, Leírás, Közreműködők — HU|EN pár „EN
-    // hiányzik” badge-dzsel), Kép (előnézet, feltöltés/
+    // szerkesztő: Alap (Cím, Alcím, Leírás, Közreműködők — HU|EN pár), Kép
+    // (előnézet, feltöltés/
     // csere, fókusz csúszkák, eltávolítás). Mobil ≤960: egy oszlop.
 
     // Közreműködők: egy inputban vessző, „ · ” vagy új sor választja el a neveket.
@@ -1764,25 +1747,16 @@
         var detailCol = el("div", { class: "adm-conc-detail" });
         var rowUpdaters = [];
         var trSummary = el("p", { class: "adm-tr-summary" });
-        var trMissing = el("p", { class: "adm-tr-missing", hidden: true });
 
         function refreshSummary() {
             var p = state.selectedProject;
             if (!p) {
                 trSummary.textContent = "Fordítás: —";
-                trMissing.textContent = "";
-                trMissing.hidden = true;
                 return;
             }
             var st = projectStats(p);
-            trSummary.textContent = "Fordítás: " + st.done + " / " + st.total + " mező kész";
-            if (st.missing.length) {
-                trMissing.textContent = "Hiányzik: " + st.missing.join(", ");
-                trMissing.hidden = false;
-            } else {
-                trMissing.textContent = "";
-                trMissing.hidden = true;
-            }
+            trSummary.textContent = "Fordítás: " + st.done + " / " + st.total + " mező kész" +
+                (st.missing.length ? " · " + st.missing.length + " hiányzik" : "");
         }
         function notifyChange() {
             refreshSummary();
@@ -2017,7 +1991,7 @@
             wrap.appendChild(el("div", { class: "adm-conc-head" },
                 el("div", { class: "adm-conc-head-main" }, headTitle),
                 tools));
-            wrap.appendChild(el("div", { class: "adm-tr" }, trSummary, trMissing));
+            wrap.appendChild(el("div", { class: "adm-tr" }, trSummary));
 
             function secBlock(t) {
                 return el("section", { class: "adm-sec" },
@@ -2282,8 +2256,8 @@
     // Bal: a szekciók listája (index + cím HU + elem-szám), „+ Új szekció”.
     // Jobb: Cím HU|EN, Szöveg HU|EN (textarea, 4 sor), Lista — Listacím
     // HU|EN + elemek [Jelölő][HU][EN][törlés], „+ Elem”; szekció ↑↓ + Törlés
-    // inline megerősítéssel. Fordítás-összesítő a fejlécben (EN hiányzik
-    // badge a biPair-ban, elemnél kompaktban).
+    // inline megerősítéssel. Fordítás-összesítő a fejlécben (x / y mező kész,
+    // hiánynál darabszámmal).
     function renderEletrajz() {
         var container = state.draft.eletrajz;
         if (!container || typeof container !== "object") container = state.draft.eletrajz = { sections: [] };
@@ -2300,18 +2274,11 @@
         var detailCol = el("div", { class: "adm-conc-detail" });
         var rowUpdaters = [];
         var trSummary = el("p", { class: "adm-tr-summary" });
-        var trMissing = el("p", { class: "adm-tr-missing", hidden: true });
 
         function refreshSummary() {
             var st = eletrajzStats();
-            trSummary.textContent = "Fordítás: " + st.done + " / " + st.total + " mező kész";
-            if (st.missing.length) {
-                trMissing.textContent = "Hiányzik: " + st.missing.join(", ");
-                trMissing.hidden = false;
-            } else {
-                trMissing.textContent = "";
-                trMissing.hidden = true;
-            }
+            trSummary.textContent = "Fordítás: " + st.done + " / " + st.total + " mező kész" +
+                (st.missing.length ? " · " + st.missing.length + " hiányzik" : "");
         }
         function notifyChange() {
             refreshSummary();
@@ -2515,14 +2482,14 @@
             wrap.appendChild(el("div", { class: "adm-conc-head" },
                 el("div", { class: "adm-conc-head-main" }, headTitle),
                 tools));
-            wrap.appendChild(el("div", { class: "adm-tr" }, trSummary, trMissing));
+            wrap.appendChild(el("div", { class: "adm-tr" }, trSummary));
 
             function secBlock(t) {
                 return el("section", { class: "adm-sec" },
                     el("h3", { class: "adm-sec-title", text: t }));
             }
 
-            // 1. Cím — HU|EN pár („EN hiányzik” badge a biPair-ban)
+            // 1. Cím — HU|EN pár
             var secTitle = secBlock("Cím");
             secTitle.appendChild(biPair({
                 label: null, srLabel: "Szekció címe",
@@ -2580,16 +2547,7 @@
                 var ib = base + ".list.items." + j;
                 var row = el("div", { class: "adm-ele-itemrow" });
 
-                var badge = el("span", { class: "adm-missing", hidden: true, text: "EN hiányzik" });
-
-                var huField = null, enField = null;
-                function syncItemBadge() {
-                    var hu = huField ? huField.input.value : "";
-                    var en = enField ? enField.input.value : "";
-                    badge.hidden = !(hu.trim().length > 0 && en.trim().length === 0);
-                }
                 function onItemInput() {
-                    syncItemBadge();
                     notifyChange();
                 }
 
@@ -2600,22 +2558,20 @@
                     placeholder: "pl. 2019", labelText: "Jelölő",
                     srPrefix: "Elem " + (j + 1) + " jelölője"
                 });
-                huField = makeField({
+                var huField = makeField({
                     path: ib + ".hu", value: it.hu || "",
                     commit: function (v) { it.hu = v; },
                     spec: { max: 300 }, maxlength: 300,
                     labelText: "HU", srPrefix: "Elem " + (j + 1), after: onItemInput
                 });
-                enField = makeField({
+                var enField = makeField({
                     path: ib + ".en", value: it.en || "",
                     commit: function (v) { it.en = v; },
                     spec: { max: 300 }, maxlength: 300,
-                    placeholder: "EN — hiányzik", labelText: "EN",
+                    labelText: "EN",
                     srPrefix: "Elem " + (j + 1), after: onItemInput
                 });
-                var enWrap = el("div", { class: "adm-ele-encell" },
-                    el("div", { class: "adm-ele-enhead" }, badge), enField.node);
-                syncItemBadge();
+                var enWrap = el("div", { class: "adm-ele-encell" }, enField.node);
 
                 var toolsCell = el("div", { class: "adm-ele-itemtools" });
                 var delBtn = el("button", {

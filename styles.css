@@ -3795,14 +3795,6 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     text-transform: uppercase;
     color: var(--ink-2);
 }
-.e-le-badge {
-    font-size: 9px;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--accent);
-}
-.e-le-badge[hidden] { display: none; }
 .e-le-input {
     display: block;
     width: 100%;
@@ -3985,7 +3977,6 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
 :is(.page-admin, .adm-scope) .adm-year,
 :is(.page-admin, .adm-scope) .adm-year-count,
 :is(.page-admin, .adm-scope) .adm-chip,
-:is(.page-admin, .adm-scope) .adm-missing,
 :is(.page-admin, .adm-scope) .adm-item-meta,
 :is(.page-admin, .adm-scope) .adm-item-title,
 :is(.page-admin, .adm-scope) .adm-item-sub,
@@ -4343,19 +4334,6 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     line-height: 1.4;
     color: var(--ink-2);
 }
-:is(.page-admin, .adm-scope) .adm-missing {
-    display: inline-block;
-    padding: 2px 6px;
-    border: 1px solid var(--accent);
-    color: var(--accent);
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    line-height: 1.3;
-    text-transform: uppercase;
-    white-space: nowrap;
-}
-:is(.page-admin, .adm-scope) .adm-missing[hidden] { display: none; }
 
 /* ── Listák (Koncertek, Projektek): sor + nyitható test ────────────────── */
 :is(.page-admin, .adm-scope) .adm-year {
@@ -4676,15 +4654,6 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     text-transform: uppercase;
     color: var(--ink-2);
 }
-:is(.page-admin, .adm-scope) .adm-tr-missing {
-    margin: 4px 0 0;
-    font-family: var(--font-text);
-    font-size: 0.84rem;
-    line-height: 1.4;
-    color: var(--accent);
-    overflow-wrap: anywhere;
-}
-:is(.page-admin, .adm-scope) .adm-tr-missing[hidden] { display: none; }
 :is(.page-admin, .adm-scope) .adm-sec { padding: 0 0 6px; }
 :is(.page-admin, .adm-scope) .adm-sec-title {
     margin: 0;
@@ -4714,14 +4683,6 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     gap: 4px 10px;
     min-height: 24px;
     margin-bottom: 2px;
-}
-:is(.page-admin, .adm-scope) .adm-bi-actions {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 4px 8px;
-    margin-left: auto;
 }
 :is(.page-admin, .adm-scope) .adm-cprog-list { display: flex; flex-direction: column; }
 :is(.page-admin, .adm-scope) .adm-cprog-item {
@@ -4867,14 +4828,11 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     border-top: 1px solid var(--grid-line);
 }
 :is(.page-admin, .adm-scope) .adm-ele-itemrow .adm-field-foot { min-height: 16px; }
-:is(.page-admin, .adm-scope) .adm-ele-encell { display: flex; flex-direction: column; min-width: 0; }
-:is(.page-admin, .adm-scope) .adm-ele-enhead {
+:is(.page-admin, .adm-scope) .adm-ele-encell {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 4px 8px;
-    min-height: 24px;
+    flex-direction: column;
+    min-width: 0;
+    padding-top: 24px;
 }
 :is(.page-admin, .adm-scope) .adm-ele-itemtools {
     display: flex;
@@ -5655,7 +5613,6 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     :is(.page-admin, .adm-scope) .adm-rec-ed-tool { width: 44px; height: 44px; }
     :is(.page-admin, .adm-scope) .adm-rec-preview { max-width: none; }
     :is(.page-admin, .adm-scope) .adm-cgrid2 { grid-template-columns: 1fr; gap: 12px 0; }
-    :is(.page-admin, .adm-scope) .adm-bi-actions .adm-linkbtn { min-height: 44px; }
     :is(.page-admin, .adm-scope) .adm-cprog-item { grid-template-columns: minmax(0, 1fr); }
     :is(.page-admin, .adm-scope) .adm-cprog-grid { grid-template-columns: minmax(0, 1fr); gap: 12px 0; }
     :is(.page-admin, .adm-scope) .adm-cprog-del { justify-self: start; }

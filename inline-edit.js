@@ -2096,7 +2096,7 @@
     // A lista elemei nem inline data-edit mezők (a több soros szöveg
     // egysoros inputban levágódna): a lista-oszlopra kattintva ez a dialog
     // nyílik. Soronként [jelölő][HU textarea][EN textarea][↑][↓][×], a
-    // HU|EN páron „EN hiányzik" badge (ha a HU ki van töltve és az EN üres; nincs másoló gomb).
+    // HU|EN páron nincs másoló gomb.
     // Minden módosítás a state.model.eletrajz.sections[i].list-be ír, a
     // nyilvános lista élőben újrarenderel (applyEletrajzLive), a piszkozat
     // az onModelChanged-en át mentődik. Esc / „Kész" zár, fókusz a listára.
@@ -2168,9 +2168,8 @@
         }
     }
 
-    // Kétnyelvű pár a panelen: HU | EN, „EN hiányzik" badge (csak ha a HU ki
-    // van töltve és az EN üres; nincs másoló gomb).
-    // Visszatér {node, hu, en, sync}.
+    // Kétnyelvű pár a panelen: HU | EN (nincs másoló gomb).
+    // Visszatér {node, hu, en}.
     function makeListBi(o) {
         var wrap = mkel("div", "e-le-bi");
         var huCell = mkel("div", "e-le-cell");
@@ -2178,10 +2177,8 @@
 
         var huCap = mkel("div", "e-le-caprow");
         huCap.appendChild(mkel("span", "e-le-cap", "HU"));
-        var badge = mkel("span", "e-le-badge", tr("EN hiányzik", "EN missing"));
         var enCap = mkel("div", "e-le-caprow");
         enCap.appendChild(mkel("span", "e-le-cap", "EN"));
-        enCap.appendChild(badge);
 
         function makeInput(labelText, placeholder) {
             var node = o.multiline ? mkel("textarea", "e-le-input e-le-area") : mkel("input", "e-le-input");
@@ -2194,23 +2191,16 @@
             return node;
         }
         var hu = makeInput(o.huLabel || "HU", o.placeholder || "");
-        var en = makeInput(o.enLabel || "EN", "EN — hiányzik");
+        var en = makeInput(o.enLabel || "EN", "");
         hu.value = typeof o.huValue === "string" ? o.huValue : "";
         en.value = typeof o.enValue === "string" ? o.enValue : "";
 
-        function sync() {
-            var hasHu = hu.value.trim().length > 0;
-            var enEmpty = en.value.trim().length === 0;
-            badge.hidden = !(hasHu && enEmpty);
-        }
         function fire() {
-            sync();
             if (o.multiline) autoGrowArea(hu);
             if (o.onInput) o.onInput(hu.value, en.value);
         }
         hu.addEventListener("input", fire);
         en.addEventListener("input", fire);
-        sync();
 
         huCell.appendChild(huCap);
         huCell.appendChild(hu);
@@ -2218,7 +2208,7 @@
         enCell.appendChild(en);
         wrap.appendChild(huCell);
         wrap.appendChild(enCell);
-        return { node: wrap, hu: hu, en: en, sync: sync };
+        return { node: wrap, hu: hu, en: en };
     }
 
     function openListEditor(sectionIndex, opener) {
