@@ -70,6 +70,23 @@ MAX_UPLOAD_BODY = 2_300_000
 MAX_UPLOAD_READ = 8_000_000
 B64_RE = re.compile(r"^[A-Za-z0-9+/]+={0,2}$")
 
+# Feltöltési slotok: fájlnév-előtag (az api/admin/upload.js SLOTS párja).
+UPLOAD_SLOTS = {"hero": "hero-", "project": "project-"}
+MSG_UNKNOWN_SLOT = "Ismeretlen feltöltési slot."
+
+# Projekt-modell — ugyanaz a normalizálás, mint az api/_lib/validate.js validateProjektek-jében.
+PROJECT_PHOTO_PATH_RE = re.compile(r"^/(?!/)(?!.*\.\.)\S*$")
+PROJECT_PHOTO_URL_RE = re.compile(r"^https?://\S+$", re.I)
+PROJECT_FOCUS_RE = re.compile(r"^(\d{1,3})% (\d{1,3})%$")
+PROJECT_DEFAULT_FOCUS = "50% 20%"
+PROJECT_MAX = 100
+PROJECT_TITLE_MAX = 120
+PROJECT_SUB_MAX = 120
+PROJECT_DESC_MAX = 3000
+PROJECT_MEMBER_MAX = 200
+PROJECT_MEMBERS_MAX = 100
+PROJECT_PHOTO_MAX = 400
+
 
 def normalize_hero(value):
     """A hero mező normalizálása (hiányzó mező → alapérték); hibánál ValueError."""
@@ -118,6 +135,91 @@ def normalize_hero(value):
                     raise ValueError("Túl hosszú szöveg (legfeljebb 200 karakter).")
                 hero["alt"][lang] = v
     return hero
+
+
+def _project_str(value, field, max_len, required=False):
+    if value is None:
+        value = ""
+    if not isinstance(value, str):
+        raise ValueError(field + ": Szöveg szükséges.")
+    if required and not value.strip():
+        raise ValueError(field + ": Ez a mező nem lehet üres.")
+    if len(value) > max_len:
+        raise ValueError(field + ": Túl hosszú szöveg (legfeljebb %d karakter)." % max_len)
+    return value
+
+
+def _project_members(value, field):
+    if value is None:
+        return []
+    if not isinstance(value, list):
+        raise ValueError(field + ": Lista szükséges.")
+    if len(value) > PROJECT_MEMBERS_MAX:
+        raise ValueError(field + ": Túl sok tag.")
+    out = []
+    for i, m in enumerate(value):
+        if not isinstance(m, str):
+            raise ValueError("%s[%d]: Szöveg szükséges." % (field, i))
+        if not m.strip():
+            raise ValueError("%s[%d]: Ez a mező nem lehet üres." % (field, i))
+        if len(m) > PROJECT_MEMBER_MAX:
+            raise ValueError("%s[%d]: Túl hosszú név (legfeljebb %d karakter)." % (field, i, PROJECT_MEMBER_MAX))
+        out.append(m)
+    return out
+
+
+def normalize_project(value, index):
+    base = "projektek[%d]" % index
+    if not isinstance(value, dict):
+        raise ValueError(base + ": Objektum szükséges.")
+    title = _project_str(value.get("title"), base + ".title", PROJECT_TITLE_MAX, required=True)
+    sub = _project_str(value.get("sub"), base + ".sub", PROJECT_SUB_MAX)
+    desc = _project_str(value.get("desc"), base + ".desc", PROJECT_DESC_MAX)
+    members = _project_members(value.get("members"), base + ".members")
+    title_en = _project_str(value.get("title_en"), base + ".title_en", PROJECT_TITLE_MAX)
+    sub_en = _project_str(value.get("sub_en"), base + ".sub_en", PROJECT_SUB_MAX)
+    desc_en = _project_str(value.get("desc_en"), base + ".desc_en", PROJECT_DESC_MAX)
+    members_en = _project_members(value.get("members_en"), base + ".members_en")
+
+    photo = value.get("photo")
+    if photo is None:
+        photo = ""
+    if not isinstance(photo, str):
+        raise ValueError(base + ".photo: Szöveg szükséges.")
+    photo = photo.strip()
+    if photo:
+        if len(photo) > PROJECT_PHOTO_MAX:
+            raise ValueError(base + ".photo: Túl hosszú útvonal (legfeljebb %d karakter)." % PROJECT_PHOTO_MAX)
+        if not PROJECT_PHOTO_PATH_RE.match(photo) and not PROJECT_PHOTO_URL_RE.match(photo):
+            raise ValueError(base + ".photo: Érvénytelen képútvonal (/… vagy https://… szükséges).")
+
+    focus = value.get("photoFocus")
+    if focus is None:
+        focus = PROJECT_DEFAULT_FOCUS
+    if not isinstance(focus, str):
+        raise ValueError(base + ".photoFocus: Szöveg szükséges.")
+    m = PROJECT_FOCUS_RE.match(focus.strip())
+    if not m:
+        raise ValueError(base + ".photoFocus: Érvénytelen fókuszpont (pl. 50% 20%).")
+    fx, fy = int(m.group(1)), int(m.group(2))
+    if fx > 100 or fy > 100:
+        raise ValueError(base + ".photoFocus: A fókuszpont 0–100% között lehet.")
+    photo_focus = "%d%% %d%%" % (fx, fy)
+
+    return {
+        "title": title, "sub": sub, "desc": desc, "members": members,
+        "title_en": title_en, "sub_en": sub_en, "desc_en": desc_en, "members_en": members_en,
+        "photo": photo, "photoFocus": photo_focus,
+    }
+
+
+def normalize_projektek(value):
+    """A projektek lista normalizálása (hiányzó kulcsok → alapérték); hibánál ValueError."""
+    if not isinstance(value, list):
+        raise ValueError("Lista szükséges.")
+    if len(value) > PROJECT_MAX:
+        raise ValueError("Túl sok projekt (legfeljebb 100).")
+    return [normalize_project(p, i) for i, p in enumerate(value)]
 
 
 def hex_luminance(hex_color):
@@ -169,10 +271,15 @@ def image_magic_ok(data, mime):
     return False
 
 
+def upload_image_path(slot, now):
+    """UTC timestamp a fájlnévbe: <slot>-YYYYMMDD-HHMMSS-mmm.jpg."""
+    stamp = now.strftime("%Y%m%d-%H%M%S") + "-%03d" % (now.microsecond // 1000)
+    return "assets/photos/" + UPLOAD_SLOTS[slot] + stamp + ".jpg"
+
+
 def upload_hero_path(now):
     """UTC timestamp a fájlnévbe: hero-YYYYMMDD-HHMMSS-mmm.jpg."""
-    stamp = now.strftime("%Y%m%d-%H%M%S") + "-%03d" % (now.microsecond // 1000)
-    return "assets/photos/hero-" + stamp + ".jpg"
+    return upload_image_path("hero", now)
 
 
 def check_upload_body(body):
@@ -278,6 +385,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 out["theme"] = normalize_theme(out.get("theme"))
             except ValueError:
                 out["theme"] = default_theme()
+            if isinstance(out.get("projektek"), list):
+                try:
+                    out["projektek"] = normalize_projektek(out["projektek"])
+                except ValueError:
+                    pass
             return self._send_json(200, out)
         if path.startswith("/api/"):
             return self._send_json(404, {"error": "not_found"})
@@ -316,10 +428,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 body = json.loads(raw.decode("utf-8"))
             except (ValueError, UnicodeDecodeError):
                 return self._send_json(400, {"error": "invalid", "message": "Csak kép tölthető fel."})
+            slot = body.get("slot") if isinstance(body, dict) else None
+            if slot is None or slot == "":
+                slot = "hero"
+            if not isinstance(slot, str) or slot not in UPLOAD_SLOTS:
+                return self._send_json(400, {"error": "invalid", "message": MSG_UNKNOWN_SLOT})
             error, message, blob = check_upload_body(body)
             if error:
                 return self._send_json(400, {"error": error, "message": message})
-            rel = upload_hero_path(datetime.datetime.now(datetime.timezone.utc))
+            rel = upload_image_path(slot, datetime.datetime.now(datetime.timezone.utc))
             target = os.path.join(ROOT, *rel.split("/"))
             try:
                 os.makedirs(os.path.dirname(target), exist_ok=True)
@@ -361,6 +478,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                             return self._send_json(
                                 400,
                                 {"error": "invalid", "message": str(exc), "field": "theme"},
+                            )
+                    # A projektek ugyanazt a normalizálást kapják, mint az api/_lib/validate.js-ben.
+                    if key == "projektek":
+                        try:
+                            value = normalize_projektek(value)
+                        except ValueError as exc:
+                            return self._send_json(
+                                400,
+                                {"error": "invalid", "message": str(exc), "field": "projektek"},
                             )
                     target = os.path.join(ROOT, rel)
                     tmp = target + ".tmp"

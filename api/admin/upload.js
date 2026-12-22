@@ -1,13 +1,31 @@
 "use strict";
 
-// POST /api/admin/upload — a főoldal hero képének feltöltése a repóba.
-// Body: { "data": "<base64>", "mime": "image/jpeg" | "image/png" | "image/webp" }
+// POST /api/admin/upload — a főoldal hero képének vagy egy projekt képének
+// feltöltése a repóba.
+// Body: { "data": "<base64>", "mime": "image/jpeg" | "image/png" | "image/webp",
+//         "slot": "hero" | "project" }  (a slot hiányában "hero")
 // A képet a GitHub Git Data API-val commitolja a main-re
-// assets/photos/hero-<UTC timestamp>.jpg néven; a válasz {ok:true, path}.
+// assets/photos/hero-<UTC timestamp>.jpg vagy assets/photos/project-<UTC timestamp>.jpg
+// néven; a válasz {ok:true, path}.
 
 const { sendJson, sendError, requireMethod, readJsonBody } = require("../_lib/http");
 const { isAuthenticated } = require("../_lib/session");
-const { publishImage, HERO_COMMIT_MESSAGE } = require("../_lib/github");
+const { publishImage, HERO_COMMIT_MESSAGE, PROJECT_COMMIT_MESSAGE } = require("../_lib/github");
+
+// Feltöltési slotok: fájlnév-előtag + commit üzenet.
+const SLOTS = {
+    hero: { prefix: "hero-", message: HERO_COMMIT_MESSAGE },
+    project: { prefix: "project-", message: PROJECT_COMMIT_MESSAGE },
+};
+const MSG_UNKNOWN_SLOT = "Ismeretlen feltöltési slot.";
+
+function slotOf(body) {
+    if (!body || typeof body !== "object") return "hero";
+    const s = body.slot;
+    if (s === undefined || s === null || s === "") return "hero";
+    if (typeof s !== "string" || !Object.prototype.hasOwnProperty.call(SLOTS, s)) return null;
+    return s;
+}
 
 const MAX_BINARY_BYTES = 1536 * 1024; // ~1,5 MB bináris
 const MAX_BODY_BYTES = 2300 * 1024; // base64 + JSON keret (~2 MB base64)
@@ -75,13 +93,18 @@ function pad(n, width) {
     return s;
 }
 
-// UTC timestamp a fájlnévbe: hero-YYYYMMDD-HHMMSS-mmm.jpg
-function heroPath(now) {
+// UTC timestamp a fájlnévbe: hero-YYYYMMDD-HHMMSS-mmm.jpg / project-…jpg
+function uploadPath(slot, now) {
     const d = now || new Date();
     const stamp = d.getUTCFullYear() + pad(d.getUTCMonth() + 1, 2) + pad(d.getUTCDate(), 2) +
         "-" + pad(d.getUTCHours(), 2) + pad(d.getUTCMinutes(), 2) + pad(d.getUTCSeconds(), 2) +
         "-" + pad(d.getUTCMilliseconds(), 3);
-    return "assets/photos/hero-" + stamp + ".jpg";
+    const entry = SLOTS[slot] || SLOTS.hero;
+    return "assets/photos/" + entry.prefix + stamp + ".jpg";
+}
+
+function heroPath(now) {
+    return uploadPath("hero", now);
 }
 
 module.exports = async function handler(req, res) {
@@ -107,6 +130,12 @@ module.exports = async function handler(req, res) {
         return;
     }
 
+    const slot = slotOf(body);
+    if (!slot) {
+        sendError(res, 400, "invalid", MSG_UNKNOWN_SLOT);
+        return;
+    }
+
     const checked = checkUpload(body);
     if (!checked.ok) {
         sendError(res, 400, checked.error, checked.message);
@@ -124,13 +153,13 @@ module.exports = async function handler(req, res) {
         return;
     }
 
-    const repoPath = heroPath();
+    const repoPath = uploadPath(slot);
     let result;
     try {
         result = await publishImage(token, {
             path: repoPath,
             base64: checked.base64,
-            message: HERO_COMMIT_MESSAGE,
+            message: SLOTS[slot].message,
         });
     } catch (e) {
         console.error("admin upload failed:", e && e.status ? "HTTP " + e.status : "hiba", e && e.githubMessage ? e.githubMessage : "");
@@ -143,5 +172,7 @@ module.exports = async function handler(req, res) {
 
 module.exports._checkUpload = checkUpload;
 module.exports._heroPath = heroPath;
+module.exports._uploadPath = uploadPath;
+module.exports._slotOf = slotOf;
 module.exports._magicMatches = magicMatches;
 module.exports.MAX_BINARY_BYTES = MAX_BINARY_BYTES;

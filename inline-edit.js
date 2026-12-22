@@ -114,7 +114,17 @@
                 desc: typeof p.desc === "string" ? p.desc : "",
                 members: Array.isArray(p.members)
                     ? p.members.filter(function (m) { return typeof m === "string" && m.length; })
-                    : []
+                    : [],
+                title_en: typeof p.title_en === "string" ? p.title_en : "",
+                sub_en: typeof p.sub_en === "string" ? p.sub_en : "",
+                desc_en: typeof p.desc_en === "string" ? p.desc_en : "",
+                members_en: Array.isArray(p.members_en)
+                    ? p.members_en.filter(function (m) { return typeof m === "string" && m.length; })
+                    : [],
+                photo: typeof p.photo === "string" ? p.photo : "",
+                photoFocus: typeof p.photoFocus === "string" && HERO_FOCUS_RE.test(p.photoFocus.trim())
+                    ? p.photoFocus.trim()
+                    : "50% 20%"
             };
         });
         if (!isObj(c.elerhetoseg)) c.elerhetoseg = {};

@@ -7,13 +7,25 @@
       "Pethő Rebeka – fuvola",
       "Csapó Boglárka – fuvola",
       "Robotka Bertalan – zongora"
-    ]
+    ],
+    "title_en": "",
+    "sub_en": "",
+    "desc_en": "",
+    "members_en": [],
+    "photo": "/assets/photos/0328.jpg",
+    "photoFocus": "50% 20%"
   },
   {
     "title": "Pethő Rebeka és Szekrényessy Csanád",
     "sub": "fuvola-zongora duó",
     "desc": "A Talentum Hungaricum mentoráltjaiként közös munkájukban a magyar zenei és népzenei hagyományok, valamint Dohnányi, Liszt és Bartók művészete iránti érdeklődésük találkozik. Kamarazenei együttműködésüket a nyitottság, az aktív hozzáállás és a folyamatos szakmai fejlődés iránti igény jellemzi. Céljuk sokszínű, izgalmas koncertprogramok létrehozása, valamint a hazai és nemzetközi koncertéletben való bemutatkozás.",
-    "members": []
+    "members": [],
+    "title_en": "",
+    "sub_en": "",
+    "desc_en": "",
+    "members_en": [],
+    "photo": "/assets/photos/rebeka-csanad.jpg",
+    "photoFocus": "50% 20%"
   },
   {
     "title": "Ars Septem",
@@ -27,13 +39,25 @@
       "Bagi Boróka – fagott",
       "Faragó István – kürt",
       "Robotka Bertalan – zongora"
-    ]
+    ],
+    "title_en": "",
+    "sub_en": "",
+    "desc_en": "",
+    "members_en": [],
+    "photo": "/assets/photos/ars-septem.jpg",
+    "photoFocus": "50% 20%"
   },
   {
     "title": "Pethő Rebeka – Szöllősy Vágó Panna",
     "sub": "fuvola–hárfa duó",
     "desc": "A fuvola–hárfa duó “A természet éneke” című, három tematikus koncertből álló sorozatában a napszakok, a mitológia és a madárdalok zenei világát járja körül a barokktól a kortárs zenéig. A projekt a tudatos koncertdramaturgiát közösségi szerepvállalással ötvözi: gyermekotthonban élő gyermekek, egyetemi hallgatók és családok számára teszi hozzáférhetővé a klasszikus zenét, kultúraközvetítéssel és élményalapú zenei neveléssel kiegészítve.",
-    "members": []
+    "members": [],
+    "title_en": "",
+    "sub_en": "",
+    "desc_en": "",
+    "members_en": [],
+    "photo": "/assets/photos/rebeka-panna.jpg",
+    "photoFocus": "50% 20%"
   },
   {
     "title": "Trio Felice",
@@ -44,7 +68,13 @@
       "Fehér Zselyke – fuvola",
       "Világi Dávid – csembaló",
       "Rátkay Áron – cselló"
-    ]
+    ],
+    "title_en": "",
+    "sub_en": "",
+    "desc_en": "",
+    "members_en": [],
+    "photo": "/assets/photos/trio-felice.jpg",
+    "photoFocus": "50% 20%"
   },
   {
     "title": "“Gyökereinkből táplálkozunk”",
@@ -56,6 +86,24 @@
       "Varga Abigél – zeneszerző",
       "Németh Gábor – hegedű",
       "Szőcs Henrik – zongora"
-    ]
+    ],
+    "title_en": "",
+    "sub_en": "",
+    "desc_en": "",
+    "members_en": [],
+    "photo": "",
+    "photoFocus": "50% 20%"
+  },
+  {
+    "title": "Oktatás, mesterkurzusok",
+    "sub": "",
+    "desc": "Pethő Rebeka 2025 óta a Liszt Ferenc Zeneművészeti Egyetem doktorandusz tanársegédje, ahol magyar és külföldi hallgatókat is tanít. Többéves pedagógiai tapasztalattal rendelkezik Waldorf-iskolai és zeneiskolai környezetben, valamint Koreából és Kínából érkező hallgatók számára is tartott mesterkurzusokat. Hazai és nemzetközi megkeresésekre egyaránt nyitott, örömmel vállal mesterkurzusokat és egyéni hangszeres órákat is.",
+    "members": [],
+    "title_en": "",
+    "sub_en": "",
+    "desc_en": "",
+    "members_en": [],
+    "photo": "",
+    "photoFocus": "50% 20%"
   }
 ]

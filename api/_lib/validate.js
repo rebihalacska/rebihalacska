@@ -185,6 +185,59 @@ function validateAltalanos(v) {
     return { ok: true, value: { intro: { hu: hu.value, en: en.value }, hero: hero.value } };
 }
 
+const PROJECT_PHOTO_PATH_RE = /^\/(?!\/)(?!.*\.\.)\S*$/;
+const PROJECT_PHOTO_URL_RE = /^https?:\/\/\S+$/i;
+const PROJECT_FOCUS_RE = /^(\d{1,3})% (\d{1,3})%$/;
+const PROJECT_DEFAULT_FOCUS = "50% 20%";
+
+// Projekt kép útvonala: üres, /… (nem //, nem ..), vagy http(s)://…; max 400 karakter.
+function checkProjectPhoto(v, field) {
+    if (v === undefined || v === null) return { ok: true, value: "" };
+    if (typeof v !== "string") return fail(field, "Szöveg szükséges.");
+    const s = v.trim();
+    if (s === "") return { ok: true, value: "" };
+    if (s.length > LIMITS.photo) {
+        return fail(field, "Túl hosszú útvonal (legfeljebb " + LIMITS.photo + " karakter).");
+    }
+    if (!PROJECT_PHOTO_PATH_RE.test(s) && !PROJECT_PHOTO_URL_RE.test(s)) {
+        return fail(field, "Érvénytelen képútvonal (/… vagy https://… szükséges).");
+    }
+    return { ok: true, value: s };
+}
+
+// Fókuszpont: "X% Y%", X és Y 0–100 között; hiányzó → alapérték.
+function checkProjectFocus(v, field) {
+    if (v === undefined || v === null) return { ok: true, value: PROJECT_DEFAULT_FOCUS };
+    if (typeof v !== "string") return fail(field, "Szöveg szükséges.");
+    const m = PROJECT_FOCUS_RE.exec(v.trim());
+    if (!m) return fail(field, "Érvénytelen fókuszpont (pl. 50% 20%).");
+    const fx = Number(m[1]);
+    const fy = Number(m[2]);
+    if (fx > 100 || fy > 100) return fail(field, "A fókuszpont 0–100% között lehet.");
+    return { ok: true, value: fx + "% " + fy + "%" };
+}
+
+function checkProjectMembers(v, field) {
+    if (v === undefined || v === null) return { ok: true, value: [] };
+    if (!Array.isArray(v)) return fail(field, "Lista szükséges.");
+    if (v.length > LIMITS.membersMax) return fail(field, "Túl sok tag.");
+    const out = [];
+    for (let k = 0; k < v.length; k++) {
+        const m = checkString(v[k], field + "[" + k + "]", LIMITS.member, { required: true });
+        if (!m.ok) return m;
+        out.push(m.value);
+    }
+    return { ok: true, value: out };
+}
+
+function checkProjectText(v, field, max, opts) {
+    if (v === undefined || v === null) {
+        if (opts && opts.required) return fail(field, "Ez a mező nem lehet üres.");
+        return { ok: true, value: "" };
+    }
+    return checkString(v, field, max, opts);
+}
+
 function validateProjektek(v) {
     if (!Array.isArray(v)) return fail("projektek", "Lista szükséges.");
     if (v.length > 100) return fail("projektek", "Túl sok projekt (legfeljebb 100).");
@@ -193,22 +246,35 @@ function validateProjektek(v) {
         const base = "projektek[" + i + "]";
         const p = v[i];
         if (!isPlainObject(p)) return fail(base, "Objektum szükséges.");
-        const title = checkString(p.title, base + ".title", LIMITS.title, { required: true });
+        const title = checkProjectText(p.title, base + ".title", LIMITS.title, { required: true });
         if (!title.ok) return title;
-        if (typeof p.sub !== "string") return fail(base + ".sub", "Szöveg szükséges.");
-        const sub = checkString(p.sub, base + ".sub", LIMITS.sub);
+        if (p.sub !== undefined && typeof p.sub !== "string") return fail(base + ".sub", "Szöveg szükséges.");
+        const sub = checkProjectText(p.sub, base + ".sub", LIMITS.sub);
         if (!sub.ok) return sub;
-        const desc = checkString(p.desc, base + ".desc", LIMITS.desc);
+        const desc = checkProjectText(p.desc, base + ".desc", LIMITS.desc);
         if (!desc.ok) return desc;
-        if (!Array.isArray(p.members)) return fail(base + ".members", "Lista szükséges.");
-        if (p.members.length > LIMITS.membersMax) return fail(base + ".members", "Túl sok tag.");
-        const members = [];
-        for (let k = 0; k < p.members.length; k++) {
-            const m = checkString(p.members[k], base + ".members[" + k + "]", LIMITS.member, { required: true });
-            if (!m.ok) return m;
-            members.push(m.value);
-        }
-        out.push({ title: title.value, sub: sub.value, desc: desc.value, members: members });
+        if (p.members !== undefined && !Array.isArray(p.members)) return fail(base + ".members", "Lista szükséges.");
+        const members = checkProjectMembers(p.members, base + ".members");
+        if (!members.ok) return members;
+
+        const titleEn = checkProjectText(p.title_en, base + ".title_en", LIMITS.title);
+        if (!titleEn.ok) return titleEn;
+        const subEn = checkProjectText(p.sub_en, base + ".sub_en", LIMITS.sub);
+        if (!subEn.ok) return subEn;
+        const descEn = checkProjectText(p.desc_en, base + ".desc_en", LIMITS.desc);
+        if (!descEn.ok) return descEn;
+        const membersEn = checkProjectMembers(p.members_en, base + ".members_en");
+        if (!membersEn.ok) return membersEn;
+        const photo = checkProjectPhoto(p.photo, base + ".photo");
+        if (!photo.ok) return photo;
+        const photoFocus = checkProjectFocus(p.photoFocus, base + ".photoFocus");
+        if (!photoFocus.ok) return photoFocus;
+
+        out.push({
+            title: title.value, sub: sub.value, desc: desc.value, members: members.value,
+            title_en: titleEn.value, sub_en: subEn.value, desc_en: descEn.value,
+            members_en: membersEn.value, photo: photo.value, photoFocus: photoFocus.value,
+        });
     }
     return { ok: true, value: out };
 }
@@ -235,6 +301,7 @@ function validateElerhetoseg(v) {
 }
 
 const VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/;
+const VIDEO_TYPED_RE = /^(?:vimeo:\d+(?:\?h=[0-9a-fA-F]+)?|dailymotion:[A-Za-z0-9]+|file:https?:\/\/\S+)$/;
 const FELVETELEK_MAX = 100;
 const FELVETEL_TITLE_MAX = 160;
 
@@ -258,8 +325,9 @@ function validateFelvetelek(v) {
         }
         if (typeof item.video !== "string") return fail(base + ".video", "Szöveg szükséges.");
         if (item.video.length === 0) return fail(base + ".video", "Ez a mező nem lehet üres.");
-        if (!VIDEO_ID_RE.test(item.video)) {
-            return fail(base + ".video", "Érvénytelen YouTube-azonosító (11 karakter: betű, szám, - vagy _).");
+        if (item.video.length > 500) return fail(base + ".video", "Túl hosszú videó-hivatkozás (legfeljebb 500 karakter).");
+        if (!VIDEO_ID_RE.test(item.video) && !VIDEO_TYPED_RE.test(item.video)) {
+            return fail(base + ".video", "Érvénytelen videó-hivatkozás (YouTube-id, vimeo:<id>, dailymotion:<id> vagy file:<url>).");
         }
         if (!isPlainObject(item.title)) return fail(base + ".title", "Objektum szükséges.");
         for (const k of Object.keys(item.title)) {

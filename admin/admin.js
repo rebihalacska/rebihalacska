@@ -66,9 +66,15 @@
         draftStored: false,
         dirty: false,
         active: "altalanos",
-        openConcert: null,
+        selectedConcert: null,
+        concertFilter: "all",
+        concertQuery: "",
+        concertDetailOpen: false,
         openProject: null,
-        openFelvetel: null,
+        selectedProject: null,
+        projectDetailOpen: false,
+        selectedFelvetel: null,
+        felvetelDetailOpen: false,
         publishing: false,
         published: null,
         notice: null,
@@ -80,10 +86,15 @@
     };
     var refs = {};
 
-    // A YouTube-mező nyers beírása (lehet teljes link vagy 11 jegyű id): az
-    // input ezt mutatja, a modellbe (item.video) mindig a kinyert id kerül.
-    // WeakMap: nem szivárog a piszkozat JSON-jába (csak video + title kulcsok).
+    // A videó-mező nyers beírása (lehet teljes link vagy típusos érték): az
+    // input ezt mutatja, a modellbe (item.video) mindig a normalizált, típusos
+    // alak kerül. WeakMap: nem szivárog a piszkozat JSON-jába (csak video +
+    // title kulcsok).
     var videoRaw = new WeakMap();
+
+    var YT_EMBED_ALLOW = "accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+    var EMBED_ALLOW = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+    var VIDEO_FILE_RE = /^https?:\/\/\S+\.(?:mp4|webm|m4v)(?:[?#]\S*)?$/i;
 
     // YouTube-link vagy azonosító → 11 jegyű id (üres string, ha érvénytelen).
     // Elfogadott: puszta id; youtube.com/watch?v=ID; youtu.be/ID;
@@ -96,6 +107,96 @@
         if (!/(^|\/\/|\.)(youtube\.com|youtube-nocookie\.com|youtu\.be)\//i.test(host)) return "";
         var m = /(?:youtu\.be\/|\/embed\/|\/shorts\/|\/live\/|[?&]v=)([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])/.exec(s);
         return m ? m[1] : "";
+    }
+
+    function vimeoInfo(id, hash) {
+        var h = hash ? String(hash).toLowerCase() : "";
+        return {
+            provider: "vimeo", label: "Vimeo", kind: "iframe",
+            id: id + (h ? " · h=" + h : ""),
+            video: "vimeo:" + id + (h ? "?h=" + h : ""),
+            embed: "https://player.vimeo.com/video/" + id + (h ? "?h=" + h : "")
+        };
+    }
+    function dailymotionInfo(id) {
+        return {
+            provider: "dailymotion", label: "Dailymotion", kind: "iframe",
+            id: id,
+            video: "dailymotion:" + id,
+            embed: "https://www.dailymotion.com/embed/video/" + id
+        };
+    }
+    function fileInfo(url) {
+        return {
+            provider: "file", label: "Videó fájl", kind: "video",
+            id: url,
+            video: "file:" + url,
+            embed: url
+        };
+    }
+
+    // Videó-link felismerése. Elfogadott: YouTube (watch / youtu.be / shorts /
+    // live / embed / puszta id), Vimeo (vimeo.com/<id>, /channels/…/<id>,
+    // player.vimeo.com/video/<id>, privát hash `?h=` vagy `/<id>/<hash>`),
+    // Dailymotion (dailymotion.com/video/<id>, dai.ly/<id>), közvetlen videó
+    // fájl (.mp4/.webm/.m4v), valamint a már normalizált típusos alakok
+    // (vimeo:<id>[?h=…], dailymotion:<id>, file:<url>). Visszaad: descriptor
+    // vagy null.
+    function parseVideo(raw) {
+        var s = String(raw == null ? "" : raw).trim();
+        if (!s) return null;
+        var yt = youTubeId(s);
+        if (yt) {
+            return {
+                provider: "youtube", label: "YouTube", kind: "iframe",
+                id: yt, video: yt,
+                embed: "https://www.youtube-nocookie.com/embed/" + yt
+            };
+        }
+        var m = /^vimeo:(\d+)(?:\?h=([0-9a-fA-F]+))?$/.exec(s);
+        if (m) return vimeoInfo(m[1], m[2]);
+        var host = s.replace(/^https?:\/\//i, "");
+        if (/(^|\/\/|\.)vimeo\.com\//i.test(host) || /^(?:www\.)?vimeo\.com\//i.test(host)) {
+            if (!/^https?:\/\//i.test(s)) host = "https://" + host;
+            var bare = host.replace(/^https?:\/\//i, "");
+            var vhost = bare.split("/")[0].toLowerCase();
+            if (/(^|\.)vimeo\.com$/.test(vhost)) {
+                var rest = bare.slice(vhost.length);
+                var query = "";
+                var qi = rest.indexOf("?");
+                if (qi !== -1) { query = rest.slice(qi + 1); rest = rest.slice(0, qi); }
+                var segs = rest.split("/").filter(function (x) { return x.length > 0; });
+                var vid = "", vhash = "";
+                for (var i = 0; i < segs.length; i++) {
+                    if (/^\d+$/.test(segs[i])) {
+                        vid = segs[i];
+                        if (segs[i + 1] && /^[0-9a-fA-F]+$/.test(segs[i + 1])) vhash = segs[i + 1];
+                        break;
+                    }
+                }
+                if (!vid) return null;
+                if (!vhash) {
+                    var hq = /(?:^|&)h=([0-9a-fA-F]+)/.exec(query);
+                    if (hq) vhash = hq[1];
+                }
+                return vimeoInfo(vid, vhash);
+            }
+        }
+        m = /^dailymotion:([A-Za-z0-9]+)$/.exec(s);
+        if (m) return dailymotionInfo(m[1]);
+        if (/(^|\/\/|\.)(dailymotion\.com|dai\.ly)\//i.test(host)) {
+            var dmUrl = /^https?:\/\//i.test(s) ? s : "https://" + s;
+            var dm = /(?:dailymotion\.com\/(?:embed\/)?video\/|dai\.ly\/)([A-Za-z0-9]+)/i.exec(dmUrl);
+            if (dm) return dailymotionInfo(dm[1]);
+        }
+        m = /^file:(https?:\/\/\S+)$/i.exec(s);
+        if (m) return fileInfo(m[1]);
+        if (VIDEO_FILE_RE.test(s)) return fileInfo(s);
+        return null;
+    }
+    function videoLabelOf(video) {
+        var info = parseVideo(video || "");
+        return info ? info.label : "";
     }
 
     // ── DOM helpers ───────────────────────────────────────────────────────
@@ -169,7 +270,7 @@
         if (!spec) return "";
         var v = raw == null ? "" : String(raw);
         if (spec.type === "members") {
-            var lines = v.split("\n").map(function (s) { return s.trim(); })
+            var lines = v.split(/[·\n]/).map(function (s) { return s.trim(); })
                 .filter(function (s) { return s.length; });
             if (lines.length > 100) return "Túl sok tag (legfeljebb 100).";
             for (var i = 0; i < lines.length; i++) {
@@ -183,7 +284,9 @@
         }
         if (spec.type === "video") {
             if (!v.trim()) return "Ez a mező nem lehet üres.";
-            if (!youTubeId(v)) return "Ez nem YouTube-azonosító.";
+            if (!parseVideo(v)) {
+                return "Nem ismer fel a linket — YouTube, Vimeo, Dailymotion vagy közvetlen .mp4/.webm URL kell.";
+            }
             return "";
         }
         if (spec.required && !v.trim()) return "Ez a mező nem lehet üres.";
@@ -195,6 +298,18 @@
         }
         if (spec.type === "url" && v.trim() !== "" && !/^https?:\/\/\S+$/i.test(v)) {
             return "Érvénytelen URL (http:// vagy https:// szükséges).";
+        }
+        if (spec.type === "photo" && v.trim() !== "") {
+            if (!/^\/(?!\/)(?!.*\.\.)\S*$/.test(v.trim()) && !/^https?:\/\/\S+$/i.test(v.trim())) {
+                return "Érvénytelen képútvonal (/… vagy https://… szükséges).";
+            }
+        }
+        if (spec.type === "focus") {
+            var fm = /^(\d{1,3})% (\d{1,3})%$/.exec(v.trim());
+            if (!fm) return "Érvénytelen fókuszpont (pl. 50% 20%).";
+            if (Number(fm[1]) > 100 || Number(fm[2]) > 100) {
+                return "A fókuszpont 0–100% között lehet.";
+            }
         }
         if (spec.type === "email" && v !== "" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) {
             return "Érvénytelen e-mail cím.";
@@ -222,7 +337,7 @@
     function makeField(o) {
         var id = o.id || fid(o.path);
         var tag = o.multiline ? "textarea" : "input";
-        var attrs = { id: id, "data-path": o.path, class: o.multiline ? "ad-area" : "ad-input" };
+        var attrs = { id: id, "data-path": o.path, "data-focus-id": id, class: o.multiline ? "ad-area" : "ad-input" };
         if (!o.multiline) attrs.type = o.type || "text";
         if (o.placeholder) attrs.placeholder = o.placeholder;
         if (o.maxlength) attrs.maxlength = String(o.maxlength);
@@ -288,35 +403,99 @@
                 helpText ? el("p", { class: "ad-help", text: helpText }) : null));
     }
 
-    function bilingualRow(o) {
-        var chip = el("span", { class: "ad-missing", hidden: true, text: "EN hiányzik" });
+    // Kétnyelvű pár: bal HU, jobb EN, apró HU/EN címke a mezők fölött, az EN
+    // placeholder-e „EN — hiányzik”; ha a HU ki van töltve és az EN üres, a sor
+    // jobb felső sarkában accent „EN hiányzik” badge + „HU → EN” másoló gomb
+    // (meglévő EN szövegnél előbb inline „Felülírja?” Igen/Mégse).
+    function biPair(o) {
+        var badge = el("span", { class: "ad-missing", hidden: true, text: "EN hiányzik" });
+        var actions = el("span", { class: "ad-bi-actions" });
         var huRef = null, enRef = null;
-        var updateChip = function () {
+        var key = slug(o.enPath);
+        var copyId = "concert-huen-" + key;
+        var copyBtn = el("button", {
+            class: "ad-minibtn", type: "button", text: "HU → EN",
+            "aria-label": "A magyar szöveg átemelése az angol mezőbe",
+            "data-focus-id": copyId
+        });
+        function showActions() { actions.replaceChildren(badge, copyBtn); }
+        function syncBadge() {
             var hu = huRef ? huRef.value : "";
             var en = enRef ? enRef.value : "";
-            chip.hidden = !(hu.trim().length > 0 && en.trim().length === 0);
+            badge.hidden = !(hu.trim().length > 0 && en.trim().length === 0);
+        }
+        function updateBadge() {
+            syncBadge();
             if (o.after) o.after();
-        };
+        }
+        var srLabel = o.srLabel || o.label;
         var hu = makeField({
             path: o.huPath, value: o.huValue, commit: o.commitHu, spec: o.huSpec,
             multiline: o.multiline, rows: o.rows, type: o.type,
             maxlength: o.maxlength, placeholder: o.placeholder,
-            labelText: "HU", srPrefix: o.label, after: updateChip
+            labelText: "HU", srPrefix: srLabel, after: updateBadge
         });
         var en = makeField({
             path: o.enPath, value: o.enValue, commit: o.commitEn, spec: o.enSpec,
             multiline: o.multiline, rows: o.rows, type: o.type,
-            maxlength: o.maxlength, placeholder: o.placeholder,
-            labelText: "EN", srPrefix: o.label, after: updateChip
+            maxlength: o.maxlength, placeholder: o.placeholder || "EN — hiányzik",
+            labelText: "EN", srPrefix: srLabel, after: updateBadge
         });
         huRef = hu.input;
         enRef = en.input;
-        updateChip();
-        return el("div", { class: "ad-row" },
+        function doCopy() {
+            enRef.value = huRef.value;
+            enRef.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+        copyBtn.addEventListener("click", function () {
+            if (enRef.value.trim().length > 0) {
+                var yes = el("button", {
+                    class: "ad-linkbtn ad-danger", type: "button", text: "Igen",
+                    "data-focus-id": "concert-huen-yes-" + key
+                });
+                var no = el("button", {
+                    class: "ad-linkbtn", type: "button", text: "Mégse",
+                    "data-focus-id": "concert-huen-no-" + key
+                });
+                yes.addEventListener("click", function () {
+                    showActions(); doCopy(); focusFocus(copyId);
+                });
+                no.addEventListener("click", function () {
+                    showActions(); focusFocus(copyId);
+                });
+                actions.replaceChildren(el("span", { class: "ad-confirm" },
+                    el("span", { class: "ad-confirm-text", text: "Felülírja?" }), yes, no));
+                try { no.focus(); } catch (e) { /* ignore */ }
+                return;
+            }
+            doCopy();
+            focusFocus(copyId);
+        });
+        showActions();
+        syncBadge();
+        var node = el("div", { class: "ad-bi" },
+            el("div", { class: "ad-bi-head" },
+                o.label ? el("span", { class: "ad-label", text: o.label }) : null,
+                actions),
+            el("div", { class: "ad-pair" }, hu.node, en.node));
+        return { node: node, hu: hu, en: en, refresh: updateBadge };
+    }
+
+    function bilingualRow(o) {
+        var pair = biPair({
+            label: null, srLabel: o.label,
+            huPath: o.huPath, enPath: o.enPath,
+            huValue: o.huValue, enValue: o.enValue,
+            commitHu: o.commitHu, commitEn: o.commitEn,
+            huSpec: o.huSpec, enSpec: o.enSpec,
+            multiline: o.multiline, rows: o.rows, type: o.type,
+            maxlength: o.maxlength, placeholder: o.placeholder,
+            after: o.after
+        });
+        return el("div", { class: "ad-row ad-row-bi" },
             el("div", { class: "ad-row-label" },
-                el("span", { class: "ad-label", text: o.label }), chip),
-            el("div", { class: "ad-row-control" },
-                el("div", { class: "ad-pair" }, hu.node, en.node)));
+                el("span", { class: "ad-label", text: o.label })),
+            el("div", { class: "ad-row-control" }, pair.node));
     }
 
     // ── Piszkozat (localStorage) + piszkos állapot ───────────────────────
@@ -472,6 +651,28 @@
         if (typeof c.altalanos.intro.hu !== "string") c.altalanos.intro.hu = "";
         if (typeof c.altalanos.intro.en !== "string") c.altalanos.intro.en = "";
         if (!Array.isArray(c.projektek)) c.projektek = [];
+        c.projektek = c.projektek.map(function (p) {
+            var item = p && typeof p === "object" ? p : {};
+            return {
+                title: typeof item.title === "string" ? item.title : "",
+                sub: typeof item.sub === "string" ? item.sub : "",
+                desc: typeof item.desc === "string" ? item.desc : "",
+                members: Array.isArray(item.members)
+                    ? item.members.filter(function (m) { return typeof m === "string" && m.length; })
+                    : [],
+                title_en: typeof item.title_en === "string" ? item.title_en : "",
+                sub_en: typeof item.sub_en === "string" ? item.sub_en : "",
+                desc_en: typeof item.desc_en === "string" ? item.desc_en : "",
+                members_en: Array.isArray(item.members_en)
+                    ? item.members_en.filter(function (m) { return typeof m === "string" && m.length; })
+                    : [],
+                photo: typeof item.photo === "string" ? item.photo : "",
+                photoFocus: typeof item.photoFocus === "string" &&
+                    /^\d{1,3}% \d{1,3}%$/.test(item.photoFocus.trim())
+                    ? item.photoFocus.trim()
+                    : "50% 20%"
+            };
+        });
         if (!c.elerhetoseg || typeof c.elerhetoseg !== "object") c.elerhetoseg = {};
         if (!c.koncertek || typeof c.koncertek !== "object") c.koncertek = {};
         if (!Array.isArray(c.koncertek.concerts)) c.koncertek.concerts = [];
@@ -533,7 +734,16 @@
         }
         if (id === "projektek") {
             var pl = Array.isArray(d.projektek) ? d.projektek : [];
-            return { text: pl.length + " projekt", warn: false };
+            var pmiss = 0;
+            pl.forEach(function (pr) {
+                if (!pr || typeof pr !== "object") return;
+                projectTranslationPairs(pr).forEach(function (pair) {
+                    pmiss += missingPair(pair.hu, pair.en);
+                });
+            });
+            var ptext = pl.length + " projekt";
+            if (pmiss) ptext += " · " + pmiss + " hiányos fordítás";
+            return { text: ptext, warn: pmiss > 0 };
         }
         if (id === "felvetelek") {
             var fl = d.felvetelek && Array.isArray(d.felvetelek.items) ? d.felvetelek.items : [];
@@ -1192,267 +1402,524 @@
         });
     }
 
-    function renderKoncertek() {
-        var container = state.draft.koncertek;
-        if (!Array.isArray(container.concerts)) container.concerts = [];
-        var entries = sortedConcertEntries();
-        var nodes = [];
+    function foldText(s) {
+        return String(s == null ? "" : s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    }
+    function concertHasDate(c) {
+        return /^\d{4}-\d{2}-\d{2}$/.test(c && typeof c.date === "string" ? c.date : "");
+    }
+    function concertYear(c) {
+        var d = c && typeof c.date === "string" ? c.date : "";
+        return /^\d{4}/.test(d) ? d.slice(0, 4) : "—";
+    }
+    function concertSearchBlob(c) {
+        var parts = [c.title, c.title_en, c.city, c.city_en, c.place, c.place_en];
+        if (Array.isArray(c.programme)) {
+            c.programme.forEach(function (p) {
+                if (p && typeof p === "object") parts.push(p.composer, p.composer_en, p.work, p.work_en);
+            });
+        }
+        return foldText(parts.map(function (v) { return typeof v === "string" ? v : ""; }).join(" "));
+    }
+    // Szűrt + rendezett koncert-bejegyzések. A „Mind” év szerint csoportosítva
+    // (év lefelé), a „Közelgő” növekvő, a „Korábbi” csökkenő dátum szerint.
+    function filteredConcertEntries() {
+        var arr = state.draft.koncertek && Array.isArray(state.draft.koncertek.concerts)
+            ? state.draft.koncertek.concerts : [];
+        var q = foldText(state.concertQuery || "").trim();
+        var tokens = q ? q.split(/\s+/) : [];
+        var today = todayIso();
+        var filter = state.concertFilter || "all";
+        var entries = [];
+        arr.forEach(function (c, i) {
+            if (!c || typeof c !== "object") return;
+            if (tokens.length) {
+                var hay = concertSearchBlob(c);
+                for (var t = 0; t < tokens.length; t++) {
+                    if (hay.indexOf(tokens[t]) === -1) return;
+                }
+            }
+            entries.push({ c: c, i: i });
+        });
+        function dateOf(e) { return typeof e.c.date === "string" ? e.c.date : ""; }
+        if (filter === "upcoming") {
+            entries = entries.filter(function (e) { return concertHasDate(e.c) && dateOf(e) >= today; });
+            entries.sort(function (a, b) {
+                var da = dateOf(a), db = dateOf(b);
+                if (da !== db) return da < db ? -1 : 1;
+                return a.i - b.i;
+            });
+        } else if (filter === "past") {
+            entries = entries.filter(function (e) { return concertHasDate(e.c) && dateOf(e) < today; });
+            entries.sort(function (a, b) {
+                var da = dateOf(a), db = dateOf(b);
+                if (da !== db) return da < db ? 1 : -1;
+                return b.i - a.i;
+            });
+        } else {
+            entries.sort(function (a, b) {
+                var da = dateOf(a), db = dateOf(b);
+                if ((da === "") !== (db === "")) return da === "" ? 1 : -1;
+                if (da !== db) return da < db ? -1 : 1;
+                return a.i - b.i;
+            });
+        }
+        return entries;
+    }
+    function groupedConcertEntries(entries) {
         var groups = [];
         entries.forEach(function (e) {
-            var y = e.c && typeof e.c.date === "string" && /^\d{4}/.test(e.c.date)
-                ? e.c.date.slice(0, 4) : "—";
+            var y = concertYear(e.c);
             if (!groups.length || groups[groups.length - 1].year !== y) {
                 groups.push({ year: y, items: [] });
             }
             groups[groups.length - 1].items.push(e);
         });
-        groups.forEach(function (g) {
-            nodes.push(el("h2", { class: "ad-year" },
-                el("span", { class: "ad-year-num", text: g.year + " " }),
-                el("span", { class: "ad-year-count", text: g.items.length + " koncert" })));
-            var listEl = el("ul", { class: "ad-list" });
-            g.items.forEach(function (e) { listEl.appendChild(concertItem(e.c, e.i)); });
-            nodes.push(listEl);
-        });
-        if (!entries.length) {
-            nodes.push(el("div", { class: "ad-empty" },
-                el("p", { text: "Még nincs koncert. Az „+ Új koncert” gombbal vehetsz fel egyet." })));
+        if ((state.concertFilter || "all") === "all") {
+            groups.sort(function (a, b) {
+                if (a.year === b.year) return 0;
+                if (a.year === "—") return 1;
+                if (b.year === "—") return -1;
+                return a.year < b.year ? 1 : -1;
+            });
         }
+        return groups;
+    }
+    function translationPairs(c) {
+        var pairs = [
+            { label: "Cím EN", hu: c.title, en: c.title_en },
+            { label: "Város EN", hu: c.city, en: c.city_en },
+            { label: "Helyszín EN", hu: c.place, en: c.place_en },
+            { label: "Közreműködők EN", hu: c.collaborators, en: c.collaborators_en },
+            { label: "Leírás EN", hu: c.text, en: c.text_en }
+        ];
+        var prog = Array.isArray(c.programme) ? c.programme : [];
+        prog.forEach(function (p, j) {
+            if (!p || typeof p !== "object") return;
+            pairs.push({ label: (j + 1) + ". mű — Zeneszerző EN", hu: p.composer, en: p.composer_en });
+            pairs.push({ label: (j + 1) + ". mű — Mű EN", hu: p.work, en: p.work_en });
+        });
+        return pairs;
+    }
+    function translationStats(c) {
+        var total = 0, done = 0, missing = [];
+        translationPairs(c).forEach(function (p) {
+            var hu = typeof p.hu === "string" ? p.hu.trim() : "";
+            var en = typeof p.en === "string" ? p.en.trim() : "";
+            if (!hu) return;
+            total++;
+            if (en) done++;
+            else missing.push(p.label);
+        });
+        return { total: total, done: done, missing: missing };
+    }
+    function isNarrow() {
+        try { return window.matchMedia("(max-width: 960px)").matches; }
+        catch (e) { return window.innerWidth <= 960; }
+    }
+
+    function renderKoncertek() {
+        var container = state.draft.koncertek;
+        if (!Array.isArray(container.concerts)) container.concerts = [];
+        if (state.selectedConcert && container.concerts.indexOf(state.selectedConcert) === -1) {
+            state.selectedConcert = null;
+            state.concertDetailOpen = false;
+        }
+
+        var root = el("div", { class: "ad-conc" });
+        var listCol = el("div", { class: "ad-conc-list-col" });
+        var detailCol = el("div", { class: "ad-conc-detail" });
+        var rowUpdaters = [];
+
+        var searchInput = el("input", {
+            class: "ad-input ad-conc-search", type: "search",
+            placeholder: "Keresés cím, város, helyszín, mű…",
+            "aria-label": "Keresés a koncertek között",
+            "data-focus-id": "concert-search", spellcheck: "false", autocomplete: "off"
+        });
+        searchInput.value = state.concertQuery || "";
+        var segBtns = {};
+        var seg = el("div", { class: "ad-seg", role: "group", "aria-label": "Koncertek szűrése" });
+        [["upcoming", "Közelgő"], ["past", "Korábbi"], ["all", "Mind"]].forEach(function (f) {
+            var b = el("button", {
+                class: "ad-seg-btn", type: "button", text: f[1],
+                "data-filter": f[0], "data-focus-id": "concert-filter-" + f[0]
+            });
+            b.addEventListener("click", function () {
+                if ((state.concertFilter || "all") === f[0]) return;
+                state.concertFilter = f[0];
+                syncSeg();
+                renderList();
+            });
+            segBtns[f[0]] = b;
+            seg.appendChild(b);
+        });
+        function syncSeg() {
+            var cur = state.concertFilter || "all";
+            Object.keys(segBtns).forEach(function (k) {
+                segBtns[k].setAttribute("aria-pressed", cur === k ? "true" : "false");
+            });
+        }
+        searchInput.addEventListener("input", function () {
+            state.concertQuery = searchInput.value;
+            renderList();
+        });
         var addBtn = el("button", {
-            class: "ad-add", type: "button", text: "+ Új koncert", "data-focus-id": "concert-add"
+            class: "ad-add ad-conc-add", type: "button", text: "+ Új koncert",
+            "data-focus-id": "concert-add"
         });
         addBtn.addEventListener("click", addConcert);
-        nodes.push(addBtn);
-        return nodes;
-    }
+        var listHost = el("div", { class: "ad-conc-list" });
+        listCol.appendChild(el("div", { class: "ad-conc-tools" }, addBtn,
+            el("div", { class: "ad-conc-searchwrap" }, searchInput), seg));
+        listCol.appendChild(listHost);
+        root.appendChild(listCol);
+        root.appendChild(detailCol);
+        syncSeg();
 
-    function concertItem(c, idx) {
-        var open = state.openConcert === c;
-        var uid = ++state.uid;
-        var bodyId = "ad-cbody-" + uid;
-        var meta = formatConcertDate(c.date) + (c.time ? " · " + c.time : "");
-        var titleText = (c.title || "").trim() || "Cím nélküli koncert";
-
-        var metaEl = el("span", { class: "ad-item-meta", text: meta });
-        var titleEl = el("span", {
-            class: "ad-item-title" + ((c.title || "").trim() ? "" : " is-empty"), text: titleText
-        });
-        var subEl = el("span", { class: "ad-item-sub", text: c.city || "", hidden: !(c.city || "").trim() });
-        var chipEl = el("span", { class: "ad-chip", text: "Demó", hidden: c.demo !== true });
-        var toggle = el("button", {
-            class: "ad-item-toggle", type: "button",
-            "aria-expanded": open ? "true" : "false", "aria-controls": bodyId,
-            "data-focus-id": "concert-toggle-" + idx
-        }, metaEl, titleEl, subEl, chipEl);
-
-        function updateHeader() {
-            metaEl.textContent = formatConcertDate(c.date) + (c.time ? " · " + c.time : "");
-            var tt = (c.title || "").trim();
-            titleEl.textContent = tt || "Cím nélküli koncert";
-            titleEl.classList.toggle("is-empty", !tt);
-            var city = (c.city || "").trim();
-            subEl.textContent = c.city || "";
-            subEl.hidden = !city;
-            chipEl.hidden = c.demo !== true;
+        function syncMode() {
+            root.classList.toggle("is-mobile-detail",
+                !!(state.concertDetailOpen && state.selectedConcert));
         }
 
-        toggle.addEventListener("click", function () {
-            state.openConcert = open ? null : c;
-            rerenderSection("concert-toggle-" + idx);
-        });
-
-        var tools = el("div", { class: "ad-tools" });
-        var delBtn = el("button", {
-            class: "ad-linkbtn ad-danger", type: "button", text: "Törlés",
-            "aria-label": "Koncert törlése", "data-focus-id": "concert-del-" + idx
-        });
-        function showTools() {
-            tools.replaceChildren(delBtn);
+        function renderList() {
+            var entries = filteredConcertEntries();
+            rowUpdaters = [];
+            listHost.replaceChildren();
+            if (!entries.length) {
+                listHost.appendChild(el("div", { class: "ad-empty ad-conc-empty" },
+                    el("p", { text: container.concerts.length
+                        ? "Nincs a keresésnek vagy a szűrőnek megfelelő koncert."
+                        : "Még nincs koncert. Az „+ Új koncert” gombbal vehetsz fel egyet." })));
+                return;
+            }
+            groupedConcertEntries(entries).forEach(function (g) {
+                listHost.appendChild(el("h2", { class: "ad-year" },
+                    el("span", { class: "ad-year-num", text: g.year }),
+                    el("span", { class: "ad-year-count", text: g.items.length + " koncert" })));
+                var ul = el("ul", { class: "ad-conc-ul" });
+                g.items.forEach(function (e) { ul.appendChild(concertRow(e.c, e.i)); });
+                listHost.appendChild(ul);
+            });
         }
-        function showConfirm() {
-            var yes = el("button", {
-                class: "ad-linkbtn ad-danger", type: "button", text: "Igen",
-                "data-focus-id": "concert-del-yes-" + idx
-            });
-            var no = el("button", {
-                class: "ad-linkbtn", type: "button", text: "Mégse",
-                "data-focus-id": "concert-del-no-" + idx
-            });
-            var wrap = el("span", { class: "ad-confirm" },
-                el("span", { class: "ad-confirm-text", text: "Biztosan?" }), yes, no);
-            yes.addEventListener("click", function () {
-                var arr = state.draft.koncertek.concerts;
-                var entries = sortedConcertEntries();
-                var pos = -1;
-                for (var k = 0; k < entries.length; k++) {
-                    if (entries[k].c === c) { pos = k; break; }
+
+        function concertRow(c, idx) {
+            var selected = state.selectedConcert === c;
+            var meta = el("span", { class: "ad-conc-row-meta" });
+            var title = el("span", { class: "ad-conc-row-title" });
+            var sub = el("span", { class: "ad-conc-row-sub" });
+            var chip = el("span", { class: "ad-chip", text: "Demó", hidden: true });
+            var btn = el("button", {
+                class: "ad-conc-row", type: "button",
+                "data-focus-id": "concert-row-" + idx,
+                "aria-current": selected ? "true" : null
+            }, meta, title, sub, chip);
+            function update() {
+                meta.textContent = formatConcertDate(c.date) + ((c.time || "").trim() ? " · " + c.time.trim() : "");
+                var t = (c.title || "").trim();
+                title.textContent = t || "Cím nélküli koncert";
+                title.classList.toggle("is-empty", !t);
+                var city = (c.city || "").trim();
+                sub.textContent = c.city || "";
+                sub.hidden = !city;
+                chip.hidden = c.demo !== true;
+            }
+            update();
+            rowUpdaters.push(update);
+            btn.addEventListener("click", function () { selectConcert(c); });
+            return el("li", { class: "ad-conc-li" }, btn);
+        }
+
+        function selectConcert(c) {
+            state.selectedConcert = c;
+            state.concertDetailOpen = true;
+            renderList();
+            renderDetail();
+            syncMode();
+            if (isNarrow()) {
+                var back = detailCol.querySelector('[data-focus-id="concert-back"]');
+                if (back) {
+                    try { back.focus({ preventScroll: true }); } catch (e) { back.focus(); }
                 }
-                var nextObj = pos !== -1 && entries[pos + 1] ? entries[pos + 1].c : null;
-                var at = arr.indexOf(c);
-                if (at !== -1) arr.splice(at, 1);
-                if (state.openConcert === c) state.openConcert = null;
-                markDirty();
-                renderSection();
-                updateTabStates();
-                syncBar();
-                var nextIdx = nextObj ? arr.indexOf(nextObj) : -1;
-                if (nextIdx === -1 || !focusFocus("concert-toggle-" + nextIdx)) {
-                    focusFocus("concert-add");
+                var top = detailCol.getBoundingClientRect().top + (window.pageYOffset || 0) - 8;
+                if (top > 0) window.scrollTo(0, top);
+            } else {
+                focusFocus("concert-row-" + container.concerts.indexOf(c));
+            }
+        }
+
+        function deleteConcert(c) {
+            var arr = state.draft.koncertek.concerts;
+            var entries = filteredConcertEntries();
+            var pos = -1;
+            for (var k = 0; k < entries.length; k++) {
+                if (entries[k].c === c) { pos = k; break; }
+            }
+            var neighbor = null;
+            if (pos !== -1) {
+                neighbor = entries[pos + 1] ? entries[pos + 1].c
+                    : (entries[pos - 1] ? entries[pos - 1].c : null);
+            }
+            var at = arr.indexOf(c);
+            if (at !== -1) arr.splice(at, 1);
+            state.selectedConcert = neighbor && arr.indexOf(neighbor) !== -1 ? neighbor : null;
+            if (!state.selectedConcert) state.concertDetailOpen = false;
+            markDirty();
+            renderList();
+            renderDetail();
+            syncMode();
+            updateTabStates();
+            syncBar();
+            if (state.selectedConcert) {
+                if (state.concertDetailOpen && isNarrow()) {
+                    var back2 = detailCol.querySelector('[data-focus-id="concert-back"]');
+                    if (back2) { try { back2.focus({ preventScroll: true }); } catch (e3) { back2.focus(); } }
+                } else {
+                    focusFocus("concert-row-" + arr.indexOf(state.selectedConcert));
+                }
+            } else {
+                focusFocus("concert-add");
+            }
+        }
+
+        function renderDetail() {
+            detailCol.replaceChildren();
+            var arr = state.draft.koncertek.concerts;
+            var c = state.selectedConcert;
+            if (!c || arr.indexOf(c) === -1) {
+                state.selectedConcert = null;
+                detailCol.appendChild(el("div", { class: "ad-conc-placeholder" },
+                    el("p", { text: "Válassz koncertet a listából." })));
+                return;
+            }
+            detailCol.appendChild(concertEditor(c, arr.indexOf(c)));
+        }
+
+        function concertEditor(c, idx) {
+            var base = "koncertek." + idx;
+            var wrap = el("div", { class: "ad-conc-editor" });
+
+            var backBtn = el("button", {
+                class: "ad-linkbtn ad-conc-back", type: "button",
+                text: "← Vissza a listához", "data-focus-id": "concert-back"
+            });
+            backBtn.addEventListener("click", function () {
+                state.concertDetailOpen = false;
+                syncMode();
+                var i2 = state.draft.koncertek.concerts.indexOf(c);
+                if (i2 !== -1 && !focusFocus("concert-row-" + i2)) {
+                    window.setTimeout(function () { focusFocus("concert-row-" + i2); }, 0);
                 }
             });
-            no.addEventListener("click", function () {
-                showTools();
-                focusFocus("concert-del-" + idx);
+            wrap.appendChild(backBtn);
+
+            var headTitle = el("h2", { class: "ad-conc-head-title" });
+            var chip = el("span", { class: "ad-chip", text: "Demó", hidden: true });
+            var tools = el("div", { class: "ad-conc-head-tools" });
+            var delBtn = el("button", {
+                class: "ad-linkbtn ad-danger", type: "button", text: "Törlés",
+                "aria-label": "Koncert törlése", "data-focus-id": "concert-del"
             });
-            tools.replaceChildren(wrap);
-            try { no.focus(); } catch (e) { /* ignore */ }
-        }
-        delBtn.addEventListener("click", showConfirm);
-        showTools();
+            function showDel() { tools.replaceChildren(delBtn); }
+            delBtn.addEventListener("click", function () {
+                var yes = el("button", {
+                    class: "ad-linkbtn ad-danger", type: "button", text: "Igen",
+                    "data-focus-id": "concert-del-yes"
+                });
+                var no = el("button", {
+                    class: "ad-linkbtn", type: "button", text: "Mégse",
+                    "data-focus-id": "concert-del-no"
+                });
+                yes.addEventListener("click", function () { deleteConcert(c); });
+                no.addEventListener("click", function () { showDel(); focusFocus("concert-del"); });
+                tools.replaceChildren(el("span", { class: "ad-confirm" },
+                    el("span", { class: "ad-confirm-text", text: "Biztosan?" }), yes, no));
+                try { no.focus(); } catch (e) { /* ignore */ }
+            });
+            showDel();
 
-        var row = el("div", { class: "ad-item-row" }, toggle, tools);
-        var body = el("div", { class: "ad-item-body", id: bodyId, hidden: !open });
-        if (open) body.appendChild(concertForm(c, idx, updateHeader));
-        return el("li", { class: "ad-item" }, row, body);
-    }
+            var trSummary = el("p", { class: "ad-tr-summary" });
+            var trMissing = el("p", { class: "ad-tr-missing", hidden: true });
 
-    function concertForm(c, idx, updateHeader) {
-        var base = "koncertek." + idx;
-        var frag = document.createDocumentFragment();
+            function refreshHead() {
+                var parts = [formatConcertDate(c.date)];
+                if ((c.time || "").trim()) parts.push(c.time.trim());
+                parts.push((c.title || "").trim() || "Cím nélküli koncert");
+                headTitle.textContent = parts.join(" · ");
+                chip.hidden = c.demo !== true;
+            }
+            function refreshSummary() {
+                var st = translationStats(c);
+                trSummary.textContent = "Fordítás: " + st.done + " / " + st.total + " mező kész";
+                if (st.missing.length) {
+                    trMissing.textContent = "Hiányzik: " + st.missing.join(", ");
+                    trMissing.hidden = false;
+                } else {
+                    trMissing.textContent = "";
+                    trMissing.hidden = true;
+                }
+            }
+            function notifyChange() {
+                refreshHead();
+                refreshSummary();
+                rowUpdaters.forEach(function (fn) { fn(); });
+            }
+            refreshHead();
+            refreshSummary();
 
-        frag.appendChild(singleRow("Dátum",
-            makeField({
+            wrap.appendChild(el("div", { class: "ad-conc-head" },
+                el("div", { class: "ad-conc-head-main" }, headTitle, chip),
+                tools));
+            wrap.appendChild(el("div", { class: "ad-tr" }, trSummary, trMissing));
+
+            function secBlock(title) {
+                return el("section", { class: "ad-sec" },
+                    el("h3", { class: "ad-sec-title", text: title }));
+            }
+
+            // 1. Alap
+            var secBase = secBlock("Alap");
+            var dateField = makeField({
                 path: base + ".date", value: c.date || "", type: "date",
-                commit: function (v) { c.date = v; }, after: updateHeader,
-                spec: { type: "date" }
-            })));
-        frag.appendChild(singleRow("Idő",
-            makeField({
+                commit: function (v) { c.date = v; }, after: notifyChange,
+                spec: { type: "date" }, labelText: "Dátum"
+            });
+            var timeField = makeField({
                 path: base + ".time", value: c.time || "",
-                commit: function (v) { c.time = v; }, after: updateHeader,
+                commit: function (v) { c.time = v; }, after: notifyChange,
                 spec: { max: 10, type: "time" },
-                maxlength: 5, placeholder: "19:30", inputmode: "numeric"
-            })));
-        frag.appendChild(bilingualRow({
-            label: "Cím",
-            huPath: base + ".title", enPath: base + ".title_en",
-            huValue: c.title || "", enValue: c.title_en || "",
-            commitHu: function (v) { c.title = v; },
-            commitEn: function (v) { c.title_en = v; },
-            huSpec: { max: 120, required: true }, enSpec: { max: 120 },
-            maxlength: 120, after: updateHeader
-        }));
-        frag.appendChild(bilingualRow({
-            label: "Város",
-            huPath: base + ".city", enPath: base + ".city_en",
-            huValue: c.city || "", enValue: c.city_en || "",
-            commitHu: function (v) { c.city = v; },
-            commitEn: function (v) { c.city_en = v; },
-            huSpec: { max: 300 }, enSpec: { max: 300 },
-            maxlength: 300, after: updateHeader
-        }));
-        frag.appendChild(bilingualRow({
-            label: "Helyszín",
-            huPath: base + ".place", enPath: base + ".place_en",
-            huValue: c.place || "", enValue: c.place_en || "",
-            commitHu: function (v) { c.place = v; },
-            commitEn: function (v) { c.place_en = v; },
-            huSpec: { max: 300 }, enSpec: { max: 300 },
-            maxlength: 300
-        }));
-        frag.appendChild(singleRow("Jegy-URL",
-            makeField({
+                maxlength: 5, placeholder: "19:30", inputmode: "numeric",
+                labelText: "Idő"
+            });
+            secBase.appendChild(el("div", { class: "ad-cgrid2" }, dateField.node, timeField.node));
+            secBase.appendChild(biPair({
+                label: "Cím",
+                huPath: base + ".title", enPath: base + ".title_en",
+                huValue: c.title || "", enValue: c.title_en || "",
+                commitHu: function (v) { c.title = v; },
+                commitEn: function (v) { c.title_en = v; },
+                huSpec: { max: 120, required: true }, enSpec: { max: 120 },
+                maxlength: 120, after: notifyChange
+            }).node);
+            secBase.appendChild(biPair({
+                label: "Város",
+                huPath: base + ".city", enPath: base + ".city_en",
+                huValue: c.city || "", enValue: c.city_en || "",
+                commitHu: function (v) { c.city = v; },
+                commitEn: function (v) { c.city_en = v; },
+                huSpec: { max: 300 }, enSpec: { max: 300 },
+                maxlength: 300, after: notifyChange
+            }).node);
+            secBase.appendChild(biPair({
+                label: "Helyszín",
+                huPath: base + ".place", enPath: base + ".place_en",
+                huValue: c.place || "", enValue: c.place_en || "",
+                commitHu: function (v) { c.place = v; },
+                commitEn: function (v) { c.place_en = v; },
+                huSpec: { max: 300 }, enSpec: { max: 300 },
+                maxlength: 300, after: notifyChange
+            }).node);
+            var ticketField = makeField({
                 path: base + ".ticketUrl", value: c.ticketUrl || "", type: "url",
                 commit: function (v) { c.ticketUrl = v; },
                 spec: { max: 400, type: "url" },
-                maxlength: 400, placeholder: "https://", inputmode: "url"
-            })));
-        frag.appendChild(bilingualRow({
-            label: "Közreműködők",
-            huPath: base + ".collaborators", enPath: base + ".collaborators_en",
-            huValue: c.collaborators || "", enValue: c.collaborators_en || "",
-            commitHu: function (v) { c.collaborators = v; },
-            commitEn: function (v) { c.collaborators_en = v; },
-            huSpec: { max: 300 }, enSpec: { max: 300 },
-            maxlength: 300
-        }));
-        frag.appendChild(bilingualRow({
-            label: "Leírás",
-            huPath: base + ".text", enPath: base + ".text_en",
-            huValue: c.text || "", enValue: c.text_en || "",
-            commitHu: function (v) { c.text = v; },
-            commitEn: function (v) { c.text_en = v; },
-            huSpec: { max: 3000 }, enSpec: { max: 3000 },
-            multiline: true, rows: 3
-        }));
+                maxlength: 400, placeholder: "https://", inputmode: "url",
+                labelText: "Jegy-URL"
+            });
+            secBase.appendChild(ticketField.node);
+            wrap.appendChild(secBase);
 
-        // Program al-lista
-        var progHost = el("div", { class: "ad-row-control" });
-        function rebuildProgramme(focus) {
-            var prog = Array.isArray(c.programme) ? c.programme : (c.programme = []);
-            var list = el("div", { class: "ad-prog-list" });
-            prog.forEach(function (p, j) {
-                if (!p || typeof p !== "object") { p = prog[j] = {}; }
-                var pb = base + ".programme." + j;
-                var fields = el("div", { class: "ad-prog-fields" },
-                    makeField({
-                        path: pb + ".composer", value: p.composer || "",
-                        commit: function (v) { p.composer = v; },
-                        spec: { max: 300 }, maxlength: 300,
-                        labelText: "Zeneszerző HU"
-                    }).node,
-                    makeField({
-                        path: pb + ".work", value: p.work || "",
-                        commit: function (v) { p.work = v; },
-                        spec: { max: 300 }, maxlength: 300,
-                        labelText: "Mű HU"
-                    }).node,
-                    makeField({
-                        path: pb + ".composer_en", value: p.composer_en || "",
-                        commit: function (v) { p.composer_en = v; },
-                        spec: { max: 300 }, maxlength: 300,
-                        labelText: "Zeneszerző EN"
-                    }).node,
-                    makeField({
-                        path: pb + ".work_en", value: p.work_en || "",
-                        commit: function (v) { p.work_en = v; },
-                        spec: { max: 300 }, maxlength: 300,
-                        labelText: "Mű EN"
-                    }).node);
-                var rm = el("button", {
-                    class: "ad-linkbtn ad-danger", type: "button", text: "Törlés",
-                    "aria-label": "Műsorszám törlése", "data-focus-id": "concert-prog-del-" + j
+            // 2. Program
+            var secProg = secBlock("Program");
+            var progHost = el("div", { class: "ad-cprog" });
+            secProg.appendChild(progHost);
+            wrap.appendChild(secProg);
+            function rebuildProgramme(focus) {
+                var prog = Array.isArray(c.programme) ? c.programme : (c.programme = []);
+                var list = el("div", { class: "ad-cprog-list" });
+                prog.forEach(function (p, j) {
+                    if (!p || typeof p !== "object") { p = prog[j] = {}; }
+                    var pb = base + ".programme." + j;
+                    var compo = biPair({
+                        label: "Zeneszerző",
+                        huPath: pb + ".composer", enPath: pb + ".composer_en",
+                        huValue: p.composer || "", enValue: p.composer_en || "",
+                        commitHu: function (v) { p.composer = v; },
+                        commitEn: function (v) { p.composer_en = v; },
+                        huSpec: { max: 300 }, enSpec: { max: 300 },
+                        maxlength: 300, after: notifyChange
+                    });
+                    var work = biPair({
+                        label: "Mű",
+                        huPath: pb + ".work", enPath: pb + ".work_en",
+                        huValue: p.work || "", enValue: p.work_en || "",
+                        commitHu: function (v) { p.work = v; },
+                        commitEn: function (v) { p.work_en = v; },
+                        huSpec: { max: 300 }, enSpec: { max: 300 },
+                        maxlength: 300, after: notifyChange
+                    });
+                    var rm = el("button", {
+                        class: "ad-linkbtn ad-danger ad-cprog-del", type: "button",
+                        text: "Törlés", "aria-label": (j + 1) + ". mű törlése",
+                        "data-focus-id": "concert-prog-del-" + j
+                    });
+                    rm.addEventListener("click", function () {
+                        prog.splice(j, 1);
+                        markDirty();
+                        refreshSummary();
+                        rebuildProgramme("concert-prog-add");
+                    });
+                    list.appendChild(el("div", { class: "ad-cprog-item" },
+                        el("div", { class: "ad-cprog-grid" }, compo.node, work.node), rm));
                 });
-                rm.addEventListener("click", function () {
-                    prog.splice(j, 1);
+                var addProg = el("button", {
+                    class: "ad-linkbtn ad-cprog-addbtn", type: "button", text: "+ Mű",
+                    "data-focus-id": "concert-prog-add"
+                });
+                addProg.addEventListener("click", function () {
+                    prog.push({ composer: "", composer_en: "", work: "", work_en: "" });
                     markDirty();
-                    rebuildProgramme("concert-prog-add");
+                    refreshSummary();
+                    rebuildProgramme("concert-prog-new-" + (prog.length - 1));
                 });
-                list.appendChild(el("div", { class: "ad-prog-item" }, fields, rm));
-            });
-            var addProg = el("button", {
-                class: "ad-linkbtn", type: "button", text: "+ Mű",
-                "data-focus-id": "concert-prog-add"
-            });
-            addProg.addEventListener("click", function () {
-                prog.push({ composer: "", composer_en: "", work: "", work_en: "" });
-                markDirty();
-                rebuildProgramme("concert-prog-new-" + (prog.length - 1));
-            });
-            var footer = el("div", { class: "ad-add-inline" }, addProg);
-            progHost.replaceChildren(list, footer);
-            if (focus === "concert-prog-add") {
-                focusFocus("concert-prog-add");
-            } else if (focus && focus.indexOf("concert-prog-new-") === 0) {
-                var j = Number(focus.slice("concert-prog-new-".length));
-                focusPath(base + ".programme." + j + ".composer");
+                progHost.replaceChildren(list, addProg);
+                if (focus === "concert-prog-add") {
+                    focusFocus("concert-prog-add");
+                } else if (focus && focus.indexOf("concert-prog-new-") === 0) {
+                    var jj = Number(focus.slice("concert-prog-new-".length));
+                    focusPath(base + ".programme." + jj + ".composer");
+                }
             }
+            rebuildProgramme(null);
+
+            // 3. Szöveg
+            var secText = secBlock("Szöveg");
+            secText.appendChild(biPair({
+                label: "Közreműködők",
+                huPath: base + ".collaborators", enPath: base + ".collaborators_en",
+                huValue: c.collaborators || "", enValue: c.collaborators_en || "",
+                commitHu: function (v) { c.collaborators = v; },
+                commitEn: function (v) { c.collaborators_en = v; },
+                huSpec: { max: 300 }, enSpec: { max: 300 },
+                maxlength: 300, after: notifyChange
+            }).node);
+            secText.appendChild(biPair({
+                label: "Leírás",
+                huPath: base + ".text", enPath: base + ".text_en",
+                huValue: c.text || "", enValue: c.text_en || "",
+                commitHu: function (v) { c.text = v; },
+                commitEn: function (v) { c.text_en = v; },
+                huSpec: { max: 3000 }, enSpec: { max: 3000 },
+                multiline: true, rows: 3, after: notifyChange
+            }).node);
+            wrap.appendChild(secText);
+            return wrap;
         }
-        rebuildProgramme(null);
-        frag.appendChild(el("div", { class: "ad-row" },
-            el("div", { class: "ad-row-label" }, el("span", { class: "ad-label", text: "Program" })),
-            progHost));
-        return frag;
+
+        renderList();
+        renderDetail();
+        syncMode();
+        return [root];
     }
 
     function addConcert() {
@@ -1465,156 +1932,617 @@
             text: "", text_en: "", programme: []
         };
         arr.push(c);
-        state.openConcert = c;
+        state.selectedConcert = c;
+        state.concertDetailOpen = true;
+        state.concertFilter = "upcoming";
+        state.concertQuery = "";
         markDirty();
-        renderSection();
         updateTabStates();
         syncBar();
-        focusPath("koncertek." + (arr.length - 1) + ".title");
+        renderSection();
+        focusPath("koncertek." + (arr.length - 1) + ".date");
     }
 
     // ── 03 Projektek ─────────────────────────────────────────────────────
+    // Mester–részlet szerkesztő (a Koncertek/Felvételek vázán): bal a
+    // projekt-lista (sorszám, HU cím, alcím, kis kép-thumbnail, ↑/↓), jobb a
+    // szerkesztő: Alap (Cím, Alcím, Leírás, Közreműködők — HU|EN pár „EN
+    // hiányzik” badge-dzsel és HU → EN másolóval), Kép (előnézet, feltöltés/
+    // csere, fókusz csúszkák, eltávolítás). Mobil ≤960: egy oszlop.
+
+    // Közreműködők: egy inputban „ · ” (vagy új sor) választja el a neveket.
     function parseMembers(v) {
-        return String(v || "").split("\n")
+        return String(v == null ? "" : v).split(/[·\n]/)
             .map(function (s) { return s.trim(); })
             .filter(function (s) { return s.length > 0; });
+    }
+    function projectMembersText(arr) {
+        return Array.isArray(arr) ? arr.join(" · ") : "";
+    }
+    function projectTranslationPairs(p) {
+        return [
+            { label: "Cím EN", hu: p.title, en: p.title_en },
+            { label: "Alcím EN", hu: p.sub, en: p.sub_en },
+            { label: "Leírás EN", hu: p.desc, en: p.desc_en },
+            { label: "Közreműködők EN", hu: projectMembersText(p.members), en: projectMembersText(p.members_en) }
+        ];
+    }
+    function projectStats(p) {
+        var total = 0, done = 0, missing = [];
+        projectTranslationPairs(p).forEach(function (pair) {
+            var hu = typeof pair.hu === "string" ? pair.hu.trim() : "";
+            var en = typeof pair.en === "string" ? pair.en.trim() : "";
+            if (!hu) return;
+            total++;
+            if (en) done++;
+            else missing.push(pair.label);
+        });
+        return { total: total, done: done, missing: missing };
+    }
+
+    // ── Kliensoldali kép-kicsinyítés + feltöltés (slot: project) ─────────
+    var IMG_MAX_SIDE = 1600;
+    var IMG_JPEG_Q = 0.82;
+    var IMG_MAX_BYTES = 1536 * 1024;
+
+    function shrinkImageFile(file) {
+        return new Promise(function (resolve, reject) {
+            var url = null;
+            var cleanup = function () {
+                if (url) { try { URL.revokeObjectURL(url); } catch (e) { /* ignore */ } url = null; }
+            };
+            var draw = function (source, sw, sh) {
+                var scale = Math.min(1, IMG_MAX_SIDE / Math.max(sw || 1, sh || 1));
+                var w = Math.max(1, Math.round((sw || 1) * scale));
+                var h = Math.max(1, Math.round((sh || 1) * scale));
+                var canvas = document.createElement("canvas");
+                canvas.width = w;
+                canvas.height = h;
+                var ctx = canvas.getContext("2d");
+                if (!ctx) { cleanup(); reject(new Error("canvas")); return; }
+                // Átlátszó PNG → a lap krém háttere, ne fekete.
+                ctx.fillStyle = "#f4eddf";
+                ctx.fillRect(0, 0, w, h);
+                ctx.imageSmoothingEnabled = true;
+                if ("imageSmoothingQuality" in ctx) ctx.imageSmoothingQuality = "high";
+                ctx.drawImage(source, 0, 0, w, h);
+                if (typeof source.close === "function") { try { source.close(); } catch (e) { /* ignore */ } }
+                try {
+                    canvas.toBlob(function (blob) {
+                        cleanup();
+                        if (!blob) reject(new Error("encode"));
+                        else resolve(blob);
+                    }, "image/jpeg", IMG_JPEG_Q);
+                } catch (err) {
+                    cleanup();
+                    reject(err);
+                }
+            };
+            function loadWithImage() {
+                var img = new Image();
+                url = URL.createObjectURL(file);
+                img.onload = function () { draw(img, img.naturalWidth || img.width, img.naturalHeight || img.height); };
+                img.onerror = function () { cleanup(); reject(new Error("load")); };
+                img.src = url;
+            }
+            if (typeof window.createImageBitmap === "function") {
+                window.createImageBitmap(file, { imageOrientation: "from-image" }).then(function (bmp) {
+                    draw(bmp, bmp.width, bmp.height);
+                }).catch(function () { loadWithImage(); });
+            } else {
+                loadWithImage();
+            }
+        });
+    }
+
+    function blobToBase64(blob) {
+        return new Promise(function (resolve, reject) {
+            var reader = new FileReader();
+            reader.onload = function () {
+                var s = String(reader.result || "");
+                var i = s.indexOf(",");
+                resolve(i >= 0 ? s.slice(i + 1) : s);
+            };
+            reader.onerror = function () { reject(new Error("read")); };
+            reader.readAsDataURL(blob);
+        });
+    }
+
+    // Kicsinyít → JPEG blob → POST /api/admin/upload {data, mime, slot} → path.
+    function uploadImageFile(file, slot) {
+        return new Promise(function (resolve, reject) {
+            if (!file || (typeof file.type === "string" && file.type && file.type.indexOf("image/") !== 0)) {
+                var e0 = new Error("bad_type");
+                e0.code = "bad_type";
+                reject(e0);
+                return;
+            }
+            shrinkImageFile(file).then(function (blob) {
+                if (!blob) {
+                    var e1 = new Error("encode");
+                    e1.code = "bad_type";
+                    throw e1;
+                }
+                if (blob.size > IMG_MAX_BYTES) {
+                    var e2 = new Error("too_large");
+                    e2.code = "too_large";
+                    throw e2;
+                }
+                return blobToBase64(blob);
+            }).then(function (b64) {
+                return fetch("/api/admin/upload", {
+                    method: "POST",
+                    credentials: "same-origin",
+                    cache: "no-store",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ data: b64, mime: "image/jpeg", slot: slot })
+                }).catch(function () {
+                    var en = new Error("network");
+                    en.code = "network";
+                    throw en;
+                });
+            }).then(function (res) {
+                return res.json().catch(function () { return {}; }).then(function (data) {
+                    if (res.status === 401) {
+                        var ea = new Error("auth");
+                        ea.code = "auth";
+                        throw ea;
+                    }
+                    if (!res.ok || !data || data.ok !== true || typeof data.path !== "string") {
+                        var es = new Error("server");
+                        es.code = "server";
+                        es.serverMessage = data && typeof data.message === "string" ? data.message : "";
+                        throw es;
+                    }
+                    resolve(data.path);
+                });
+            }).catch(reject);
+        });
+    }
+
+    function uploadErrorMessage(err) {
+        if (err && err.code === "too_large") return "A kép túl nagy.";
+        if (err && err.code === "auth") return "A munkamenet lejárt. Jelentkezz be újra.";
+        if (err && err.code === "network") return "Nem érkezett válasz a szervertől. Próbáld újra.";
+        if (err && err.code === "server") return err.serverMessage || "A feltöltés nem sikerült.";
+        return "Csak kép tölthető fel.";
     }
 
     function renderProjektek() {
         var list = state.draft.projektek;
         if (!Array.isArray(list)) { list = state.draft.projektek = []; }
-        var nodes = [];
-        if (!list.length) {
-            nodes.push(el("div", { class: "ad-empty" },
-                el("p", { text: "Még nincs projekt. A „+ Új projekt” gombbal vehetsz fel egyet." })));
+        if (state.selectedProject && list.indexOf(state.selectedProject) === -1) {
+            state.selectedProject = null;
+            state.projectDetailOpen = false;
         }
-        var listEl = el("ul", { class: "ad-list" });
-        list.forEach(function (p, i) { listEl.appendChild(projectItem(p, i, list.length)); });
-        if (list.length) nodes.push(listEl);
+        if (!state.selectedProject && list.length) state.selectedProject = list[0];
+
+        var root = el("div", { class: "ad-conc ad-proj" });
+        var listCol = el("div", { class: "ad-conc-list-col" });
+        var detailCol = el("div", { class: "ad-conc-detail" });
+        var rowUpdaters = [];
+        var trSummary = el("p", { class: "ad-tr-summary" });
+        var trMissing = el("p", { class: "ad-tr-missing", hidden: true });
+
+        function refreshSummary() {
+            var p = state.selectedProject;
+            if (!p) {
+                trSummary.textContent = "Fordítás: —";
+                trMissing.textContent = "";
+                trMissing.hidden = true;
+                return;
+            }
+            var st = projectStats(p);
+            trSummary.textContent = "Fordítás: " + st.done + " / " + st.total + " mező kész";
+            if (st.missing.length) {
+                trMissing.textContent = "Hiányzik: " + st.missing.join(", ");
+                trMissing.hidden = false;
+            } else {
+                trMissing.textContent = "";
+                trMissing.hidden = true;
+            }
+        }
+        function notifyChange() {
+            refreshSummary();
+            rowUpdaters.forEach(function (fn) { fn(); });
+        }
+        function syncMode() {
+            root.classList.toggle("is-mobile-detail",
+                !!(state.projectDetailOpen && state.selectedProject));
+        }
+
         var addBtn = el("button", {
-            class: "ad-add", type: "button", text: "+ Új projekt", "data-focus-id": "proj-add"
+            class: "ad-add ad-conc-add", type: "button", text: "+ Új projekt",
+            "data-focus-id": "proj-add"
         });
         addBtn.addEventListener("click", addProject);
-        nodes.push(addBtn);
-        return nodes;
-    }
+        var listHost = el("div", { class: "ad-conc-list ad-proj-list" });
+        listCol.appendChild(el("div", { class: "ad-conc-tools" }, addBtn));
+        listCol.appendChild(listHost);
+        root.appendChild(listCol);
+        root.appendChild(detailCol);
 
-    function projectItem(p, idx, count) {
-        var open = state.openProject === p;
-        var uid = ++state.uid;
-        var bodyId = "ad-pbody-" + uid;
-        var titleText = (p.title || "").trim() || "Cím nélküli projekt";
-
-        var pTitleEl = el("span", {
-            class: "ad-item-title" + ((p.title || "").trim() ? "" : " is-empty"), text: titleText
-        });
-        var pSubEl = el("span", { class: "ad-item-sub", text: p.sub || "", hidden: !(p.sub || "").trim() });
-        var toggle = el("button", {
-            class: "ad-item-toggle", type: "button",
-            "aria-expanded": open ? "true" : "false", "aria-controls": bodyId,
-            "data-focus-id": "proj-toggle-" + idx
-        },
-            el("span", { class: "ad-item-meta", text: pad2(idx + 1) }),
-            pTitleEl, pSubEl);
-        function updateProjectHeader() {
-            var tt = (p.title || "").trim();
-            pTitleEl.textContent = tt || "Cím nélküli projekt";
-            pTitleEl.classList.toggle("is-empty", !tt);
-            var sub = (p.sub || "").trim();
-            pSubEl.textContent = p.sub || "";
-            pSubEl.hidden = !sub;
+        function renderList() {
+            rowUpdaters = [];
+            listHost.replaceChildren();
+            if (!list.length) {
+                listHost.appendChild(el("div", { class: "ad-empty ad-conc-empty" },
+                    el("p", { text: "Még nincs projekt. A „+ Új projekt” gombbal vehetsz fel egyet." })));
+                return;
+            }
+            var ul = el("ul", { class: "ad-conc-ul" });
+            list.forEach(function (p, i) { ul.appendChild(projectRow(p, i)); });
+            listHost.appendChild(ul);
         }
-        toggle.addEventListener("click", function () {
-            state.openProject = open ? null : p;
-            rerenderSection("proj-toggle-" + idx);
-        });
 
-        var tools = el("div", { class: "ad-tools" });
-        var upBtn = el("button", {
-            class: "ad-tool", type: "button", text: "↑", "aria-label": "Projekt feljebb",
-            "data-focus-id": "proj-up-" + idx
-        });
-        var downBtn = el("button", {
-            class: "ad-tool", type: "button", text: "↓", "aria-label": "Projekt lejjebb",
-            "data-focus-id": "proj-down-" + idx
-        });
-        var delBtn = el("button", {
-            class: "ad-linkbtn ad-danger", type: "button", text: "Törlés",
-            "aria-label": "Projekt törlése", "data-focus-id": "proj-del-" + idx
-        });
-        if (idx === 0) upBtn.disabled = true;
-        if (idx === count - 1) downBtn.disabled = true;
-        upBtn.addEventListener("click", function () { moveProject(idx, -1); });
-        downBtn.addEventListener("click", function () { moveProject(idx, 1); });
-        function showTools() { tools.replaceChildren(upBtn, downBtn, delBtn); }
-        delBtn.addEventListener("click", function () {
-            var yes = el("button", {
-                class: "ad-linkbtn ad-danger", type: "button", text: "Igen",
-                "data-focus-id": "proj-del-yes-" + idx
+        function projectRow(p, idx) {
+            var selected = state.selectedProject === p;
+            var thumb = el("span", { class: "ad-proj-thumb", "aria-hidden": "true" });
+            var meta = el("span", { class: "ad-conc-row-meta", text: pad2(idx + 1) });
+            var titleEl = el("span", { class: "ad-conc-row-title" });
+            var subEl = el("span", { class: "ad-conc-row-sub" });
+            var btn = el("button", {
+                class: "ad-conc-row ad-proj-row", type: "button",
+                "data-focus-id": "proj-row-" + idx,
+                "aria-current": selected ? "true" : null
+            }, thumb,
+                el("span", { class: "ad-proj-rowtext" }, meta, titleEl, subEl));
+            var thumbImg = null;
+            var thumbSvg = null;
+            function updateThumb() {
+                var photo = typeof p.photo === "string" ? p.photo.trim() : "";
+                if (photo) {
+                    if (thumbSvg) {
+                        if (thumbSvg.parentNode) thumbSvg.parentNode.removeChild(thumbSvg);
+                        thumbSvg = null;
+                    }
+                    if (!thumbImg) {
+                        thumbImg = document.createElement("img");
+                        thumbImg.setAttribute("alt", "");
+                        thumb.appendChild(thumbImg);
+                    }
+                    if (thumbImg.getAttribute("src") !== photo) thumbImg.setAttribute("src", photo);
+                    thumbImg.style.objectFit = "cover";
+                    thumbImg.style.objectPosition = typeof p.photoFocus === "string" ? p.photoFocus : "50% 20%";
+                } else {
+                    if (thumbImg) {
+                        if (thumbImg.parentNode) thumbImg.parentNode.removeChild(thumbImg);
+                        thumbImg = null;
+                    }
+                    if (!thumbSvg) {
+                        thumbSvg = tulipSvg();
+                        thumb.appendChild(thumbSvg);
+                    }
+                }
+            }
+            function update() {
+                var tt = (p.title || "").trim();
+                titleEl.textContent = tt || "Cím nélküli projekt";
+                titleEl.classList.toggle("is-empty", !tt);
+                var sub = (p.sub || "").trim();
+                subEl.textContent = sub;
+                subEl.hidden = !sub;
+                updateThumb();
+            }
+            update();
+            rowUpdaters.push(update);
+            btn.addEventListener("click", function () { selectProject(p); });
+            var upBtn = el("button", {
+                class: "ad-tool ad-rec-up", type: "button", text: "↑",
+                "aria-label": "Projekt feljebb", "data-focus-id": "proj-up-" + idx
             });
-            var no = el("button", {
-                class: "ad-linkbtn", type: "button", text: "Mégse",
-                "data-focus-id": "proj-del-no-" + idx
+            var downBtn = el("button", {
+                class: "ad-tool ad-rec-down", type: "button", text: "↓",
+                "aria-label": "Projekt lejjebb", "data-focus-id": "proj-down-" + idx
             });
-            yes.addEventListener("click", function () {
-                var arr = state.draft.projektek;
-                var at = arr.indexOf(p);
-                if (at !== -1) arr.splice(at, 1);
-                if (state.openProject === p) state.openProject = null;
-                markDirty();
-                renderSection();
-                updateTabStates();
-                syncBar();
-                var next = Math.min(at, arr.length - 1);
-                if (next < 0 || !focusFocus("proj-toggle-" + next)) focusFocus("proj-add");
-            });
-            no.addEventListener("click", function () {
-                showTools();
-                focusFocus("proj-del-" + idx);
-            });
-            tools.replaceChildren(el("span", { class: "ad-confirm" },
-                el("span", { class: "ad-confirm-text", text: "Biztosan?" }), yes, no));
-            try { no.focus(); } catch (e) { /* ignore */ }
-        });
-        showTools();
+            if (idx === 0) upBtn.disabled = true;
+            if (idx === list.length - 1) downBtn.disabled = true;
+            upBtn.addEventListener("click", function () { moveProject(idx, -1, "row"); });
+            downBtn.addEventListener("click", function () { moveProject(idx, 1, "row"); });
+            return el("li", { class: "ad-conc-li" },
+                el("div", { class: "ad-rec-rowwrap" }, btn,
+                    el("div", { class: "ad-rec-rowtools" }, upBtn, downBtn)));
+        }
 
-        var row = el("div", { class: "ad-item-row" }, toggle, tools);
-        var body = el("div", { class: "ad-item-body", id: bodyId, hidden: !open });
-        if (open) {
+        function selectProject(p) {
+            state.selectedProject = p;
+            state.projectDetailOpen = true;
+            renderList();
+            renderDetail();
+            syncMode();
+            if (isNarrow()) {
+                var back = detailCol.querySelector('[data-focus-id="proj-back"]');
+                if (back) {
+                    try { back.focus({ preventScroll: true }); } catch (e) { back.focus(); }
+                }
+                var top = detailCol.getBoundingClientRect().top + (window.pageYOffset || 0) - 8;
+                if (top > 0) window.scrollTo(0, top);
+            } else {
+                focusFocus("proj-row-" + list.indexOf(p));
+            }
+        }
+
+        function deleteProject(p) {
+            var at = list.indexOf(p);
+            if (at === -1) return;
+            var neighbor = list[at + 1] || list[at - 1] || null;
+            list.splice(at, 1);
+            state.selectedProject = neighbor;
+            if (!neighbor) state.projectDetailOpen = false;
+            markDirty();
+            refreshSummary();
+            renderList();
+            renderDetail();
+            syncMode();
+            updateTabStates();
+            syncBar();
+            if (neighbor) {
+                if (state.projectDetailOpen && isNarrow()) {
+                    var back2 = detailCol.querySelector('[data-focus-id="proj-back"]');
+                    if (back2) { try { back2.focus({ preventScroll: true }); } catch (e3) { back2.focus(); } }
+                } else {
+                    focusFocus("proj-row-" + list.indexOf(neighbor));
+                }
+            } else {
+                focusFocus("proj-add");
+            }
+        }
+
+        function renderDetail() {
+            detailCol.replaceChildren();
+            var p = state.selectedProject;
+            if (!p || list.indexOf(p) === -1) {
+                state.selectedProject = null;
+                detailCol.appendChild(el("div", { class: "ad-conc-placeholder" },
+                    el("p", { text: list.length
+                        ? "Válassz projektet a listából."
+                        : "Még nincs projekt. A „+ Új projekt” gombbal vehetsz fel egyet." })));
+                return;
+            }
+            detailCol.appendChild(projectEditor(p, list.indexOf(p)));
+        }
+
+        function projectEditor(p, idx) {
             var base = "projektek." + idx;
-            body.appendChild(singleRow("Cím",
-                makeField({
-                    path: base + ".title", value: p.title || "",
-                    commit: function (v) { p.title = v; }, after: updateProjectHeader,
-                    spec: { max: 120, required: true }, maxlength: 120
-                })));
-            body.appendChild(singleRow("Alcím",
-                makeField({
-                    path: base + ".sub", value: p.sub || "",
-                    commit: function (v) { p.sub = v; }, after: updateProjectHeader,
-                    spec: { max: 120 }, maxlength: 120,
-                    placeholder: "opcionális"
-                })));
-            body.appendChild(singleRow("Leírás",
-                makeField({
-                    path: base + ".desc", value: p.desc || "",
-                    commit: function (v) { p.desc = v; },
-                    spec: { max: 3000 }, multiline: true, rows: 5
-                })));
-            body.appendChild(singleRow("Közreműködők",
-                makeField({
-                    path: base + ".members",
-                    value: Array.isArray(p.members) ? p.members.join("\n") : "",
-                    commit: function (v) { p.members = parseMembers(v); },
-                    spec: { type: "members" },
-                    multiline: true, rows: Math.max(3, Array.isArray(p.members) ? p.members.length : 3)
-                }),
-                "Soronként egy közreműködő."));
+            var wrap = el("div", { class: "ad-conc-editor ad-proj-editor" });
+
+            var backBtn = el("button", {
+                class: "ad-linkbtn ad-conc-back", type: "button",
+                text: "← Vissza a listához", "data-focus-id": "proj-back"
+            });
+            backBtn.addEventListener("click", function () {
+                state.projectDetailOpen = false;
+                syncMode();
+                var i2 = list.indexOf(p);
+                if (i2 !== -1 && !focusFocus("proj-row-" + i2)) {
+                    window.setTimeout(function () { focusFocus("proj-row-" + i2); }, 0);
+                }
+            });
+            wrap.appendChild(backBtn);
+
+            var headTitle = el("h2", { class: "ad-conc-head-title" });
+            var tools = el("div", { class: "ad-conc-head-tools" });
+            var edUp = el("button", {
+                class: "ad-tool ad-rec-ed-tool", type: "button", text: "↑",
+                "aria-label": "Projekt feljebb", "data-focus-id": "proj-ed-up"
+            });
+            var edDown = el("button", {
+                class: "ad-tool ad-rec-ed-tool", type: "button", text: "↓",
+                "aria-label": "Projekt lejjebb", "data-focus-id": "proj-ed-down"
+            });
+            if (idx === 0) edUp.disabled = true;
+            if (idx === list.length - 1) edDown.disabled = true;
+            edUp.addEventListener("click", function () { moveProject(idx, -1, "editor"); });
+            edDown.addEventListener("click", function () { moveProject(idx, 1, "editor"); });
+            var delBtn = el("button", {
+                class: "ad-linkbtn ad-danger", type: "button", text: "Törlés",
+                "aria-label": "Projekt törlése", "data-focus-id": "proj-del"
+            });
+            function showTools() { tools.replaceChildren(edUp, edDown, delBtn); }
+            delBtn.addEventListener("click", function () {
+                var yes = el("button", {
+                    class: "ad-linkbtn ad-danger", type: "button", text: "Igen",
+                    "data-focus-id": "proj-del-yes"
+                });
+                var no = el("button", {
+                    class: "ad-linkbtn", type: "button", text: "Mégse",
+                    "data-focus-id": "proj-del-no"
+                });
+                yes.addEventListener("click", function () { deleteProject(p); });
+                no.addEventListener("click", function () { showTools(); focusFocus("proj-del"); });
+                tools.replaceChildren(el("span", { class: "ad-confirm" },
+                    el("span", { class: "ad-confirm-text", text: "Biztosan?" }), yes, no));
+                try { no.focus(); } catch (e) { /* ignore */ }
+            });
+            showTools();
+
+            function refreshHead() {
+                var tt = (p.title || "").trim();
+                headTitle.textContent = tt || "Cím nélküli projekt";
+            }
+            refreshHead();
+            refreshSummary();
+
+            wrap.appendChild(el("div", { class: "ad-conc-head" },
+                el("div", { class: "ad-conc-head-main" }, headTitle),
+                tools));
+            wrap.appendChild(el("div", { class: "ad-tr" }, trSummary, trMissing));
+
+            function secBlock(t) {
+                return el("section", { class: "ad-sec" },
+                    el("h3", { class: "ad-sec-title", text: t }));
+            }
+
+            // 1. Alap
+            var secBase = secBlock("Alap");
+            secBase.appendChild(biPair({
+                label: "Cím",
+                huPath: base + ".title", enPath: base + ".title_en",
+                huValue: p.title || "", enValue: p.title_en || "",
+                commitHu: function (v) { p.title = v; },
+                commitEn: function (v) { p.title_en = v; },
+                huSpec: { max: 120, required: true }, enSpec: { max: 120 },
+                maxlength: 120, after: notifyChange
+            }).node);
+            secBase.appendChild(biPair({
+                label: "Alcím",
+                huPath: base + ".sub", enPath: base + ".sub_en",
+                huValue: p.sub || "", enValue: p.sub_en || "",
+                commitHu: function (v) { p.sub = v; },
+                commitEn: function (v) { p.sub_en = v; },
+                huSpec: { max: 120 }, enSpec: { max: 120 },
+                maxlength: 120, after: notifyChange
+            }).node);
+            secBase.appendChild(biPair({
+                label: "Leírás",
+                huPath: base + ".desc", enPath: base + ".desc_en",
+                huValue: p.desc || "", enValue: p.desc_en || "",
+                commitHu: function (v) { p.desc = v; },
+                commitEn: function (v) { p.desc_en = v; },
+                huSpec: { max: 3000 }, enSpec: { max: 3000 },
+                multiline: true, rows: 5, after: notifyChange
+            }).node);
+            secBase.appendChild(biPair({
+                label: "Közreműködők",
+                huPath: base + ".members", enPath: base + ".members_en",
+                huValue: projectMembersText(p.members), enValue: projectMembersText(p.members_en),
+                commitHu: function (v) { p.members = parseMembers(v); },
+                commitEn: function (v) { p.members_en = parseMembers(v); },
+                huSpec: { type: "members" }, enSpec: { type: "members" },
+                after: notifyChange
+            }).node);
+            secBase.appendChild(el("p", { class: "ad-help ad-proj-help",
+                text: "A közreműködőket „ · ” választja el (pl. Pethő Rebeka – fuvola · Csapó Boglárka – fuvola)." }));
+            wrap.appendChild(secBase);
+
+            // 2. Kép
+            var secPhoto = secBlock("Kép");
+            var preview = el("div", { class: "ad-proj-preview" });
+            var msg = el("p", { class: "ad-proj-msg", role: "status", "aria-live": "polite" });
+            var fileInput = el("input", {
+                type: "file", accept: "image/*", class: "ad-proj-fileinput",
+                "aria-label": "Projekt kép kiválasztása", hidden: true
+            });
+            var uploadBtn = el("button", {
+                class: "ad-btn ad-proj-uploadbtn", type: "button", text: "Kép feltöltése",
+                "data-focus-id": "proj-upload"
+            });
+            var removeBtn = el("button", {
+                class: "ad-linkbtn ad-danger", type: "button", text: "Kép eltávolítása",
+                "data-focus-id": "proj-remove"
+            });
+            var focusX = el("input", {
+                type: "range", min: "0", max: "100", step: "1",
+                class: "ad-proj-range", "aria-label": "Fókusz X (%)"
+            });
+            var focusY = el("input", {
+                type: "range", min: "0", max: "100", step: "1",
+                class: "ad-proj-range", "aria-label": "Fókusz Y (%)"
+            });
+            var outX = el("span", { class: "ad-proj-focusout" });
+            var outY = el("span", { class: "ad-proj-focusout" });
+
+            function parseFocus(f) {
+                var m = /^(\d{1,3})% (\d{1,3})%$/.exec(typeof f === "string" ? f.trim() : "");
+                if (!m) return { x: 50, y: 20 };
+                return { x: Math.min(100, Number(m[1])), y: Math.min(100, Number(m[2])) };
+            }
+            function setMsg(text, isError) {
+                msg.textContent = text || "";
+                msg.classList.toggle("is-error", !!isError && !!text);
+                msg.classList.toggle("is-ok", !isError && !!text);
+            }
+            function refreshPhotoUI() {
+                var src = typeof p.photo === "string" ? p.photo.trim() : "";
+                var f = parseFocus(p.photoFocus);
+                focusX.value = String(f.x);
+                focusY.value = String(f.y);
+                outX.textContent = f.x + "%";
+                outY.textContent = f.y + "%";
+                uploadBtn.textContent = src ? "Kép cseréje" : "Kép feltöltése";
+                removeBtn.hidden = !src;
+                if (src) {
+                    var img = preview.querySelector("img");
+                    if (!img) {
+                        preview.replaceChildren();
+                        img = document.createElement("img");
+                        img.setAttribute("alt", "Projekt kép előnézete");
+                        img.setAttribute("decoding", "async");
+                        preview.appendChild(img);
+                    }
+                    if (img.getAttribute("src") !== src) img.setAttribute("src", src);
+                    img.style.objectFit = "cover";
+                    img.style.objectPosition = f.x + "% " + f.y + "%";
+                } else if (!preview.querySelector("svg") || preview.querySelector("img")) {
+                    preview.replaceChildren(tulipSvg());
+                }
+            }
+            uploadBtn.addEventListener("click", function () {
+                try { fileInput.click(); } catch (e) { /* ignore */ }
+            });
+            fileInput.addEventListener("change", function () {
+                var file = fileInput.files && fileInput.files[0];
+                if (!file) return;
+                uploadBtn.disabled = true;
+                setMsg("Feltöltés…", false);
+                uploadImageFile(file, "project").then(function (path) {
+                    p.photo = path;
+                    markDirty();
+                    refreshPhotoUI();
+                    rowUpdaters.forEach(function (fn) { fn(); });
+                    setMsg("Kép feltöltve.", false);
+                }).catch(function (err) {
+                    setMsg(uploadErrorMessage(err), true);
+                }).then(function () {
+                    uploadBtn.disabled = false;
+                    fileInput.value = "";
+                });
+            });
+            removeBtn.addEventListener("click", function () {
+                p.photo = "";
+                markDirty();
+                refreshPhotoUI();
+                rowUpdaters.forEach(function (fn) { fn(); });
+                setMsg("Kép eltávolítva.", false);
+                focusFocus("proj-upload");
+            });
+            function onFocusChange() {
+                var x = Math.max(0, Math.min(100, parseInt(focusX.value, 10) || 0));
+                var y = Math.max(0, Math.min(100, parseInt(focusY.value, 10) || 0));
+                p.photoFocus = x + "% " + y + "%";
+                outX.textContent = x + "%";
+                outY.textContent = y + "%";
+                var img = preview.querySelector("img");
+                if (img) img.style.objectPosition = x + "% " + y + "%";
+                rowUpdaters.forEach(function (fn) { fn(); });
+                markDirty();
+            }
+            focusX.addEventListener("input", onFocusChange);
+            focusY.addEventListener("input", onFocusChange);
+
+            var actions = el("div", { class: "ad-proj-photoactions" }, uploadBtn, removeBtn, fileInput);
+            var fxRow = el("div", { class: "ad-proj-focusrow" },
+                el("span", { class: "ad-proj-focuslabel", text: "Fókusz X" }), focusX, outX);
+            var fyRow = el("div", { class: "ad-proj-focusrow" },
+                el("span", { class: "ad-proj-focuslabel", text: "Fókusz Y" }), focusY, outY);
+            refreshPhotoUI();
+            secPhoto.appendChild(preview);
+            secPhoto.appendChild(actions);
+            secPhoto.appendChild(el("div", { class: "ad-proj-focus" }, fxRow, fyRow));
+            secPhoto.appendChild(msg);
+            wrap.appendChild(secPhoto);
+
+            return wrap;
         }
-        return el("li", { class: "ad-item" }, row, body);
+
+        renderList();
+        renderDetail();
+        syncMode();
+        refreshSummary();
+        return [root];
     }
 
-    function moveProject(idx, delta) {
+    function moveProject(idx, delta, source) {
         var list = state.draft.projektek;
         if (!Array.isArray(list)) return;
         var j = idx + delta;
@@ -1626,6 +2554,14 @@
         renderSection();
         updateTabStates();
         syncBar();
+        if (source === "editor") {
+            if (delta === -1) {
+                if (!focusFocus("proj-ed-up")) focusFocus("proj-ed-down");
+            } else {
+                if (!focusFocus("proj-ed-down")) focusFocus("proj-ed-up");
+            }
+            return;
+        }
         var focusId;
         if (delta === -1) focusId = j === 0 ? "proj-down-" + j : "proj-up-" + j;
         else focusId = j === list.length - 1 ? "proj-up-" + j : "proj-down-" + j;
@@ -1635,21 +2571,29 @@
     function addProject() {
         var list = state.draft.projektek;
         if (!Array.isArray(list)) { list = state.draft.projektek = []; }
-        var p = { title: "", sub: "", desc: "", members: [] };
+        var p = {
+            title: "", sub: "", desc: "", members: [],
+            title_en: "", sub_en: "", desc_en: "", members_en: [],
+            photo: "", photoFocus: "50% 20%"
+        };
         list.push(p);
-        state.openProject = p;
+        state.selectedProject = p;
+        state.projectDetailOpen = true;
         markDirty();
-        renderSection();
         updateTabStates();
         syncBar();
+        renderSection();
         focusPath("projektek." + (list.length - 1) + ".title");
     }
 
     // ── 04 Felvételek ────────────────────────────────────────────────────
-    // Videó-lista: minden sor egy nyitható/zárt kártya (mint a Koncertek /
-    // Projektek): zárt fejlécben sorszám · cím · jobbra a szerszámok (↑ ↓ a
-    // szélen letiltva, Törlés inline megerősítéssel). Nyitva: YouTube-link
-    // vagy azonosító (a modellbe a kinyert 11 jegyű id kerül), Cím HU, Cím EN.
+    // Mester–részlet szerkesztő (mint a Koncertek): bal a felvétel-lista
+    // (sorszám, HU cím, EN cím, szolgáltató chip, ↑/↓), jobb a szerkesztő:
+    // nagy link-beillesztő mező élő 16:9 beágyazás-előnézettel (YouTube,
+    // Vimeo, Dailymotion, közvetlen videó fájl), alatta a Cím HU|EN pár
+    // „EN hiányzik” badge-dzsel és HU → EN másolóval. A modell `video` mezője
+    // típusos: YouTube = puszta 11 jegyű id, más: vimeo:<id>[?h=…],
+    // dailymotion:<id>, file:<url>.
     function felvetelTitleOf(f) {
         if (!f.title || typeof f.title !== "object") f.title = { hu: "", en: "" };
         if (typeof f.title.hu !== "string") f.title.hu = "";
@@ -1657,136 +2601,375 @@
         return f.title;
     }
 
+    function felvetelStats() {
+        var list = state.draft.felvetelek && Array.isArray(state.draft.felvetelek.items)
+            ? state.draft.felvetelek.items : [];
+        var total = 0, done = 0, missing = [];
+        list.forEach(function (f, i) {
+            var t = f && f.title && typeof f.title === "object" ? f.title : {};
+            var hu = typeof t.hu === "string" ? t.hu.trim() : "";
+            var en = typeof t.en === "string" ? t.en.trim() : "";
+            if (!hu) return;
+            total++;
+            if (en) done++;
+            else missing.push(pad2(i + 1) + " Cím EN");
+        });
+        return { total: total, done: done, missing: missing };
+    }
+
     function renderFelvetelek() {
         var container = state.draft.felvetelek;
         if (!container || typeof container !== "object") container = state.draft.felvetelek = { items: [] };
         if (!Array.isArray(container.items)) container.items = [];
-        var list = container.items;
-        var nodes = [];
-        if (!list.length) {
-            nodes.push(el("div", { class: "ad-empty" },
-                el("p", { text: "Még nincs felvétel. A „+ Új felvétel” gombbal vehetsz fel egyet." })));
+        var items = container.items;
+        if (state.selectedFelvetel && items.indexOf(state.selectedFelvetel) === -1) {
+            state.selectedFelvetel = null;
+            state.felvetelDetailOpen = false;
         }
-        var listEl = el("ul", { class: "ad-list" });
-        list.forEach(function (f, i) { listEl.appendChild(felvetelItem(f, i, list.length)); });
-        if (list.length) nodes.push(listEl);
+        if (!state.selectedFelvetel && items.length) state.selectedFelvetel = items[0];
+
+        var root = el("div", { class: "ad-conc ad-rec" });
+        var listCol = el("div", { class: "ad-conc-list-col" });
+        var detailCol = el("div", { class: "ad-conc-detail" });
+        var rowUpdaters = [];
+        var trSummary = el("p", { class: "ad-tr-summary" });
+        var trMissing = el("p", { class: "ad-tr-missing", hidden: true });
+
+        function refreshSummary() {
+            var st = felvetelStats();
+            trSummary.textContent = "Fordítás: " + st.done + " / " + st.total + " mező kész";
+            if (st.missing.length) {
+                trMissing.textContent = "Hiányzik: " + st.missing.join(", ");
+                trMissing.hidden = false;
+            } else {
+                trMissing.textContent = "";
+                trMissing.hidden = true;
+            }
+        }
+        function notifyChange() {
+            refreshSummary();
+            rowUpdaters.forEach(function (fn) { fn(); });
+        }
+        function syncMode() {
+            root.classList.toggle("is-mobile-detail",
+                !!(state.felvetelDetailOpen && state.selectedFelvetel));
+        }
+
         var addBtn = el("button", {
-            class: "ad-add", type: "button", text: "+ Új felvétel", "data-focus-id": "felv-add"
+            class: "ad-add ad-conc-add", type: "button", text: "+ Új felvétel",
+            "data-focus-id": "felv-add"
         });
         addBtn.addEventListener("click", addFelvetel);
-        nodes.push(addBtn);
-        return nodes;
-    }
+        var listHost = el("div", { class: "ad-conc-list ad-rec-list" });
+        listCol.appendChild(el("div", { class: "ad-conc-tools" }, addBtn));
+        listCol.appendChild(listHost);
+        root.appendChild(listCol);
+        root.appendChild(detailCol);
 
-    function felvetelItem(f, idx, count) {
-        var open = state.openFelvetel === f;
-        var uid = ++state.uid;
-        var bodyId = "ad-fbody-" + uid;
-        var title = felvetelTitleOf(f);
-        var titleText = (title.hu || "").trim() || "Cím nélküli felvétel";
-
-        var titleEl = el("span", {
-            class: "ad-item-title" + ((title.hu || "").trim() ? "" : " is-empty"), text: titleText
-        });
-        var toggle = el("button", {
-            class: "ad-item-toggle", type: "button",
-            "aria-expanded": open ? "true" : "false", "aria-controls": bodyId,
-            "data-focus-id": "felv-toggle-" + idx
-        },
-            el("span", { class: "ad-item-meta", text: pad2(idx + 1) }),
-            titleEl);
-
-        function updateHeader() {
-            var tt = (title.hu || "").trim();
-            titleEl.textContent = tt || "Cím nélküli felvétel";
-            titleEl.classList.toggle("is-empty", !tt);
+        function renderList() {
+            rowUpdaters = [];
+            listHost.replaceChildren();
+            if (!items.length) {
+                listHost.appendChild(el("div", { class: "ad-empty ad-conc-empty" },
+                    el("p", { text: "Még nincs felvétel. A „+ Új felvétel” gombbal vehetsz fel egyet." })));
+                return;
+            }
+            var ul = el("ul", { class: "ad-conc-ul" });
+            items.forEach(function (f, i) { ul.appendChild(felvetelRow(f, i)); });
+            listHost.appendChild(ul);
         }
 
-        toggle.addEventListener("click", function () {
-            state.openFelvetel = open ? null : f;
-            rerenderSection("felv-toggle-" + idx);
-        });
+        function felvetelRow(f, idx) {
+            var title = felvetelTitleOf(f);
+            var selected = state.selectedFelvetel === f;
+            var meta = el("span", { class: "ad-conc-row-meta", text: pad2(idx + 1) });
+            var chip = el("span", { class: "ad-chip", hidden: true });
+            var top = el("span", { class: "ad-rec-row-top" }, meta, chip);
+            var titleEl = el("span", { class: "ad-conc-row-title" });
+            var sub = el("span", { class: "ad-conc-row-sub" });
+            var btn = el("button", {
+                class: "ad-conc-row ad-rec-row", type: "button",
+                "data-focus-id": "felv-row-" + idx,
+                "aria-current": selected ? "true" : null
+            }, top, titleEl, sub);
+            function update() {
+                var tt = (title.hu || "").trim();
+                titleEl.textContent = tt || "Cím nélküli felvétel";
+                titleEl.classList.toggle("is-empty", !tt);
+                var te = (title.en || "").trim();
+                sub.textContent = te;
+                sub.hidden = !te;
+                var label = videoLabelOf(f.video || "");
+                if (label) { chip.textContent = label; chip.hidden = false; }
+                else { chip.textContent = ""; chip.hidden = true; }
+            }
+            update();
+            rowUpdaters.push(update);
+            btn.addEventListener("click", function () { selectFelvetel(f); });
+            var upBtn = el("button", {
+                class: "ad-tool ad-rec-up", type: "button", text: "↑",
+                "aria-label": "Felvétel feljebb", "data-focus-id": "felv-up-" + idx
+            });
+            var downBtn = el("button", {
+                class: "ad-tool ad-rec-down", type: "button", text: "↓",
+                "aria-label": "Felvétel lejjebb", "data-focus-id": "felv-down-" + idx
+            });
+            if (idx === 0) upBtn.disabled = true;
+            if (idx === items.length - 1) downBtn.disabled = true;
+            upBtn.addEventListener("click", function () { moveFelvetel(idx, -1, "row"); });
+            downBtn.addEventListener("click", function () { moveFelvetel(idx, 1, "row"); });
+            return el("li", { class: "ad-conc-li" },
+                el("div", { class: "ad-rec-rowwrap" }, btn,
+                    el("div", { class: "ad-rec-rowtools" }, upBtn, downBtn)));
+        }
 
-        var tools = el("div", { class: "ad-tools" });
-        var upBtn = el("button", {
-            class: "ad-tool", type: "button", text: "↑", "aria-label": "Felvétel feljebb",
-            "data-focus-id": "felv-up-" + idx
-        });
-        var downBtn = el("button", {
-            class: "ad-tool", type: "button", text: "↓", "aria-label": "Felvétel lejjebb",
-            "data-focus-id": "felv-down-" + idx
-        });
-        var delBtn = el("button", {
-            class: "ad-linkbtn ad-danger", type: "button", text: "Törlés",
-            "aria-label": "Felvétel törlése", "data-focus-id": "felv-del-" + idx
-        });
-        if (idx === 0) upBtn.disabled = true;
-        if (idx === count - 1) downBtn.disabled = true;
-        upBtn.addEventListener("click", function () { moveFelvetel(idx, -1); });
-        downBtn.addEventListener("click", function () { moveFelvetel(idx, 1); });
-        function showTools() { tools.replaceChildren(upBtn, downBtn, delBtn); }
-        delBtn.addEventListener("click", function () {
-            var yes = el("button", {
-                class: "ad-linkbtn ad-danger", type: "button", text: "Igen",
-                "data-focus-id": "felv-del-yes-" + idx
-            });
-            var no = el("button", {
-                class: "ad-linkbtn", type: "button", text: "Mégse",
-                "data-focus-id": "felv-del-no-" + idx
-            });
-            yes.addEventListener("click", function () {
-                var arr = state.draft.felvetelek.items;
-                var at = arr.indexOf(f);
-                if (at !== -1) arr.splice(at, 1);
-                if (state.openFelvetel === f) state.openFelvetel = null;
-                markDirty();
-                renderSection();
-                updateTabStates();
-                syncBar();
-                var next = Math.min(at, arr.length - 1);
-                if (next < 0 || !focusFocus("felv-toggle-" + next)) focusFocus("felv-add");
-            });
-            no.addEventListener("click", function () {
-                showTools();
-                focusFocus("felv-del-" + idx);
-            });
-            tools.replaceChildren(el("span", { class: "ad-confirm" },
-                el("span", { class: "ad-confirm-text", text: "Biztosan?" }), yes, no));
-            try { no.focus(); } catch (e) { /* ignore */ }
-        });
-        showTools();
+        function selectFelvetel(f) {
+            state.selectedFelvetel = f;
+            state.felvetelDetailOpen = true;
+            renderList();
+            renderDetail();
+            syncMode();
+            if (isNarrow()) {
+                var back = detailCol.querySelector('[data-focus-id="felv-back"]');
+                if (back) {
+                    try { back.focus({ preventScroll: true }); } catch (e) { back.focus(); }
+                }
+                var top = detailCol.getBoundingClientRect().top + (window.pageYOffset || 0) - 8;
+                if (top > 0) window.scrollTo(0, top);
+            } else {
+                focusFocus("felv-row-" + items.indexOf(f));
+            }
+        }
 
-        var row = el("div", { class: "ad-item-row" }, toggle, tools);
-        var body = el("div", { class: "ad-item-body", id: bodyId, hidden: !open });
-        if (open) {
+        function deleteFelvetel(f) {
+            var at = items.indexOf(f);
+            if (at === -1) return;
+            var neighbor = items[at + 1] || items[at - 1] || null;
+            items.splice(at, 1);
+            videoRaw.delete(f);
+            state.selectedFelvetel = neighbor;
+            if (!neighbor) state.felvetelDetailOpen = false;
+            markDirty();
+            refreshSummary();
+            renderList();
+            renderDetail();
+            syncMode();
+            updateTabStates();
+            syncBar();
+            if (neighbor) {
+                if (state.felvetelDetailOpen && isNarrow()) {
+                    var back2 = detailCol.querySelector('[data-focus-id="felv-back"]');
+                    if (back2) { try { back2.focus({ preventScroll: true }); } catch (e3) { back2.focus(); } }
+                } else {
+                    focusFocus("felv-row-" + items.indexOf(neighbor));
+                }
+            } else {
+                focusFocus("felv-add");
+            }
+        }
+
+        function renderDetail() {
+            detailCol.replaceChildren();
+            var f = state.selectedFelvetel;
+            if (!f || items.indexOf(f) === -1) {
+                state.selectedFelvetel = null;
+                detailCol.appendChild(el("div", { class: "ad-conc-placeholder" },
+                    el("p", { text: items.length
+                        ? "Válassz felvételt a listából."
+                        : "Még nincs felvétel. A „+ Új felvétel” gombbal vehetsz fel egyet." })));
+                return;
+            }
+            detailCol.appendChild(felvetelEditor(f, items.indexOf(f)));
+        }
+
+        function felvetelEditor(f, idx) {
             var base = "felvetelek.items." + idx;
+            var title = felvetelTitleOf(f);
+            var wrap = el("div", { class: "ad-conc-editor ad-rec-editor" });
+
+            var backBtn = el("button", {
+                class: "ad-linkbtn ad-conc-back", type: "button",
+                text: "← Vissza a listához", "data-focus-id": "felv-back"
+            });
+            backBtn.addEventListener("click", function () {
+                state.felvetelDetailOpen = false;
+                syncMode();
+                var i2 = items.indexOf(f);
+                if (i2 !== -1 && !focusFocus("felv-row-" + i2)) {
+                    window.setTimeout(function () { focusFocus("felv-row-" + i2); }, 0);
+                }
+            });
+            wrap.appendChild(backBtn);
+
+            var headTitle = el("h2", { class: "ad-conc-head-title" });
+            var chip = el("span", { class: "ad-chip", hidden: true });
+            var tools = el("div", { class: "ad-conc-head-tools" });
+            var edUp = el("button", {
+                class: "ad-tool ad-rec-ed-tool", type: "button", text: "↑",
+                "aria-label": "Felvétel feljebb", "data-focus-id": "felv-ed-up"
+            });
+            var edDown = el("button", {
+                class: "ad-tool ad-rec-ed-tool", type: "button", text: "↓",
+                "aria-label": "Felvétel lejjebb", "data-focus-id": "felv-ed-down"
+            });
+            if (idx === 0) edUp.disabled = true;
+            if (idx === items.length - 1) edDown.disabled = true;
+            edUp.addEventListener("click", function () { moveFelvetel(idx, -1, "editor"); });
+            edDown.addEventListener("click", function () { moveFelvetel(idx, 1, "editor"); });
+            var delBtn = el("button", {
+                class: "ad-linkbtn ad-danger", type: "button", text: "Törlés",
+                "aria-label": "Felvétel törlése", "data-focus-id": "felv-del"
+            });
+            function showTools() { tools.replaceChildren(edUp, edDown, delBtn); }
+            delBtn.addEventListener("click", function () {
+                var yes = el("button", {
+                    class: "ad-linkbtn ad-danger", type: "button", text: "Igen",
+                    "data-focus-id": "felv-del-yes"
+                });
+                var no = el("button", {
+                    class: "ad-linkbtn", type: "button", text: "Mégse",
+                    "data-focus-id": "felv-del-no"
+                });
+                yes.addEventListener("click", function () { deleteFelvetel(f); });
+                no.addEventListener("click", function () { showTools(); focusFocus("felv-del"); });
+                tools.replaceChildren(el("span", { class: "ad-confirm" },
+                    el("span", { class: "ad-confirm-text", text: "Biztosan?" }), yes, no));
+                try { no.focus(); } catch (e) { /* ignore */ }
+            });
+            showTools();
+
+            var matchLine = el("p", { class: "ad-rec-match", hidden: true });
+            var preview = el("div", { class: "ad-rec-preview", hidden: true });
+
+            function previewLabel() {
+                return (title.hu || "").trim() || (title.en || "").trim() || "Videó előnézet";
+            }
+            function refreshHead() {
+                var tt = (title.hu || "").trim();
+                headTitle.textContent = tt || "Cím nélküli felvétel";
+                var label = videoLabelOf(f.video || "");
+                if (label) { chip.textContent = label; chip.hidden = false; }
+                else { chip.textContent = ""; chip.hidden = true; }
+            }
+            function makeEmbedNode(info) {
+                var label = previewLabel();
+                if (info.kind === "video") {
+                    var vEl = document.createElement("video");
+                    vEl.setAttribute("controls", "");
+                    vEl.setAttribute("playsinline", "");
+                    vEl.setAttribute("preload", "metadata");
+                    vEl.setAttribute("src", info.embed);
+                    vEl.setAttribute("title", label);
+                    return vEl;
+                }
+                var fr = document.createElement("iframe");
+                fr.setAttribute("src", info.embed);
+                fr.setAttribute("title", label);
+                fr.setAttribute("loading", "lazy");
+                fr.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+                fr.setAttribute("allow", info.provider === "youtube" ? YT_EMBED_ALLOW : EMBED_ALLOW);
+                fr.setAttribute("allowfullscreen", "");
+                return fr;
+            }
+            function renderPreview(videoValue) {
+                var info = parseVideo(videoValue == null ? (f.video || "") : videoValue);
+                if (!info) {
+                    matchLine.textContent = "";
+                    matchLine.hidden = true;
+                    preview.replaceChildren();
+                    preview.hidden = true;
+                    return;
+                }
+                matchLine.textContent = "✓ " + info.label + " · " + info.id;
+                matchLine.hidden = false;
+                preview.replaceChildren(makeEmbedNode(info));
+                preview.hidden = false;
+            }
+            function syncPreviewTitle() {
+                var node = preview.firstChild;
+                if (node) node.setAttribute("title", previewLabel());
+            }
+
+            refreshHead();
+            refreshSummary();
+
+            wrap.appendChild(el("div", { class: "ad-conc-head" },
+                el("div", { class: "ad-conc-head-main" }, headTitle, chip),
+                tools));
+            wrap.appendChild(el("div", { class: "ad-tr" }, trSummary, trMissing));
+
+            function secBlock(t) {
+                return el("section", { class: "ad-sec" },
+                    el("h3", { class: "ad-sec-title", text: t }));
+            }
+
+            // 1. Videó — nagy link-beillesztő mező + élő beágyazás-előnézet
+            var secVideo = secBlock("Videó");
             var rawVideo = videoRaw.has(f) ? videoRaw.get(f) : (f.video || "");
-            body.appendChild(singleRow("YouTube link vagy azonosító",
-                makeField({
-                    path: base + ".video", value: rawVideo,
-                    commit: function (v) {
-                        videoRaw.set(f, v);
-                        f.video = youTubeId(v);
-                    },
-                    spec: { type: "video", required: true },
-                    maxlength: 400, inputmode: "url",
-                    placeholder: "https://www.youtube.com/watch?v=… vagy 11 jegyű azonosító"
-                }),
-                "Teljes YouTube-link (watch, youtu.be, embed) vagy a puszta 11 jegyű azonosító."));
-            body.appendChild(bilingualRow({
-                label: "Cím",
+            var videoField = makeField({
+                path: base + ".video", value: rawVideo,
+                commit: function (v) {
+                    videoRaw.set(f, v);
+                    var info = parseVideo(v);
+                    if (info) f.video = info.video;
+                    else if (v.trim() === "") f.video = "";
+                    // érvénytelen link: a modell nem változik, a nyers szöveg marad
+                    refreshHead();
+                    renderPreview(v);
+                    notifyChange();
+                },
+                spec: { type: "video", required: true },
+                maxlength: 500, inputmode: "url",
+                labelText: "Videó link",
+                placeholder: "Illeszd be a videó linkjét (YouTube, Vimeo, Dailymotion vagy közvetlen videó URL)"
+            });
+            videoField.input.classList.add("ad-rec-paste");
+            videoField.input.addEventListener("blur", function () {
+                var v = videoField.input.value;
+                videoRaw.set(f, v);
+                var info = parseVideo(v);
+                if (info) f.video = info.video;
+                else if (v.trim() === "") f.video = "";
+                refreshHead();
+                renderPreview(v);
+                notifyChange();
+                markDirty();
+            });
+            renderPreview(rawVideo);
+            secVideo.appendChild(videoField.node);
+            secVideo.appendChild(matchLine);
+            secVideo.appendChild(preview);
+            wrap.appendChild(secVideo);
+
+            // 2. Cím — HU|EN pár (badge + HU → EN másoló a biPair-ban)
+            var secTitle = secBlock("Cím");
+            secTitle.appendChild(biPair({
+                label: null, srLabel: "Cím",
                 huPath: base + ".title.hu", enPath: base + ".title.en",
                 huValue: title.hu, enValue: title.en,
                 commitHu: function (v) { title.hu = v; },
                 commitEn: function (v) { title.en = v; },
                 huSpec: { max: 160, required: true }, enSpec: { max: 160 },
-                maxlength: 160, after: updateHeader
-            }));
+                maxlength: 160,
+                after: function () {
+                    refreshHead();
+                    syncPreviewTitle();
+                    notifyChange();
+                }
+            }).node);
+            wrap.appendChild(secTitle);
+
+            return wrap;
         }
-        return el("li", { class: "ad-item" }, row, body);
+
+        renderList();
+        renderDetail();
+        syncMode();
+        refreshSummary();
+        return [root];
     }
 
-    function moveFelvetel(idx, delta) {
+    function moveFelvetel(idx, delta, source) {
         var list = state.draft.felvetelek && state.draft.felvetelek.items;
         if (!Array.isArray(list)) return;
         var j = idx + delta;
@@ -1798,6 +2981,14 @@
         renderSection();
         updateTabStates();
         syncBar();
+        if (source === "editor") {
+            if (delta === -1) {
+                if (!focusFocus("felv-ed-up")) focusFocus("felv-ed-down");
+            } else {
+                if (!focusFocus("felv-ed-down")) focusFocus("felv-ed-up");
+            }
+            return;
+        }
         var focusId;
         if (delta === -1) focusId = j === 0 ? "felv-down-" + j : "felv-up-" + j;
         else focusId = j === list.length - 1 ? "felv-up-" + j : "felv-down-" + j;
@@ -1810,11 +3001,12 @@
         if (!Array.isArray(container.items)) container.items = [];
         var f = { video: "", title: { hu: "", en: "" } };
         container.items.push(f);
-        state.openFelvetel = f;
+        state.selectedFelvetel = f;
+        state.felvetelDetailOpen = true;
         markDirty();
-        renderSection();
         updateTabStates();
         syncBar();
+        renderSection();
         focusPath("felvetelek.items." + (container.items.length - 1) + ".video");
     }
 
@@ -1913,7 +3105,13 @@
                 [baseP + ".title", { max: 120, required: true }, proj.title || ""],
                 [baseP + ".sub", { max: 120 }, proj.sub || ""],
                 [baseP + ".desc", { max: 3000 }, proj.desc || ""],
-                [baseP + ".members", { type: "members" }, Array.isArray(proj.members) ? proj.members.join("\n") : ""]
+                [baseP + ".members", { type: "members" }, projectMembersText(proj.members)],
+                [baseP + ".title_en", { max: 120 }, proj.title_en || ""],
+                [baseP + ".sub_en", { max: 120 }, proj.sub_en || ""],
+                [baseP + ".desc_en", { max: 3000 }, proj.desc_en || ""],
+                [baseP + ".members_en", { type: "members" }, projectMembersText(proj.members_en)],
+                [baseP + ".photo", { max: 400, type: "photo" }, proj.photo || ""],
+                [baseP + ".photoFocus", { type: "focus" }, proj.photoFocus || ""]
             ];
             for (var pq = 0; pq < prChecks.length; pq++) {
                 var pmsg = validateValue(prChecks[pq][1], prChecks[pq][2]);
@@ -1954,18 +3152,18 @@
         if (m) {
             var arr = state.draft.koncertek.concerts;
             var c = arr[Number(m[1])];
-            if (c) state.openConcert = c;
+            if (c) { state.selectedConcert = c; state.concertDetailOpen = true; }
         }
         m = /^projektek\.(\d+)\./.exec(path);
         if (m) {
             var p = state.draft.projektek[Number(m[1])];
-            if (p) state.openProject = p;
+            if (p) { state.selectedProject = p; state.projectDetailOpen = true; }
         }
         m = /^felvetelek\.items\.(\d+)\./.exec(path);
         if (m) {
             var farr = state.draft.felvetelek && state.draft.felvetelek.items;
             var fitem = farr ? farr[Number(m[1])] : null;
-            if (fitem) state.openFelvetel = fitem;
+            if (fitem) { state.selectedFelvetel = fitem; state.felvetelDetailOpen = true; }
         }
     }
 
@@ -2088,9 +3286,13 @@
         state.published = null;
         state.notice = null;
         state.themeError = null;
-        state.openConcert = null;
+        state.selectedConcert = null;
+        state.concertDetailOpen = false;
         state.openProject = null;
-        state.openFelvetel = null;
+        state.selectedProject = null;
+        state.projectDetailOpen = false;
+        state.selectedFelvetel = null;
+        state.felvetelDetailOpen = false;
         state.touched = {};
         videoRaw = new WeakMap();
         removeStoredDraft();
@@ -2145,9 +3347,13 @@
                 state.draftStored = false;
                 if (stored) removeStoredDraft();
             }
-            state.openConcert = null;
+            state.selectedConcert = null;
+            state.concertDetailOpen = false;
             state.openProject = null;
-            state.openFelvetel = null;
+            state.selectedProject = null;
+            state.projectDetailOpen = false;
+            state.selectedFelvetel = null;
+            state.felvetelDetailOpen = false;
             videoRaw = new WeakMap();
             state.published = null;
             state.loginMsg = "";

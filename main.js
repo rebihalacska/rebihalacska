@@ -1617,60 +1617,167 @@
         }
     }
 
+    // ── /projektek/: kétnyelvű szövegek + fotó ──────────────────────────
+    // A szöveg az aktív nyelven jelenik meg: EN, ha a *_en nem üres, különben
+    // a magyar (fallback). A [data-hu]/[data-en] attribútumok a nyelvváltás-
+    // morphoz kellenek; a közreműködő-lista és a hiányzó/új alcím a
+    // nyelvváltás után (a morph végén) épül újra.
+    var projectContent = null;
+    var projectLangTimer = 0;
+    var PROJECT_DEFAULT_PHOTO = "/assets/photos/0328.jpg";
+    var PROJECT_DEFAULT_FOCUS = "50% 20%";
+
+    function projectPick(hu, en) {
+        var h = typeof hu === "string" ? hu : "";
+        var e = typeof en === "string" ? en : "";
+        return contentLang() === "en" && e.trim() !== "" ? e : h;
+    }
+    function projectMemberList(arr) {
+        return Array.isArray(arr)
+            ? arr.filter(function (m) { return typeof m === "string" && m.length; })
+            : [];
+    }
+    function projectMembersFor(p) {
+        var hu = projectMemberList(p.members);
+        if (contentLang() === "en") {
+            var en = projectMemberList(p.members_en);
+            if (en.length) return en;
+        }
+        return hu;
+    }
+    function projectFocusOf(p) {
+        var f = p && typeof p.photoFocus === "string" ? p.photoFocus.trim() : "";
+        return /^\d{1,3}% \d{1,3}%$/.test(f) ? f : PROJECT_DEFAULT_FOCUS;
+    }
+    function projectTulipSvg() {
+        var NS = "http://www.w3.org/2000/svg";
+        var svg = document.createElementNS(NS, "svg");
+        svg.setAttribute("viewBox", "0 0 100 100");
+        svg.setAttribute("aria-hidden", "true");
+        svg.setAttribute("focusable", "false");
+        var use = document.createElementNS(NS, "use");
+        use.setAttribute("href", "#p-tulip");
+        svg.appendChild(use);
+        return svg;
+    }
+    function setProjectText(el, hu, en, shown) {
+        if (!el) return;
+        var h = typeof hu === "string" ? hu : "";
+        var e = typeof en === "string" ? en : "";
+        el.dataset.hu = h;
+        el.dataset.en = e.trim() !== "" ? e : h;
+        if (el.__lm) return;   // a morph animálja: a szöveget ő cseréli
+        setTextIfChanged(el, shown);
+    }
+    // A fotó: ha van → <img src=photo> object-position=photoFocus; ha üres →
+    // tulipán placeholder. A statikus 0328-as alapképnél marad a srcset/sizes.
+    function applyProjectPhoto(box, photo, focus, mobile) {
+        if (!box) return;
+        var src = typeof photo === "string" ? photo.trim() : "";
+        var img = box.querySelector("img");
+        if (src) {
+            var isDefault = src === PROJECT_DEFAULT_PHOTO;
+            box.classList.remove("p-photo--empty", "m-proj-photo--empty");
+            box.removeAttribute("aria-hidden");
+            Array.prototype.forEach.call(box.querySelectorAll("svg"), function (sv) {
+                if (sv.parentNode) sv.parentNode.removeChild(sv);
+            });
+            if (!img) {
+                img = document.createElement("img");
+                img.setAttribute("alt", "");
+                img.setAttribute("decoding", "async");
+                if (!mobile) img.setAttribute("loading", "lazy");
+                if (isDefault) {
+                    img.setAttribute("width", "1024");
+                    img.setAttribute("height", "1536");
+                    img.setAttribute("srcset", "/assets/photos/0328-480.webp 480w, /assets/photos/0328-800.webp 800w, /assets/photos/0328-1200.webp 1200w");
+                    img.setAttribute("sizes", "(max-width: 960px) 100vw, 50vw");
+                }
+                box.appendChild(img);
+            }
+            if (!isDefault) {
+                if (img.hasAttribute("srcset")) img.removeAttribute("srcset");
+                if (img.hasAttribute("sizes")) img.removeAttribute("sizes");
+            }
+            img.style.objectFit = "cover";
+            img.style.objectPosition = focus;
+            if (img.getAttribute("src") !== src) img.setAttribute("src", src);
+        } else {
+            if (img && img.parentNode) img.parentNode.removeChild(img);
+            box.classList.add(mobile ? "m-proj-photo--empty" : "p-photo--empty");
+            if (!mobile) box.setAttribute("aria-hidden", "true");
+            if (!box.querySelector("svg")) box.appendChild(projectTulipSvg());
+        }
+    }
+    function scheduleProjectLang() {
+        if (projectLangTimer) { window.clearTimeout(projectLangTimer); projectLangTimer = 0; }
+        if (!projectContent) return;
+        if (!morphRun) { applyProjects(projectContent); return; }
+        projectLangTimer = window.setTimeout(function () {
+            projectLangTimer = 0;
+            if (morphRun) { scheduleProjectLang(); return; }
+            if (projectContent) applyProjects(projectContent);
+        }, 90);
+    }
+    window.addEventListener("site:lang", scheduleProjectLang);
+
     function applyProjects(list) {
         if (!Array.isArray(list)) return;
+        projectContent = list;
         syncProjectItems(list);
         var deskItems = document.querySelectorAll(".p-list .p-item");
         var mobItems = document.querySelectorAll(".m-proj-grid .m-proj-item");
         for (var i = 0; i < list.length; i++) {
             var p = list[i] || {};
-            var title = typeof p.title === "string" ? p.title : "";
-            var sub = typeof p.sub === "string" ? p.sub : "";
-            var desc = typeof p.desc === "string" ? p.desc : "";
-            var members = Array.isArray(p.members)
-                ? p.members.filter(function (m) { return typeof m === "string" && m.length; })
-                : [];
+            var title = projectPick(p.title, p.title_en);
+            var sub = projectPick(p.sub, p.sub_en);
+            var desc = projectPick(p.desc, p.desc_en);
+            var members = projectMembersFor(p);
+            var focus = projectFocusOf(p);
+            var photo = typeof p.photo === "string" ? p.photo : "";
 
             var d = deskItems[i];
             if (d && d.isConnected) {
-                setTextIfChanged(d.querySelector(".p-title"), title);
+                setProjectText(d.querySelector(".p-title"), p.title, p.title_en, title);
                 var dSub = d.querySelector(".p-sub");
                 if (sub) {
                     if (dSub) {
-                        setTextIfChanged(dSub, sub);
+                        setProjectText(dSub, p.sub, p.sub_en, sub);
                     } else {
                         var wrap = d.querySelector(".p-title-wrap");
                         var ps = document.createElement("p");
                         ps.className = "p-sub";
-                        ps.textContent = sub;
+                        setProjectText(ps, p.sub, p.sub_en, sub);
                         if (wrap && wrap.parentNode) wrap.parentNode.insertBefore(ps, wrap.nextSibling);
                     }
                 } else if (dSub && dSub.parentNode) {
                     dSub.parentNode.removeChild(dSub);
                 }
-                setTextIfChanged(d.querySelector(".p-desc"), desc);
+                setProjectText(d.querySelector(".p-desc"), p.desc, p.desc_en, desc);
                 syncDesktopMembers(d, members);
+                applyProjectPhoto(d.querySelector(".p-photo"), photo, focus, false);
             }
 
             var m = mobItems[i];
             if (m && m.isConnected) {
-                setTextIfChanged(m.querySelector(".m-proj-title"), title);
+                setProjectText(m.querySelector(".m-proj-title"), p.title, p.title_en, title);
                 var mSub = m.querySelector(".m-proj-sub");
                 var cell = m.querySelector(".m-proj-cell");
                 if (sub) {
                     if (mSub) {
-                        setTextIfChanged(mSub, sub);
+                        setProjectText(mSub, p.sub, p.sub_en, sub);
                     } else if (cell) {
                         var sp = document.createElement("span");
                         sp.className = "m-proj-sub";
-                        sp.textContent = sub;
+                        setProjectText(sp, p.sub, p.sub_en, sub);
                         cell.appendChild(sp);
                     }
                 } else if (mSub && mSub.parentNode) {
                     mSub.parentNode.removeChild(mSub);
                 }
-                setTextIfChanged(m.querySelector(".m-proj-desc"), desc);
+                setProjectText(m.querySelector(".m-proj-desc"), p.desc, p.desc_en, desc);
                 syncMobileMembers(m, members);
+                applyProjectPhoto(m.querySelector(".m-proj-photo"), photo, focus, true);
             }
         }
         // A sávok magassága a szövegtől függ: hidratálás után újramérünk.
@@ -1745,7 +1852,37 @@
     // felvetelek.items tömbből ÉPÍTJÜK ÚJRA — ugyanaz a renderer mindkettőre.
     // Üres tömb → üres .r-page / üres mobil rács (a main min-height kitölti).
     var YT_ID_RE = /^[A-Za-z0-9_-]{11}$/;
+    var VIMEO_RE = /^vimeo:(\d+)(?:\?h=([0-9a-fA-F]+))?$/;
+    var DM_RE = /^dailymotion:([A-Za-z0-9]+)$/;
+    var FILE_RE = /^file:(https?:\/\/\S+)$/i;
     var YT_ALLOW = "accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+    var EMBED_ALLOW = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+
+    // Típusos `video` mező → beágyazás. YouTube = puszta 11 jegyű id (a régi
+    // alak), vimeo:<id>[?h=…], dailymotion:<id>, file:<url>. null = érvénytelen.
+    function felvetelEmbed(video) {
+        var v = typeof video === "string" ? video : "";
+        if (YT_ID_RE.test(v)) {
+            return { kind: "iframe", provider: "youtube", src: "https://www.youtube-nocookie.com/embed/" + v };
+        }
+        var m = VIMEO_RE.exec(v);
+        if (m) {
+            return {
+                kind: "iframe", provider: "vimeo",
+                src: "https://player.vimeo.com/video/" + m[1] + (m[2] ? "?h=" + m[2].toLowerCase() : "")
+            };
+        }
+        m = DM_RE.exec(v);
+        if (m) {
+            return {
+                kind: "iframe", provider: "dailymotion",
+                src: "https://www.dailymotion.com/embed/video/" + m[1]
+            };
+        }
+        m = FILE_RE.exec(v);
+        if (m) return { kind: "video", provider: "file", src: m[1] };
+        return null;
+    }
 
     function felvetelTitleOf(item) {
         var t = item && item.title && typeof item.title === "object" ? item.title : {};
@@ -1775,16 +1912,30 @@
 
         var vid = document.createElement("div");
         vid.className = mobile ? "m-rec-video" : "rec-video";
-        var frame = document.createElement("iframe");
-        frame.setAttribute("src", "https://www.youtube-nocookie.com/embed/" + item.video);
-        frame.setAttribute("title", shown);
-        frame.setAttribute("loading", "lazy");
-        frame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
-        frame.setAttribute("allow", YT_ALLOW);
-        frame.setAttribute("allowfullscreen", "");
-        frame.dataset.huTitle = title.hu;
-        frame.dataset.enTitle = enOk ? title.en : title.hu;
-        vid.appendChild(frame);
+        var embed = felvetelEmbed(item.video);
+        if (!embed) return wrap;
+        var player;
+        if (embed.kind === "video") {
+            player = document.createElement("video");
+            player.setAttribute("controls", "");
+            player.setAttribute("playsinline", "");
+            player.setAttribute("preload", "metadata");
+            player.setAttribute("src", embed.src);
+            player.setAttribute("title", shown);
+            player.dataset.huTitle = title.hu;
+            player.dataset.enTitle = enOk ? title.en : title.hu;
+        } else {
+            player = document.createElement("iframe");
+            player.setAttribute("src", embed.src);
+            player.setAttribute("title", shown);
+            player.setAttribute("loading", "lazy");
+            player.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+            player.setAttribute("allow", embed.provider === "youtube" ? YT_ALLOW : EMBED_ALLOW);
+            player.setAttribute("allowfullscreen", "");
+            player.dataset.huTitle = title.hu;
+            player.dataset.enTitle = enOk ? title.en : title.hu;
+        }
+        vid.appendChild(player);
 
         var h = document.createElement("h2");
         h.className = mobile ? "m-rec-title" : "rec-title";
@@ -1805,7 +1956,7 @@
         if (!page) return;
         var items = data.items.filter(function (it) {
             return it && typeof it === "object" &&
-                typeof it.video === "string" && YT_ID_RE.test(it.video);
+                typeof it.video === "string" && !!felvetelEmbed(it.video);
         });
         var rPage = page.querySelector(".r-page");
         if (rPage) {

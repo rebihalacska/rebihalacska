@@ -7,6 +7,7 @@ const REPO = "rebihalacska/rebihalacska";
 const BRANCH = "main";
 const COMMIT_MESSAGE = "Tartalom: admin felületről közzétéve";
 const HERO_COMMIT_MESSAGE = "Fő kép cseréje — admin";
+const PROJECT_COMMIT_MESSAGE = "Projekt kép feltöltése — admin";
 const API = "https://api.github.com";
 
 function headers(token) {
@@ -105,4 +106,7 @@ async function publishImage(token, file) {
     );
 }
 
-module.exports = { REPO, BRANCH, COMMIT_MESSAGE, HERO_COMMIT_MESSAGE, publishFiles, publishImage };
+module.exports = {
+    REPO, BRANCH, COMMIT_MESSAGE, HERO_COMMIT_MESSAGE, PROJECT_COMMIT_MESSAGE,
+    publishFiles, publishImage
+};
