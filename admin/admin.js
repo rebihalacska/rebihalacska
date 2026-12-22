@@ -829,6 +829,7 @@
                 miss += missingPair(c.place, c.place_en);
                 miss += missingPair(c.collaborators, c.collaborators_en);
                 miss += missingPair(c.text, c.text_en);
+                miss += missingPair(c.linkText, c.linkText_en);
                 var prog = Array.isArray(c.programme) ? c.programme : [];
                 prog.forEach(function (p) {
                     if (!p) return;
@@ -2885,14 +2886,22 @@
                 [base + ".place", { max: 300 }, c.place || ""],
                 [base + ".place_en", { max: 300 }, c.place_en || ""],
                 [base + ".ticketUrl", { max: 400, type: "url" }, c.ticketUrl || ""],
+                [base + ".linkText", { max: 300 }, c.linkText || ""],
+                [base + ".linkText_en", { max: 300 }, c.linkText_en || ""],
                 [base + ".collaborators", { max: 300 }, c.collaborators || ""],
                 [base + ".collaborators_en", { max: 300 }, c.collaborators_en || ""],
                 [base + ".text", { max: 3000 }, c.text || ""],
-                [base + ".text_en", { max: 3000 }, c.text_en || ""]
+                [base + ".text_en", { max: 3000 }, c.text_en || ""],
+                [base + ".photo", { max: 400, type: "photo" }, c.photo || ""]
             ];
             for (var q = 0; q < checks.length; q++) {
                 var msg = validateValue(checks[q][1], checks[q][2]);
                 if (msg) return { section: "koncertek", path: checks[q][0], message: msg };
+            }
+            // A fókuszpont csak akkor ellenőrzött, ha ki van töltve (törölt képnél "").
+            if (c.photoFocus && String(c.photoFocus).trim() !== "") {
+                var pfmsg = validateValue({ type: "focus" }, c.photoFocus);
+                if (pfmsg) return { section: "koncertek", path: base + ".photoFocus", message: pfmsg };
             }
             var prog = Array.isArray(c.programme) ? c.programme : [];
             for (var j = 0; j < prog.length; j++) {

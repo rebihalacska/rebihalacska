@@ -21,6 +21,160 @@
     var MONTHS_SHORT = ["jan.", "febr.", "márc.", "ápr.", "máj.", "jún.",
         "júl.", "aug.", "szept.", "okt.", "nov.", "dec."];
 
+    // ── Kép-kicsinyítés + feltöltés (a /api/admin/upload-ra, mint a
+    //    projektfotónál; slot: project) ────────────────────────────────
+    var IMG_MAX_SIDE = 1600;
+    var IMG_JPEG_Q = 0.82;
+    var IMG_MAX_BYTES = 1536 * 1024;
+
+    function shrinkImageFile(file) {
+        return new Promise(function (resolve, reject) {
+            var url = null;
+            var cleanup = function () {
+                if (url) { try { URL.revokeObjectURL(url); } catch (e) { /* ignore */ } url = null; }
+            };
+            var draw = function (source, sw, sh) {
+                var scale = Math.min(1, IMG_MAX_SIDE / Math.max(sw || 1, sh || 1));
+                var w = Math.max(1, Math.round((sw || 1) * scale));
+                var h = Math.max(1, Math.round((sh || 1) * scale));
+                var canvas = document.createElement("canvas");
+                canvas.width = w;
+                canvas.height = h;
+                var ctx = canvas.getContext("2d");
+                if (!ctx) { cleanup(); reject(new Error("canvas")); return; }
+                ctx.fillStyle = "#f4eddf";
+                ctx.fillRect(0, 0, w, h);
+                ctx.imageSmoothingEnabled = true;
+                if ("imageSmoothingQuality" in ctx) ctx.imageSmoothingQuality = "high";
+                ctx.drawImage(source, 0, 0, w, h);
+                if (typeof source.close === "function") { try { source.close(); } catch (e) { /* ignore */ } }
+                try {
+                    canvas.toBlob(function (blob) {
+                        cleanup();
+                        if (!blob) reject(new Error("encode"));
+                        else resolve(blob);
+                    }, "image/jpeg", IMG_JPEG_Q);
+                } catch (err2) {
+                    cleanup();
+                    reject(err2);
+                }
+            };
+            function loadWithImage() {
+                var img = new Image();
+                url = URL.createObjectURL(file);
+                img.onload = function () { draw(img, img.naturalWidth || img.width, img.naturalHeight || img.height); };
+                img.onerror = function () { cleanup(); reject(new Error("load")); };
+                img.src = url;
+            }
+            if (typeof window.createImageBitmap === "function") {
+                window.createImageBitmap(file, { imageOrientation: "from-image" }).then(function (bmp) {
+                    draw(bmp, bmp.width, bmp.height);
+                }).catch(function () { loadWithImage(); });
+            } else {
+                loadWithImage();
+            }
+        });
+    }
+
+    function blobToBase64(blob) {
+        return new Promise(function (resolve, reject) {
+            var reader = new FileReader();
+            reader.onload = function () {
+                var s = String(reader.result || "");
+                var i = s.indexOf(",");
+                resolve(i >= 0 ? s.slice(i + 1) : s);
+            };
+            reader.onerror = function () { reject(new Error("read")); };
+            reader.readAsDataURL(blob);
+        });
+    }
+
+    function uploadImageFile(file) {
+        return new Promise(function (resolve, reject) {
+            if (!file || (typeof file.type === "string" && file.type && file.type.indexOf("image/") !== 0)) {
+                var e0 = new Error("bad_type");
+                e0.code = "bad_type";
+                reject(e0);
+                return;
+            }
+            shrinkImageFile(file).then(function (blob) {
+                if (!blob) {
+                    var e1 = new Error("encode");
+                    e1.code = "bad_type";
+                    throw e1;
+                }
+                if (blob.size > IMG_MAX_BYTES) {
+                    var e2 = new Error("too_large");
+                    e2.code = "too_large";
+                    throw e2;
+                }
+                return blobToBase64(blob);
+            }).then(function (b64) {
+                return fetch("/api/admin/upload", {
+                    method: "POST",
+                    credentials: "same-origin",
+                    cache: "no-store",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ data: b64, mime: "image/jpeg", slot: "project" })
+                }).catch(function () {
+                    var en = new Error("network");
+                    en.code = "network";
+                    throw en;
+                });
+            }).then(function (res) {
+                return res.json().catch(function () { return {}; }).then(function (data) {
+                    if (res.status === 401) {
+                        var ea = new Error("auth");
+                        ea.code = "auth";
+                        throw ea;
+                    }
+                    if (!res.ok || !data || data.ok !== true || typeof data.path !== "string") {
+                        var es = new Error("server");
+                        es.code = "server";
+                        es.serverMessage = data && typeof data.message === "string" ? data.message : "";
+                        throw es;
+                    }
+                    resolve(data.path);
+                });
+            }).catch(reject);
+        });
+    }
+
+    function uploadErrorMessage(err) {
+        if (err && err.code === "too_large") return "A kép túl nagy.";
+        if (err && err.code === "auth") return "A munkamenet lejárt. Jelentkezz be újra.";
+        if (err && err.code === "network") return "Nem érkezett válasz a szervertől. Próbáld újra.";
+        if (err && err.code === "server") return err.serverMessage || "A feltöltés nem sikerült.";
+        return "Csak kép tölthető fel.";
+    }
+
+    function tulipSvg() {
+        var NS = "http://www.w3.org/2000/svg";
+        var svg = document.createElementNS(NS, "svg");
+        svg.setAttribute("class", "ad-tulip");
+        svg.setAttribute("viewBox", "0 0 100 100");
+        svg.setAttribute("aria-hidden", "true");
+        svg.setAttribute("focusable", "false");
+        svg.innerHTML = '<g transform="translate(10 6) scale(0.8)">' +
+                '<path d="M50 56 C65 41.6 62.9 24.3 50 8 C37.1 24.3 35 41.6 50 56Z"/>' +
+                '<path d="M50 56 C50.6 37.8 38.9 26.3 21 21 C22.8 39.5 32 53.2 50 56Z"/>' +
+                '<path d="M50 56 C68 53.2 77.2 39.5 79 21 C61.1 26.3 49.4 37.8 50 56Z"/>' +
+                '<path d="M38 46 C40 54 44 58 50 58 C56 58 60 54 62 46 C58 50 54 51 50 51 C46 51 42 50 38 46Z"/>' +
+                '<path d="M47.6 57 C46.4 68 46 77 46.8 87 L53.2 87 C54 77 53.6 68 52.4 57Z"/>' +
+                '<path d="M48.5 78 C42.1 66.3 30 61.5 16 62 C24.1 73.4 35.4 80.1 48.5 78Z"/>' +
+                '<path d="M51.5 70 C65.3 69.4 76.4 60.6 84 48 C69.5 50.4 57.2 57.4 51.5 70Z"/>' +
+                '</g>';
+        return svg;
+    }
+
+    var PHOTO_FOCUS_RE = /^(\d{1,3})% (\d{1,3})%$/;
+
+    function parsePhotoFocus(f) {
+        var m = PHOTO_FOCUS_RE.exec(typeof f === "string" ? f.trim() : "");
+        if (!m) return { x: 50, y: 20 };
+        return { x: Math.min(100, Number(m[1])), y: Math.min(100, Number(m[2])) };
+    }
+
     function mount(host, opts) {
         if (!host) throw new Error("RebiConcertsEditor.mount: host hiányzik");
         opts = opts || {};
@@ -237,16 +391,18 @@
                 if (o.after) o.after();
             }
             var srLabel = o.srLabel || o.label;
+            var huPh = o.huPlaceholder !== undefined ? o.huPlaceholder : o.placeholder;
+            var enPh = o.enPlaceholder !== undefined ? o.enPlaceholder : (o.placeholder || "EN — hiányzik");
             var hu = makeField({
                 path: o.huPath, value: o.huValue, commit: o.commitHu, spec: o.huSpec,
                 multiline: o.multiline, rows: o.rows, type: o.type,
-                maxlength: o.maxlength, placeholder: o.placeholder,
+                maxlength: o.maxlength, placeholder: huPh,
                 labelText: "HU", srPrefix: srLabel, after: updateBadge
             });
             var en = makeField({
                 path: o.enPath, value: o.enValue, commit: o.commitEn, spec: o.enSpec,
                 multiline: o.multiline, rows: o.rows, type: o.type,
-                maxlength: o.maxlength, placeholder: o.placeholder || "EN — hiányzik",
+                maxlength: o.maxlength, placeholder: enPh,
                 labelText: "EN", srPrefix: srLabel, after: updateBadge
             });
             huRef = hu.input;
@@ -350,7 +506,8 @@
                 { label: "Város EN", hu: c.city, en: c.city_en },
                 { label: "Helyszín EN", hu: c.place, en: c.place_en },
                 { label: "Közreműködők EN", hu: c.collaborators, en: c.collaborators_en },
-                { label: "Leírás EN", hu: c.text, en: c.text_en }
+                { label: "Leírás EN", hu: c.text, en: c.text_en },
+                { label: "Jegy link felirata EN", hu: c.linkText, en: c.linkText_en }
             ];
             var prog = Array.isArray(c.programme) ? c.programme : [];
             prog.forEach(function (p, j) {
@@ -755,6 +912,18 @@
                 labelText: "Jegy-URL"
             });
             secBase.appendChild(ticketField.node);
+            secBase.appendChild(biPair({
+                label: "Jegy link felirata",
+                huPath: base + ".linkText", enPath: base + ".linkText_en",
+                huValue: c.linkText || "", enValue: c.linkText_en || "",
+                commitHu: function (v) { c.linkText = v; },
+                commitEn: function (v) { c.linkText_en = v; },
+                huSpec: { max: 300 }, enSpec: { max: 300 },
+                maxlength: 300, huPlaceholder: "Jegyek", enPlaceholder: "Tickets",
+                after: notifyChange
+            }).node);
+            secBase.appendChild(el("p", { class: "ad-help ad-conc-linkhelp",
+                text: "Ha üres, a koncert-panel a beépített „Jegyek” / „Tickets” szöveget használja." }));
             wrap.appendChild(secBase);
 
             // 2. Program
@@ -841,6 +1010,148 @@
                 multiline: true, rows: 3, after: notifyChange
             }).node);
             wrap.appendChild(secText);
+
+            // 4. Kép (photo + photoFocus): bélyegkép, feltöltés/Csere/Törlés,
+            //    húzás a fókuszhoz (a nyilvános .cal-panel object-position-je).
+            var secPhoto = secBlock("Kép");
+            var photoPreview = el("div", { class: "ad-conc-photo" });
+            var photoMsg = el("p", { class: "ad-conc-photo-msg", role: "status", "aria-live": "polite" });
+            var photoOut = el("span", { class: "ad-conc-photo-focusout" });
+            var photoFile = el("input", {
+                type: "file", accept: "image/*", class: "ad-conc-photo-file",
+                "aria-label": "Koncert kép kiválasztása", hidden: true
+            });
+            var photoUploadBtn = el("button", {
+                class: "ad-btn ad-conc-photo-upload", type: "button", text: "Kép feltöltése",
+                "data-focus-id": "concert-photo-upload"
+            });
+            var photoRemoveBtn = el("button", {
+                class: "ad-linkbtn ad-danger", type: "button", text: "Kép törlése",
+                "data-focus-id": "concert-photo-remove"
+            });
+
+            function photoFocusString() {
+                var f = parsePhotoFocus(c.photoFocus);
+                return f.x + "% " + f.y + "%";
+            }
+            function setPhotoMsg(text, isError) {
+                photoMsg.textContent = text || "";
+                photoMsg.classList.toggle("is-error", !!isError && !!text);
+                photoMsg.classList.toggle("is-ok", !isError && !!text);
+            }
+            function refreshPhotoUI() {
+                var src = typeof c.photo === "string" ? c.photo.trim() : "";
+                var fstr = photoFocusString();
+                photoOut.textContent = fstr;
+                photoUploadBtn.textContent = src ? "Csere" : "Kép feltöltése";
+                photoRemoveBtn.hidden = !src;
+                photoPreview.classList.toggle("has-photo", !!src);
+                if (src) {
+                    var img = photoPreview.querySelector("img");
+                    if (!img) {
+                        photoPreview.replaceChildren();
+                        img = document.createElement("img");
+                        img.setAttribute("alt", "Koncert kép előnézete");
+                        img.setAttribute("decoding", "async");
+                        img.draggable = false;
+                        photoPreview.appendChild(img);
+                    }
+                    if (img.getAttribute("src") !== src) img.setAttribute("src", src);
+                    img.style.objectFit = "cover";
+                    img.style.objectPosition = fstr;
+                } else if (!photoPreview.querySelector("svg") || photoPreview.querySelector("img")) {
+                    photoPreview.replaceChildren(tulipSvg());
+                }
+            }
+            // Húzás a bélyegképen → photoFocus „X% Y%" (clamp 0..100).
+            var photoDrag = null;
+            photoPreview.addEventListener("dragstart", function (ev) { ev.preventDefault(); });
+            photoPreview.addEventListener("pointerdown", function (ev) {
+                if (!photoPreview.classList.contains("has-photo")) return;
+                if (ev.button > 0) return;
+                var img = photoPreview.querySelector("img");
+                if (!img) return;
+                var r = photoPreview.getBoundingClientRect();
+                if (!r.width || !r.height) return;
+                var f = parsePhotoFocus(c.photoFocus);
+                ev.preventDefault();
+                photoDrag = {
+                    id: ev.pointerId, x: ev.clientX, y: ev.clientY,
+                    fx: f.x, fy: f.y, w: r.width, h: r.height
+                };
+                try { photoPreview.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
+                photoPreview.classList.add("is-dragging");
+            });
+            photoPreview.addEventListener("pointermove", function (ev) {
+                if (!photoDrag) return;
+                if (photoDrag.id !== undefined && ev.pointerId !== undefined && ev.pointerId !== photoDrag.id) return;
+                var nx = photoDrag.fx - ((ev.clientX - photoDrag.x) / photoDrag.w) * 100;
+                var ny = photoDrag.fy - ((ev.clientY - photoDrag.y) / photoDrag.h) * 100;
+                nx = Math.max(0, Math.min(100, nx));
+                ny = Math.max(0, Math.min(100, ny));
+                c.photoFocus = Math.round(nx) + "% " + Math.round(ny) + "%";
+                var img = photoPreview.querySelector("img");
+                if (img) img.style.objectPosition = photoFocusString();
+                photoOut.textContent = photoFocusString();
+            });
+            function endPhotoDrag(ev) {
+                if (!photoDrag) return;
+                if (ev && ev.pointerId !== undefined && photoDrag.id !== undefined && ev.pointerId !== photoDrag.id) return;
+                photoDrag = null;
+                photoPreview.classList.remove("is-dragging");
+                notifyChange();
+                onChange();
+            }
+            photoPreview.addEventListener("pointerup", endPhotoDrag);
+            photoPreview.addEventListener("pointercancel", endPhotoDrag);
+
+            photoUploadBtn.addEventListener("click", function () {
+                try { photoFile.click(); } catch (e) { /* ignore */ }
+            });
+            photoFile.addEventListener("change", function () {
+                var file = photoFile.files && photoFile.files[0];
+                if (!file) return;
+                photoUploadBtn.disabled = true;
+                setPhotoMsg("Feltöltés…", false);
+                uploadImageFile(file).then(function (path) {
+                    c.photo = path;
+                    if (!PHOTO_FOCUS_RE.test(typeof c.photoFocus === "string" ? c.photoFocus.trim() : "")) {
+                        c.photoFocus = "50% 20%";
+                    }
+                    refreshPhotoUI();
+                    notifyChange();
+                    onChange();
+                    setPhotoMsg("Kép feltöltve.", false);
+                }).catch(function (err) {
+                    setPhotoMsg(uploadErrorMessage(err), true);
+                }).then(function () {
+                    photoUploadBtn.disabled = false;
+                    photoFile.value = "";
+                });
+            });
+            photoRemoveBtn.addEventListener("click", function () {
+                c.photo = "";
+                c.photoFocus = "";
+                refreshPhotoUI();
+                notifyChange();
+                onChange();
+                setPhotoMsg("Kép törölve.", false);
+                focusFocus("concert-photo-upload");
+            });
+
+            var photoActions = el("div", { class: "ad-conc-photo-actions" },
+                photoUploadBtn, photoRemoveBtn,
+                el("span", { class: "ad-conc-photo-focusread" },
+                    el("span", { class: "ad-conc-photo-focuslabel", text: "Fókusz" }), photoOut),
+                photoFile);
+            var photoHelp = el("p", { class: "ad-help ad-conc-photo-help",
+                text: "A fókuszt a bélyegképen húzással állíthatod (X% Y%)." });
+            refreshPhotoUI();
+            secPhoto.appendChild(photoPreview);
+            secPhoto.appendChild(photoActions);
+            secPhoto.appendChild(photoHelp);
+            secPhoto.appendChild(photoMsg);
+            wrap.appendChild(secPhoto);
             return wrap;
         }
 
@@ -848,8 +1159,9 @@
             var arr = model.concerts;
             var c = {
                 date: todayIso(), time: "", title: "", title_en: "", city: "", city_en: "",
-                place: "", place_en: "", ticketUrl: "", collaborators: "", collaborators_en: "",
-                text: "", text_en: "", programme: []
+                place: "", place_en: "", ticketUrl: "", linkText: "", linkText_en: "",
+                collaborators: "", collaborators_en: "",
+                text: "", text_en: "", programme: [], photo: "", photoFocus: ""
             };
             arr.push(c);
             ui.selectedConcert = c;

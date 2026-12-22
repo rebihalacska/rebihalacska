@@ -485,6 +485,8 @@ const CONCERT_STRINGS = [
     ["place_en", LIMITS.shortText, {}],
     ["text", LIMITS.text, {}],
     ["text_en", LIMITS.text, {}],
+    ["linkText", LIMITS.shortText, {}],
+    ["linkText_en", LIMITS.shortText, {}],
     ["photo", LIMITS.photo, {}],
     ["photoFocus", LIMITS.photoFocus, {}],
 ];
