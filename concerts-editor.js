@@ -221,20 +221,12 @@
 
         // Kétnyelvű pár: bal HU, jobb EN, apró HU/EN címke a mezők fölött, az
         // EN placeholder-e „EN — hiányzik”; ha a HU ki van töltve és az EN
-        // üres, a sor jobb felső sarkában accent „EN hiányzik” badge + „HU → EN”
-        // másoló gomb (meglévő EN szövegnél előbb inline „Felülírja?” Igen/Mégse).
+        // üres, a sor jobb felső sarkában accent „EN hiányzik” badge (nincs
+        // másoló gomb).
         function biPair(o) {
             var badge = el("span", { class: "ad-missing", hidden: true, text: "EN hiányzik" });
             var actions = el("span", { class: "ad-bi-actions" });
             var huRef = null, enRef = null;
-            var key = slug(o.enPath);
-            var copyId = "concert-huen-" + key;
-            var copyBtn = el("button", {
-                class: "ad-minibtn", type: "button", text: "HU → EN",
-                "aria-label": "A magyar szöveg átemelése az angol mezőbe",
-                "data-focus-id": copyId
-            });
-            function showActions() { actions.replaceChildren(badge, copyBtn); }
             function syncBadge() {
                 var hu = huRef ? huRef.value : "";
                 var en = enRef ? enRef.value : "";
@@ -259,35 +251,7 @@
             });
             huRef = hu.input;
             enRef = en.input;
-            function doCopy() {
-                enRef.value = huRef.value;
-                enRef.dispatchEvent(new Event("input", { bubbles: true }));
-            }
-            copyBtn.addEventListener("click", function () {
-                if (enRef.value.trim().length > 0) {
-                    var yes = el("button", {
-                        class: "ad-linkbtn ad-danger", type: "button", text: "Igen",
-                        "data-focus-id": "concert-huen-yes-" + key
-                    });
-                    var no = el("button", {
-                        class: "ad-linkbtn", type: "button", text: "Mégse",
-                        "data-focus-id": "concert-huen-no-" + key
-                    });
-                    yes.addEventListener("click", function () {
-                        showActions(); doCopy(); focusFocus(copyId);
-                    });
-                    no.addEventListener("click", function () {
-                        showActions(); focusFocus(copyId);
-                    });
-                    actions.replaceChildren(el("span", { class: "ad-confirm" },
-                        el("span", { class: "ad-confirm-text", text: "Felülírja?" }), yes, no));
-                    try { no.focus(); } catch (e) { /* ignore */ }
-                    return;
-                }
-                doCopy();
-                focusFocus(copyId);
-            });
-            showActions();
+            actions.replaceChildren(badge);
             syncBadge();
             var node = el("div", { class: "ad-bi" },
                 el("div", { class: "ad-bi-head" },
@@ -498,8 +462,42 @@
             else window.scrollTo(0, 0);
         }
 
+        // Törlés gomb két lépésben: „Törlés” → (1. klikk) „Biztos?” accent
+        // kitöltött állapot (is-confirm), NEM töröl → (2. klikk) töröl.
+        // Bármi más kattintás (a gombon kívül) vagy a detail újrarenderelése
+        // visszaállítja „Törlés”-re.
+        var delDocListener = null;
+        function clearDelDocListener() {
+            if (delDocListener) {
+                document.removeEventListener("click", delDocListener, true);
+                delDocListener = null;
+            }
+        }
+
         function renderList() {
             var entries = filteredConcertEntries();
+            var groups = groupedConcertEntries(entries);
+            // Az első LÁTHATÓ sor (a csoportosított, megjelenített lista teteje)
+            // — „Mind” szűrőnél az év szerint csoportosított sorrend első eleme.
+            var firstVisible = null;
+            for (var gi = 0; gi < groups.length && !firstVisible; gi++) {
+                if (groups[gi].items.length) firstVisible = groups[gi].items[0].c;
+            }
+            // Auto-kiválasztás: ha nincs kiválasztott koncert, vagy a kiválasztott
+            // kiesett a látható listából, és van látható sor → az első legyen
+            // kiválasztva, így a mezők azonnal a detailben vannak.
+            var prevSel = ui.selectedConcert;
+            var selVisible = false;
+            if (prevSel && model.concerts.indexOf(prevSel) !== -1) {
+                for (var si = 0; si < entries.length; si++) {
+                    if (entries[si].c === prevSel) { selVisible = true; break; }
+                }
+            }
+            if (!selVisible) {
+                ui.selectedConcert = firstVisible;
+                if (!ui.selectedConcert) ui.concertDetailOpen = false;
+            }
+            var selectionChanged = ui.selectedConcert !== prevSel;
             rowUpdaters = [];
             listHost.replaceChildren();
             if (!entries.length) {
@@ -507,9 +505,10 @@
                     el("p", { text: model.concerts.length
                         ? "Nincs a keresésnek vagy a szűrőnek megfelelő koncert."
                         : "Még nincs koncert. Az „+ Új koncert” gombbal vehetsz fel egyet." })));
+                if (selectionChanged) { renderDetail(); syncMode(); }
                 return;
             }
-            groupedConcertEntries(entries).forEach(function (g) {
+            groups.forEach(function (g) {
                 listHost.appendChild(el("h2", { class: "ad-year" },
                     el("span", { class: "ad-year-num", text: g.year }),
                     el("span", { class: "ad-year-count", text: g.items.length + " koncert" })));
@@ -517,6 +516,7 @@
                 g.items.forEach(function (e) { ul.appendChild(concertRow(e.c, e.i)); });
                 listHost.appendChild(ul);
             });
+            if (selectionChanged) { renderDetail(); syncMode(); }
         }
 
         function concertRow(c, idx) {
@@ -596,6 +596,7 @@
         }
 
         function renderDetail() {
+            clearDelDocListener();
             detailCol.replaceChildren();
             var arr = model.concerts;
             var c = ui.selectedConcert;
@@ -635,10 +636,35 @@
             var headTitle = el("h2", { class: "ad-conc-head-title" });
             var tools = el("div", { class: "ad-conc-head-tools" });
             var delBtn = el("button", {
-                class: "ad-linkbtn ad-danger", type: "button", text: "Biztos?",
+                class: "ad-linkbtn ad-danger", type: "button", text: "Törlés",
                 "aria-label": "Koncert törlése", "data-focus-id": "concert-del"
             });
-            delBtn.addEventListener("click", function () { deleteConcert(c); });
+            var delConfirm = false;
+            function resetDel() {
+                if (!delConfirm) return;
+                delConfirm = false;
+                delBtn.classList.remove("is-confirm");
+                delBtn.textContent = "Törlés";
+                delBtn.setAttribute("aria-label", "Koncert törlése");
+            }
+            function onDelDocClick(ev) {
+                if (!delBtn.isConnected) { clearDelDocListener(); return; }
+                if (ev.target !== delBtn && !delBtn.contains(ev.target)) resetDel();
+            }
+            clearDelDocListener();
+            delDocListener = onDelDocClick;
+            document.addEventListener("click", onDelDocClick, true);
+            delBtn.addEventListener("click", function () {
+                if (!delConfirm) {
+                    delConfirm = true;
+                    delBtn.classList.add("is-confirm");
+                    delBtn.textContent = "Biztos?";
+                    delBtn.setAttribute("aria-label", "Biztosan törlöd? Kattints újra");
+                    return;
+                }
+                resetDel();
+                deleteConcert(c);
+            });
             tools.replaceChildren(delBtn);
 
             var trSummary = el("p", { class: "ad-tr-summary" });
@@ -842,6 +868,7 @@
         function destroy() {
             if (destroyed) return;
             destroyed = true;
+            clearDelDocListener();
             rowUpdaters = [];
             try { root.replaceChildren(); } catch (e) { /* ignore */ }
         }

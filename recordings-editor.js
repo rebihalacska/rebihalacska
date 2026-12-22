@@ -302,20 +302,12 @@
 
         // Kétnyelvű pár: bal HU, jobb EN, apró HU/EN címke a mezők fölött, az
         // EN placeholder-e „EN — hiányzik”; ha a HU ki van töltve és az EN
-        // üres, a sor jobb felső sarkában accent „EN hiányzik” badge + „HU → EN”
-        // másoló gomb (meglévő EN szövegnél előbb inline „Felülírja?” Igen/Mégse).
+        // üres, a sor jobb felső sarkában accent „EN hiányzik” badge (nincs
+        // másoló gomb).
         function biPair(o) {
             var badge = el("span", { class: "ad-missing", hidden: true, text: "EN hiányzik" });
             var actions = el("span", { class: "ad-bi-actions" });
             var huRef = null, enRef = null;
-            var key = slug(o.enPath);
-            var copyId = "rec-huen-" + key;
-            var copyBtn = el("button", {
-                class: "ad-minibtn", type: "button", text: "HU → EN",
-                "aria-label": "A magyar szöveg átemelése az angol mezőbe",
-                "data-focus-id": copyId
-            });
-            function showActions() { actions.replaceChildren(badge, copyBtn); }
             function syncBadge() {
                 var hu = huRef ? huRef.value : "";
                 var en = enRef ? enRef.value : "";
@@ -340,35 +332,7 @@
             });
             huRef = hu.input;
             enRef = en.input;
-            function doCopy() {
-                enRef.value = huRef.value;
-                enRef.dispatchEvent(new Event("input", { bubbles: true }));
-            }
-            copyBtn.addEventListener("click", function () {
-                if (enRef.value.trim().length > 0) {
-                    var yes = el("button", {
-                        class: "ad-linkbtn ad-danger", type: "button", text: "Igen",
-                        "data-focus-id": "rec-huen-yes-" + key
-                    });
-                    var no = el("button", {
-                        class: "ad-linkbtn", type: "button", text: "Mégse",
-                        "data-focus-id": "rec-huen-no-" + key
-                    });
-                    yes.addEventListener("click", function () {
-                        showActions(); doCopy(); focusFocus(copyId);
-                    });
-                    no.addEventListener("click", function () {
-                        showActions(); focusFocus(copyId);
-                    });
-                    actions.replaceChildren(el("span", { class: "ad-confirm" },
-                        el("span", { class: "ad-confirm-text", text: "Felülírja?" }), yes, no));
-                    try { no.focus(); } catch (e) { /* ignore */ }
-                    return;
-                }
-                doCopy();
-                focusFocus(copyId);
-            });
-            showActions();
+            actions.replaceChildren(badge);
             syncBadge();
             var node = el("div", { class: "ad-bi" },
                 el("div", { class: "ad-bi-head" },
@@ -750,7 +714,7 @@
             secVideo.appendChild(preview);
             wrap.appendChild(secVideo);
 
-            // 2. Cím — HU|EN pár (badge + HU → EN másoló a biPair-ban)
+            // 2. Cím — HU|EN pár („EN hiányzik” badge a biPair-ban)
             var secTitle = secBlock("Cím");
             secTitle.appendChild(biPair({
                 label: null, srLabel: "Cím",

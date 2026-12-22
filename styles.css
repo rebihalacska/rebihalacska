@@ -3802,25 +3802,7 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     text-transform: uppercase;
     color: var(--accent);
 }
-.e-le-copy {
-    margin: 0;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: var(--ink);
-    font-family: var(--font-text);
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    text-decoration: underline;
-    text-underline-offset: 2px;
-    cursor: pointer;
-}
-.e-le-copy:hover { color: var(--accent); }
-.e-le-copy:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.e-le-badge[hidden],
-.e-le-copy[hidden] { display: none; }
+.e-le-badge[hidden] { display: none; }
 .e-le-input {
     display: block;
     width: 100%;
@@ -4156,6 +4138,14 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
 :is(.page-admin, .ad-scope) .ad-linkbtn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 :is(.page-admin, .ad-scope) .ad-linkbtn.ad-danger { color: var(--accent); }
 :is(.page-admin, .ad-scope) .ad-linkbtn.ad-danger:hover { color: var(--ink); }
+/* Törlés → Biztos? (is-confirm): kitöltött accent gomb, bg színű szöveg */
+:is(.page-admin, .ad-scope) .ad-linkbtn.ad-danger.is-confirm,
+:is(.page-admin, .ad-scope) .ad-linkbtn.ad-danger.is-confirm:hover {
+    padding: 4px 10px;
+    background: var(--accent);
+    color: var(--bg);
+    text-decoration: none;
+}
 :is(.page-admin, .ad-scope) .ad-linkbtn[disabled] { color: var(--rule); text-decoration: none; cursor: default; }
 :is(.page-admin, .ad-scope) .ad-linkbtn[disabled]:hover { color: var(--rule); }
 :is(.page-admin, .ad-scope) .ad-linkbtn[hidden] { display: none; }
@@ -4733,28 +4723,6 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
     gap: 4px 8px;
     margin-left: auto;
 }
-:is(.page-admin, .ad-scope) .ad-minibtn {
-    display: inline-flex;
-    align-items: center;
-    min-height: 24px;
-    margin: 0;
-    padding: 0 8px;
-    border: 1px solid var(--grid-line);
-    border-radius: 0;
-    background: transparent;
-    color: var(--ink-2);
-    font-family: var(--font-text);
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    line-height: 1;
-    text-transform: uppercase;
-    white-space: nowrap;
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-}
-:is(.page-admin, .ad-scope) .ad-minibtn:hover { color: var(--accent); border-color: var(--accent); }
-:is(.page-admin, .ad-scope) .ad-minibtn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 :is(.page-admin, .ad-scope) .ad-cprog-list { display: flex; flex-direction: column; }
 :is(.page-admin, .ad-scope) .ad-cprog-item {
     display: grid;

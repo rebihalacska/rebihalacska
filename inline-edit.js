@@ -2096,7 +2096,7 @@
     // A lista elemei nem inline data-edit mezők (a több soros szöveg
     // egysoros inputban levágódna): a lista-oszlopra kattintva ez a dialog
     // nyílik. Soronként [jelölő][HU textarea][EN textarea][↑][↓][×], a
-    // HU|EN páron „EN hiányzik" badge + „HU → EN" másoló (ha az EN üres).
+    // HU|EN páron „EN hiányzik" badge (ha a HU ki van töltve és az EN üres; nincs másoló gomb).
     // Minden módosítás a state.model.eletrajz.sections[i].list-be ír, a
     // nyilvános lista élőben újrarenderel (applyEletrajzLive), a piszkozat
     // az onModelChanged-en át mentődik. Esc / „Kész" zár, fókusz a listára.
@@ -2168,8 +2168,9 @@
         }
     }
 
-    // Kétnyelvű pár a panelen: HU | EN, „EN hiányzik" badge + „HU → EN"
-    // másoló (csak ha az EN üres). Visszatér {node, hu, en, sync}.
+    // Kétnyelvű pár a panelen: HU | EN, „EN hiányzik" badge (csak ha a HU ki
+    // van töltve és az EN üres; nincs másoló gomb).
+    // Visszatér {node, hu, en, sync}.
     function makeListBi(o) {
         var wrap = mkel("div", "e-le-bi");
         var huCell = mkel("div", "e-le-cell");
@@ -2178,14 +2179,9 @@
         var huCap = mkel("div", "e-le-caprow");
         huCap.appendChild(mkel("span", "e-le-cap", "HU"));
         var badge = mkel("span", "e-le-badge", tr("EN hiányzik", "EN missing"));
-        var copyBtn = mkel("button", "e-le-copy", "HU → EN");
-        copyBtn.type = "button";
-        copyBtn.setAttribute("aria-label",
-            tr("A magyar szöveg átemelése az angol mezőbe", "Copy Hungarian text into English"));
         var enCap = mkel("div", "e-le-caprow");
         enCap.appendChild(mkel("span", "e-le-cap", "EN"));
         enCap.appendChild(badge);
-        enCap.appendChild(copyBtn);
 
         function makeInput(labelText, placeholder) {
             var node = o.multiline ? mkel("textarea", "e-le-input e-le-area") : mkel("input", "e-le-input");
@@ -2206,7 +2202,6 @@
             var hasHu = hu.value.trim().length > 0;
             var enEmpty = en.value.trim().length === 0;
             badge.hidden = !(hasHu && enEmpty);
-            copyBtn.hidden = !enEmpty;
         }
         function fire() {
             sync();
@@ -2215,13 +2210,6 @@
         }
         hu.addEventListener("input", fire);
         en.addEventListener("input", fire);
-        copyBtn.addEventListener("click", function () {
-            en.value = hu.value;
-            if (o.multiline) autoGrowArea(en);
-            sync();
-            if (o.onInput) o.onInput(hu.value, en.value);
-            try { copyBtn.focus(); } catch (err) { /* ignore */ }
-        });
         sync();
 
         huCell.appendChild(huCap);

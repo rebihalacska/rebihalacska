@@ -446,20 +446,11 @@
 
     // Kétnyelvű pár: bal HU, jobb EN, apró HU/EN címke a mezők fölött, az EN
     // placeholder-e „EN — hiányzik”; ha a HU ki van töltve és az EN üres, a sor
-    // jobb felső sarkában accent „EN hiányzik” badge + „HU → EN” másoló gomb
-    // (meglévő EN szövegnél előbb inline „Felülírja?” Igen/Mégse).
+    // jobb felső sarkában accent „EN hiányzik” badge (nincs másoló gomb).
     function biPair(o) {
         var badge = el("span", { class: "ad-missing", hidden: true, text: "EN hiányzik" });
         var actions = el("span", { class: "ad-bi-actions" });
         var huRef = null, enRef = null;
-        var key = slug(o.enPath);
-        var copyId = "concert-huen-" + key;
-        var copyBtn = el("button", {
-            class: "ad-minibtn", type: "button", text: "HU → EN",
-            "aria-label": "A magyar szöveg átemelése az angol mezőbe",
-            "data-focus-id": copyId
-        });
-        function showActions() { actions.replaceChildren(badge, copyBtn); }
         function syncBadge() {
             var hu = huRef ? huRef.value : "";
             var en = enRef ? enRef.value : "";
@@ -484,35 +475,7 @@
         });
         huRef = hu.input;
         enRef = en.input;
-        function doCopy() {
-            enRef.value = huRef.value;
-            enRef.dispatchEvent(new Event("input", { bubbles: true }));
-        }
-        copyBtn.addEventListener("click", function () {
-            if (enRef.value.trim().length > 0) {
-                var yes = el("button", {
-                    class: "ad-linkbtn ad-danger", type: "button", text: "Igen",
-                    "data-focus-id": "concert-huen-yes-" + key
-                });
-                var no = el("button", {
-                    class: "ad-linkbtn", type: "button", text: "Mégse",
-                    "data-focus-id": "concert-huen-no-" + key
-                });
-                yes.addEventListener("click", function () {
-                    showActions(); doCopy(); focusFocus(copyId);
-                });
-                no.addEventListener("click", function () {
-                    showActions(); focusFocus(copyId);
-                });
-                actions.replaceChildren(el("span", { class: "ad-confirm" },
-                    el("span", { class: "ad-confirm-text", text: "Felülírja?" }), yes, no));
-                try { no.focus(); } catch (e) { /* ignore */ }
-                return;
-            }
-            doCopy();
-            focusFocus(copyId);
-        });
-        showActions();
+        actions.replaceChildren(badge);
         syncBadge();
         var node = el("div", { class: "ad-bi" },
             el("div", { class: "ad-bi-head" },
@@ -1622,7 +1585,7 @@
     // Mester–részlet szerkesztő (a Koncertek/Felvételek vázán): bal a
     // projekt-lista (sorszám, HU cím, alcím, kis kép-thumbnail, ↑/↓), jobb a
     // szerkesztő: Alap (Cím, Alcím, Leírás, Közreműködők — HU|EN pár „EN
-    // hiányzik” badge-dzsel és HU → EN másolóval), Kép (előnézet, feltöltés/
+    // hiányzik” badge-dzsel), Kép (előnézet, feltöltés/
     // csere, fókusz csúszkák, eltávolítás). Mobil ≤960: egy oszlop.
 
     // Közreműködők: egy inputban vessző, „ · ” vagy új sor választja el a neveket.
@@ -2316,7 +2279,7 @@
     // Jobb: Cím HU|EN, Szöveg HU|EN (textarea, 4 sor), Lista — Listacím
     // HU|EN + elemek [Jelölő][HU][EN][törlés], „+ Elem”; szekció ↑↓ + Törlés
     // inline megerősítéssel. Fordítás-összesítő a fejlécben (EN hiányzik
-    // badge + HU → EN másoló a biPair-ban, elemnél kompaktban).
+    // badge a biPair-ban, elemnél kompaktban).
     function renderEletrajz() {
         var container = state.draft.eletrajz;
         if (!container || typeof container !== "object") container = state.draft.eletrajz = { sections: [] };
@@ -2555,7 +2518,7 @@
                     el("h3", { class: "ad-sec-title", text: t }));
             }
 
-            // 1. Cím — HU|EN pár (badge + HU → EN másoló a biPair-ban)
+            // 1. Cím — HU|EN pár („EN hiányzik” badge a biPair-ban)
             var secTitle = secBlock("Cím");
             secTitle.appendChild(biPair({
                 label: null, srLabel: "Szekció címe",
@@ -2614,12 +2577,6 @@
                 var row = el("div", { class: "ad-ele-itemrow" });
 
                 var badge = el("span", { class: "ad-missing", hidden: true, text: "EN hiányzik" });
-                var copyId = "ele-item-copy-" + j;
-                var copyBtn = el("button", {
-                    class: "ad-minibtn", type: "button", text: "HU → EN",
-                    "aria-label": "A magyar szöveg átemelése az angol mezőbe",
-                    "data-focus-id": copyId
-                });
 
                 var huField = null, enField = null;
                 function syncItemBadge() {
@@ -2653,12 +2610,7 @@
                     srPrefix: "Elem " + (j + 1), after: onItemInput
                 });
                 var enWrap = el("div", { class: "ad-ele-encell" },
-                    el("div", { class: "ad-ele-enhead" }, badge, copyBtn), enField.node);
-                copyBtn.addEventListener("click", function () {
-                    enField.input.value = huField.input.value;
-                    enField.input.dispatchEvent(new Event("input", { bubbles: true }));
-                    focusFocus(copyId);
-                });
+                    el("div", { class: "ad-ele-enhead" }, badge), enField.node);
                 syncItemBadge();
 
                 var toolsCell = el("div", { class: "ad-ele-itemtools" });
