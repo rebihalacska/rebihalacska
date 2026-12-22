@@ -298,6 +298,84 @@ def normalize_eletrajz(value):
     return {"sections": out}
 
 
+# Elérhetőség — ugyanaz a normalizálás, mint az api/_lib/validate.js
+# validateElerhetoseg-jében: {email, phone, socials:[{name, url}]} (max 3).
+# A régi {instagram, facebook} alakot is elfogadja (socials-ra migrál).
+ELERHETOSEG_EMAIL_MAX = 200
+ELERHETOSEG_PHONE_MAX = 60
+ELERHETOSEG_SOCIALS_MAX = 3
+ELERHETOSEG_SOCIAL_NAME_MAX = 40
+ELERHETOSEG_URL_MAX = 400
+ELERHETOSEG_EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
+ELERHETOSEG_PHONE_RE = re.compile(r"^[0-9+()\-./\s]+$")
+ELERHETOSEG_URL_RE = re.compile(r"^https?://\S+$", re.I)
+
+
+def normalize_elerhetoseg(value):
+    """Az elérhetőség normalizálása (socials lista, régi alak migrálása); hibánál ValueError."""
+    if not isinstance(value, dict):
+        raise ValueError("Objektum szükséges.")
+    email = value.get("email")
+    if not isinstance(email, str):
+        raise ValueError("elerhetoseg.email: Szöveg szükséges.")
+    if not email.strip():
+        raise ValueError("elerhetoseg.email: Ez a mező nem lehet üres.")
+    if len(email) > ELERHETOSEG_EMAIL_MAX:
+        raise ValueError("elerhetoseg.email: Túl hosszú szöveg (legfeljebb %d karakter)." % ELERHETOSEG_EMAIL_MAX)
+    if not ELERHETOSEG_EMAIL_RE.match(email):
+        raise ValueError("elerhetoseg.email: Érvénytelen e-mail cím.")
+    phone = value.get("phone")
+    if not isinstance(phone, str):
+        raise ValueError("elerhetoseg.phone: Szöveg szükséges.")
+    if not phone.strip():
+        raise ValueError("elerhetoseg.phone: Ez a mező nem lehet üres.")
+    if len(phone) > ELERHETOSEG_PHONE_MAX:
+        raise ValueError("elerhetoseg.phone: Túl hosszú szöveg (legfeljebb %d karakter)." % ELERHETOSEG_PHONE_MAX)
+    if not ELERHETOSEG_PHONE_RE.match(phone) or len(re.sub(r"\D", "", phone)) < 6:
+        raise ValueError("elerhetoseg.phone: Érvénytelen telefonszám.")
+
+    raw = value.get("socials")
+    if raw is None:
+        raw = []
+        ig = value.get("instagram")
+        fb = value.get("facebook")
+        if isinstance(ig, str) and ig:
+            raw.append({"name": "Instagram", "url": ig})
+        if isinstance(fb, str) and fb:
+            raw.append({"name": "Facebook", "url": fb})
+    if not isinstance(raw, list):
+        raise ValueError("elerhetoseg.socials: Lista szükséges.")
+    if len(raw) > ELERHETOSEG_SOCIALS_MAX:
+        raise ValueError("elerhetoseg.socials: Túl sok közösségi link (legfeljebb %d)." % ELERHETOSEG_SOCIALS_MAX)
+    socials = []
+    for i, s in enumerate(raw):
+        base = "elerhetoseg.socials[%d]" % i
+        if not isinstance(s, dict):
+            raise ValueError(base + ": Objektum szükséges.")
+        name = s.get("name")
+        if name is None:
+            name = ""
+        if not isinstance(name, str):
+            raise ValueError(base + ".name: Szöveg szükséges.")
+        if len(name) > ELERHETOSEG_SOCIAL_NAME_MAX:
+            raise ValueError(
+                base + ".name: Túl hosszú szöveg (legfeljebb %d karakter)." % ELERHETOSEG_SOCIAL_NAME_MAX
+            )
+        url = s.get("url")
+        if url is None:
+            url = ""
+        if not isinstance(url, str):
+            raise ValueError(base + ".url: Szöveg szükséges.")
+        if len(url) > ELERHETOSEG_URL_MAX:
+            raise ValueError(
+                base + ".url: Túl hosszú szöveg (legfeljebb %d karakter)." % ELERHETOSEG_URL_MAX
+            )
+        if url and not ELERHETOSEG_URL_RE.match(url):
+            raise ValueError(base + ".url: Érvénytelen URL (http:// vagy https:// szükséges).")
+        socials.append({"name": name, "url": url})
+    return {"email": email, "phone": phone, "socials": socials}
+
+
 def hex_luminance(hex_color):
     chans = []
     for i in (1, 3, 5):
@@ -471,6 +549,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     out["eletrajz"] = normalize_eletrajz(out["eletrajz"])
                 except ValueError:
                     pass
+            # Régi {instagram, facebook} alak → socials (a kliens is migrál).
+            if isinstance(out.get("elerhetoseg"), dict):
+                try:
+                    out["elerhetoseg"] = normalize_elerhetoseg(out["elerhetoseg"])
+                except ValueError:
+                    pass
             return self._send_json(200, out)
         if path.startswith("/api/"):
             return self._send_json(404, {"error": "not_found"})
@@ -577,6 +661,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                             return self._send_json(
                                 400,
                                 {"error": "invalid", "message": str(exc), "field": "eletrajz"},
+                            )
+                    # Az elérhetőség ugyanazt a normalizálást kapja (socials lista, max 3).
+                    if key == "elerhetoseg":
+                        try:
+                            value = normalize_elerhetoseg(value)
+                        except ValueError as exc:
+                            return self._send_json(
+                                400,
+                                {"error": "invalid", "message": str(exc), "field": "elerhetoseg"},
                             )
                     target = os.path.join(ROOT, rel)
                     tmp = target + ".tmp"

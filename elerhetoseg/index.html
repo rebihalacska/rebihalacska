@@ -180,9 +180,10 @@
 
 <main class="page subpage page-elerhetoseg" tabindex="-1">
     <!-- DEMO TARTALOM — minden elérhetőség kitalált helyőrző, valódi adat
-         még nincs: rebi@example.com, +36 30 000 0000. A közösségi linkek
-         egyelőre a szolgáltatások gyökér-URL-jére mutatnak (instagram.com,
-         facebook.com). Asztali nézetben a lap üres rács (a .temp-grid). -->
+         még nincs: rebi@example.com, +36 30 000 0000. A statikus HTML a
+         2-socialos kiinduló állapot (a no-JS / fetch-hiba esés): a sor a
+         main.js applyContact()-jában a content/elerhetoseg.json socials
+         listájából épül újra (2 vagy 3 elem, legfeljebb 3). -->
     <h1 class="sr-only" data-en="Contact">Elérhetőség</h1>
 
     <!-- Keskeny nézet (≤960px): a lap címe a menü gomb sorában, balra. -->
@@ -258,21 +259,35 @@
 
             <!-- 3. sor: közösségi linkek, mindegyik a saját 2 cellás blokkjában
                  középre igazítva (Instagram A3–B3, Facebook C3–D3), alattuk
-                 a stáblap. DEMO: a linkek egyelőre a szolgáltatások
-                 gyökér-URL-jére mutatnak (instagram.com, facebook.com). -->
+                 a stáblap. A sor a content/elerhetoseg.json socials listájából
+                 épül (a main.js applyContact()); 3. socialnál a harmadik a
+                 két meglévő között, középen áll (a teljes sor közepén), és a
+                 tulipán 3/4 cellával feljebb ül. A .c-soc-meta (apró URL sor,
+                 a 3.-on ×) és a + jel csak szerkesztés módban látszik. -->
             <div class="c-m-row c-m-r3 c-socials">
-                <a class="c-soc c-soc--a" href="https://www.instagram.com/">
-                    <span class="c-val-wrap">
-                        <span class="c-val" data-morph data-en="Instagram">Instagram</span>
-                        <span class="c-staff nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                <div class="c-soc c-soc--a" data-social-index="0">
+                    <a class="c-soc-link" href="https://www.instagram.com/">
+                        <span class="c-val-wrap">
+                            <span class="c-val c-soc-name">Instagram</span>
+                            <span class="c-staff nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                        </span>
+                    </a>
+                    <span class="c-soc-meta">
+                        <span class="c-soc-url">https://www.instagram.com/</span>
                     </span>
-                </a>
-                <a class="c-soc c-soc--b" href="https://www.facebook.com/">
-                    <span class="c-val-wrap">
-                        <span class="c-val" data-morph data-en="Facebook">Facebook</span>
-                        <span class="c-staff nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                </div>
+                <div class="c-soc c-soc--b" data-social-index="1">
+                    <a class="c-soc-link" href="https://www.facebook.com/">
+                        <span class="c-val-wrap">
+                            <span class="c-val c-soc-name">Facebook</span>
+                            <span class="c-staff nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                        </span>
+                    </a>
+                    <span class="c-soc-meta">
+                        <span class="c-soc-url">https://www.facebook.com/</span>
                     </span>
-                </a>
+                </div>
+                <button type="button" class="c-social-add" aria-label="Social link hozzáadása" data-en-aria-label="Add social link">+</button>
             </div>
 
             <!-- A tulipán a 2. (telefon) és a 3. (közösségi) sor varratán:
@@ -328,18 +343,29 @@
         </span>
 
         <div class="c-d-socials">
-            <a class="c-soc c-soc--a" href="https://www.instagram.com/">
-                <span class="c-val-wrap">
-                    <span class="c-val" data-morph data-en="Instagram">Instagram</span>
-                    <span class="c-staff nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+            <div class="c-soc c-soc--a" data-social-index="0">
+                <a class="c-soc-link" href="https://www.instagram.com/">
+                    <span class="c-val-wrap">
+                        <span class="c-val c-soc-name">Instagram</span>
+                        <span class="c-staff nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                    </span>
+                </a>
+                <span class="c-soc-meta">
+                    <span class="c-soc-url">https://www.instagram.com/</span>
                 </span>
-            </a>
-            <a class="c-soc c-soc--b" href="https://www.facebook.com/">
-                <span class="c-val-wrap">
-                    <span class="c-val" data-morph data-en="Facebook">Facebook</span>
-                    <span class="c-staff nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+            </div>
+            <div class="c-soc c-soc--b" data-social-index="1">
+                <a class="c-soc-link" href="https://www.facebook.com/">
+                    <span class="c-val-wrap">
+                        <span class="c-val c-soc-name">Facebook</span>
+                        <span class="c-staff nav-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                    </span>
+                </a>
+                <span class="c-soc-meta">
+                    <span class="c-soc-url">https://www.facebook.com/</span>
                 </span>
-            </a>
+            </div>
+            <button type="button" class="c-social-add" aria-label="Social link hozzáadása" data-en-aria-label="Add social link">+</button>
         </div>
     </div>
 

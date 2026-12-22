@@ -36,6 +36,122 @@
     var bar = null;
     var barRefs = {};
 
+    // ── /koncertek/: szerkesztő nézet a naptár helyett ───────────────────
+    // Szerkesztés módban (html.is-editing) a naptár rejtve (CSS), a <main>-
+    // ben megjelenik az #e-konc-edit host: ugyanaz a mester–részlet
+    // koncert-szerkesztő, mint az /admin/ Koncertek fülén
+    // (concerts-editor.js → window.RebiConcertsEditor). A host csak edit
+    // módban létezik; kijelentkezve / kilépve semmi nem marad a DOM-ban.
+    var concEditor = null;
+
+    function isKoncertsPage() {
+        var m = document.querySelector("main.page.page-koncert");
+        return !!(m && m.querySelector(".cal"));
+    }
+
+    function unmountConcertsEditor() {
+        if (!concEditor) return;
+        var h = concEditor;
+        concEditor = null;
+        if (h.api && typeof h.api.destroy === "function") {
+            try { h.api.destroy(); } catch (err) { /* ignore */ }
+        }
+        if (h.host && h.host.parentNode) h.host.parentNode.removeChild(h.host);
+    }
+
+    // Edit módban a /koncertek/ lapon a szerkesztő nézetet mountolja (a
+    // state.model.koncertek szekcióra), minden más esetben lebontja.
+    function syncConcertsEditor() {
+        if (!state.editing || !state.model || !isKoncertsPage() || !window.RebiConcertsEditor) {
+            unmountConcertsEditor();
+            return;
+        }
+        var sec = state.model.koncertek;
+        if (!isObj(sec) || !Array.isArray(sec.concerts)) {
+            unmountConcertsEditor();
+            return;
+        }
+        var mainEl = document.querySelector("main.page.page-koncert");
+        if (!mainEl) { unmountConcertsEditor(); return; }
+        if (concEditor && concEditor.host.parentNode === mainEl && concEditor.host.isConnected) return;
+        unmountConcertsEditor();
+        var host = document.createElement("div");
+        host.id = "e-konc-edit";
+        host.className = "e-konc ad-scope";
+        host.setAttribute("role", "region");
+        host.setAttribute("aria-label", tr("Koncertek szerkesztése", "Edit concerts"));
+        mainEl.appendChild(host);
+        if (!isObj(state.concUi)) {
+            state.concUi = {
+                selectedConcert: null, concertFilter: "all",
+                concertQuery: "", concertDetailOpen: false
+            };
+        }
+        var handle = window.RebiConcertsEditor.mount(host, {
+            model: sec,
+            ui: state.concUi,
+            onChange: onModelChanged
+        });
+        concEditor = { host: host, api: handle };
+    }
+
+    // ── /felvetelek/: szerkesztő nézet a felvétel-sávok helyett ───────────
+    // Szerkesztés módban (html.is-editing) a felvétel-sávok rejtve (CSS), a
+    // <main>-ben megjelenik az #e-felv-edit host: ugyanaz a mester–részlet
+    // felvétel-szerkesztő, mint az /admin/ Felvételek fülén
+    // (recordings-editor.js → window.RebiRecordingsEditor). A host csak edit
+    // módban létezik; kijelentkezve / kilépve semmi nem marad a DOM-ban.
+    var recEditor = null;
+
+    function isFelvetelekPage() {
+        return !!document.querySelector("main.page.page-felvetelek");
+    }
+
+    function isElerhetosegPage() {
+        return !!document.querySelector("main.page.page-elerhetoseg");
+    }
+
+    function unmountRecordingsEditor() {
+        if (!recEditor) return;
+        var h = recEditor;
+        recEditor = null;
+        if (h.api && typeof h.api.destroy === "function") {
+            try { h.api.destroy(); } catch (err) { /* ignore */ }
+        }
+        if (h.host && h.host.parentNode) h.host.parentNode.removeChild(h.host);
+    }
+
+    function syncRecordingsEditor() {
+        if (!state.editing || !state.model || !isFelvetelekPage() || !window.RebiRecordingsEditor) {
+            unmountRecordingsEditor();
+            return;
+        }
+        var sec = state.model.felvetelek;
+        if (!isObj(sec) || !Array.isArray(sec.items)) {
+            unmountRecordingsEditor();
+            return;
+        }
+        var mainEl = document.querySelector("main.page.page-felvetelek");
+        if (!mainEl) { unmountRecordingsEditor(); return; }
+        if (recEditor && recEditor.host.parentNode === mainEl && recEditor.host.isConnected) return;
+        unmountRecordingsEditor();
+        var host = document.createElement("div");
+        host.id = "e-felv-edit";
+        host.className = "e-felv ad-scope";
+        host.setAttribute("role", "region");
+        host.setAttribute("aria-label", tr("Felvételek szerkesztése", "Edit recordings"));
+        mainEl.appendChild(host);
+        if (!isObj(state.felvUi)) {
+            state.felvUi = { selectedFelvetel: null, felvetelDetailOpen: false };
+        }
+        var handle = window.RebiRecordingsEditor.mount(host, {
+            model: sec,
+            ui: state.felvUi,
+            onChange: onModelChanged
+        });
+        recEditor = { host: host, api: handle };
+    }
+
     // ── Főoldal hero kép (Card 2): panel + feltöltés ─────────────────────
     var HERO_DEFAULT = {
         src: "/assets/photos/0328.jpg",
@@ -127,10 +243,26 @@
                     : "50% 20%"
             };
         });
+        // Elérhetőség: {email, phone, socials:[{name, url}]} (max 3) — a régi
+        // {instagram, facebook} piszkozatot socials listára migráljuk.
         if (!isObj(c.elerhetoseg)) c.elerhetoseg = {};
-        ["email", "phone", "instagram", "facebook"].forEach(function (k) {
-            if (typeof c.elerhetoseg[k] !== "string") c.elerhetoseg[k] = "";
+        var con = c.elerhetoseg;
+        if (typeof con.email !== "string") con.email = "";
+        if (typeof con.phone !== "string") con.phone = "";
+        if (!Array.isArray(con.socials)) {
+            var legacySocials = [];
+            if (typeof con.instagram === "string" && con.instagram) legacySocials.push({ name: "Instagram", url: con.instagram });
+            if (typeof con.facebook === "string" && con.facebook) legacySocials.push({ name: "Facebook", url: con.facebook });
+            con.socials = legacySocials;
+        }
+        con.socials = con.socials.filter(isObj).slice(0, 3).map(function (s) {
+            return {
+                name: typeof s.name === "string" ? s.name : "",
+                url: typeof s.url === "string" ? s.url : ""
+            };
         });
+        delete con.instagram;
+        delete con.facebook;
         if (!isObj(c.felvetelek)) c.felvetelek = { items: [] };
         if (!Array.isArray(c.felvetelek.items)) c.felvetelek.items = [];
         c.felvetelek.items = c.felvetelek.items.map(function (it) {
@@ -233,18 +365,30 @@
         return out;
     }
 
-    function bindProject(item, index, mobile) {
+    // A nyelvváltó szerkesztés módban fordítás-váltó is: EN nézetben a
+    // *_en mezőket köti (title_en / sub_en / desc_en / members_en), magyar
+    // nézetben a magyar mezőket. A data-edit-base a magyar (fallback) útvonal,
+    // így a hiányzó EN fordítás placeholder-e a magyar szöveget mutatja.
+    function bindProject(item, index, mobile, L) {
         if (!item) return;
+        var en = L === "en";
+        var base = "projektek." + index;
+        function bind(sel, field, kind, multiline, max) {
+            var el = item.querySelector(sel);
+            if (!el) return;
+            var huPath = base + "." + field;
+            setField(el, en ? huPath + "_en" : huPath, kind, multiline, max, en ? huPath : null);
+        }
         if (mobile) {
-            setField(item.querySelector(".m-proj-title"), "projektek." + index + ".title", "text", false, 120);
-            setField(item.querySelector(".m-proj-sub"), "projektek." + index + ".sub", "text", false, 120);
-            setField(item.querySelector(".m-proj-desc"), "projektek." + index + ".desc", "text", true, 3000);
-            setField(item.querySelector(".m-proj-members"), "projektek." + index + ".members", "members", false, 0);
+            bind(".m-proj-title", "title", "text", false, 120);
+            bind(".m-proj-sub", "sub", "text", false, 120);
+            bind(".m-proj-desc", "desc", "text", true, 3000);
+            bind(".m-proj-members", "members", "members", false, 0);
         } else {
-            setField(item.querySelector(".p-title"), "projektek." + index + ".title", "text", false, 120);
-            setField(item.querySelector(".p-sub"), "projektek." + index + ".sub", "text", false, 120);
-            setField(item.querySelector(".p-desc"), "projektek." + index + ".desc", "text", true, 3000);
-            setField(item.querySelector(".p-members"), "projektek." + index + ".members", "members", false, 0);
+            bind(".p-title", "title", "text", false, 120);
+            bind(".p-sub", "sub", "text", false, 120);
+            bind(".p-desc", "desc", "text", true, 3000);
+            bind(".p-members", "members", "members", false, 0);
         }
     }
 
@@ -260,11 +404,12 @@
             setField(el, "altalanos.intro." + L, "text", true, 3000, "altalanos.intro");
         });
 
-        // /projektek/: asztali .p-item és mobil .m-proj-item (HU egynyelvű)
+        // /projektek/: asztali .p-item és mobil .m-proj-item — a nyelvváltó
+        // szerkesztés módban a fordításra vált (HU mező ↔ *_en mező).
         var dItems = main.querySelectorAll(".p-list .p-item");
-        for (var i = 0; i < dItems.length; i++) bindProject(dItems[i], i, false);
+        for (var i = 0; i < dItems.length; i++) bindProject(dItems[i], i, false, L);
         var mItems = main.querySelectorAll(".m-proj-grid .m-proj-item");
-        for (var j = 0; j < mItems.length; j++) bindProject(mItems[j], j, true);
+        for (var j = 0; j < mItems.length; j++) bindProject(mItems[j], j, true, L);
 
         // /felvetelek/: .rec-title (asztal) és .m-rec-title (mobil) — a
         // látható elemek a valid-videós tételek szerint indexelődnek.
@@ -305,19 +450,22 @@
         var eMob = main.querySelectorAll(".e-m-list .e-m-item");
         for (var ej = 0; ej < eMob.length; ej++) bindEletrajzItem(eMob[ej], ej);
 
-        // /elerhetoseg/: e-mail, telefon (nem nyelvfüggő), Instagram/Facebook
-        // csak a link URL-je (a felirat nem szerkeszthető).
-        main.querySelectorAll('.page-elerhetoseg a.c-link[href^="mailto:"] .c-val').forEach(function (el) {
+        // /elerhetoseg/: e-mail, telefon (nem nyelvfüggő); közösségi linkek:
+        // a név (a látható felirat) és az URL (a név alatti apró sor) — a
+        // socials tömbből, index szerint (data-social-index).
+        // Szerkesztő módban a .c-link href-je némított (data-href-ben él), ezért
+        // a data-href-re is illesztünk, hogy a mező bekötése ne szakadjon el.
+        main.querySelectorAll('.page-elerhetoseg a.c-link[href^="mailto:"] .c-val, .page-elerhetoseg a.c-link[data-href^="mailto:"] .c-val').forEach(function (el) {
             setField(el, "elerhetoseg.email", "text", false, 200);
         });
-        main.querySelectorAll('.page-elerhetoseg a.c-link[href^="tel:"] .c-val').forEach(function (el) {
+        main.querySelectorAll('.page-elerhetoseg a.c-link[href^="tel:"] .c-val, .page-elerhetoseg a.c-link[data-href^="tel:"] .c-val').forEach(function (el) {
             setField(el, "elerhetoseg.phone", "text", false, 60);
         });
-        main.querySelectorAll(".page-elerhetoseg .c-soc--a").forEach(function (el) {
-            setField(el, "elerhetoseg.instagram", "url", false, 400);
-        });
-        main.querySelectorAll(".page-elerhetoseg .c-soc--b").forEach(function (el) {
-            setField(el, "elerhetoseg.facebook", "url", false, 400);
+        main.querySelectorAll(".page-elerhetoseg .c-soc[data-social-index]").forEach(function (box) {
+            var si = box.getAttribute("data-social-index");
+            if (!/^\d+$/.test(si)) return;
+            setField(box.querySelector(".c-soc-name"), "elerhetoseg.socials." + si + ".name", "text", false, 40);
+            setField(box.querySelector(".c-soc-url"), "elerhetoseg.socials." + si + ".url", "url", false, 400);
         });
     }
 
@@ -708,23 +856,41 @@
 
 
     // ── Szerkesztés gomb (a lap felső felében, fixed) ────────────────────
+    // Nem szerkesztés módban „Szerkesztés” / „Edit”, szerkesztés módban
+    // „Mentés és kilépés” / „Save & exit” (a klikk commitálja a nyitott
+    // mezőt és kilép).
+    function fabLabel() {
+        var editing = !!state.editing;
+        return editing
+            ? { hu: "Mentés és kilépés", en: "Save & exit" }
+            : { hu: "Szerkesztés", en: "Edit" };
+    }
+    function renderFab() {
+        if (!fab) return;
+        var lbl = fabLabel();
+        fab.dataset.hu = lbl.hu;
+        fab.dataset.en = lbl.en;
+        fab.setAttribute("data-en", lbl.en);
+        fab.textContent = lang() === "en" ? lbl.en : lbl.hu;
+        fab.setAttribute("aria-pressed", state.editing ? "true" : "false");
+    }
     function makeFab() {
         if (fab) return fab;
         fab = document.createElement("button");
         fab.type = "button";
         fab.className = "edit-fab";
-        fab.setAttribute("data-en", "Edit");
-        fab.dataset.hu = "Szerkesztés";
-        fab.dataset.en = "Edit";
-        fab.textContent = lang() === "en" ? "Edit" : "Szerkesztés";
-        fab.setAttribute("aria-pressed", "false");
         fab.addEventListener("click", function (event) {
             event.preventDefault();
             event.stopPropagation();
-            if (state.editing) exitEdit();
-            else enterEdit();
+            if (state.editing) {
+                // Mentés és kilépés: a nyitva lévő mező beírt értéke a
+                // piszkozatba kerül, aztán jön a publikus nézet.
+                if (state.active) commitActive();
+                exitEdit();
+            } else enterEdit();
         });
         header.appendChild(fab);
+        renderFab();
         return fab;
     }
     function removeFab() {
@@ -795,7 +961,7 @@
 
     function renderBar() {
         if (!bar || !state.editing) return;
-        var hasFields = editableCount() > 0;
+        var hasFields = editableCount() > 0 || !!concEditor || !!recEditor;
         var hu, en;
         if (state.status === "published") { hu = "Közzétéve!"; en = "Published!"; }
         else if (state.dirty || state.status === "draft") { hu = "Piszkozat"; en = "Draft"; }
@@ -852,13 +1018,18 @@
                 state.status = state.dirty ? "draft" : "saved";
                 state.message = "";
                 state.editing = true;
+                // /koncertek/: a nyitott koncert-panel (fix overlay) záródik,
+                // helyette a szerkesztő nézet jön; a naptár DOM-ja rejtve marad.
+                if (api.closeOpenCalPanel) api.closeOpenCalPanel();
                 root.classList.add("is-editing");
                 if (api.unlockContactLinks) api.unlockContactLinks();
-                if (fab) fab.setAttribute("aria-pressed", "true");
+                renderFab();
                 ensureBar();
                 applyModelToPage(state.model);
                 bindAll();
                 ensureHeroPanel();
+                syncConcertsEditor();
+                syncRecordingsEditor();
                 renderBar();
             })
             .catch(function (err) {
@@ -867,19 +1038,26 @@
                 // ne nyissunk félkész módot, csak jelezzük a konzolon.
                 state.editing = false;
                 root.classList.remove("is-editing");
-                if (fab) fab.setAttribute("aria-pressed", "false");
+                renderFab();
                 removeBar();
                 try { console.warn("inline editor:", err); } catch (e) { /* ignore */ }
             });
     }
 
     function exitEdit() {
-        cancelActive();
+        // A nyitott mező beírt (még nem Enterrel zárult) szövege ne vesszen
+        // el: a piszkozatba mentjük, mielőtt a publikus DOM visszaáll.
+        if (state.active) commitActive();
+        var modelConcerts = state.model && isObj(state.model.koncertek) ? state.model.koncertek : null;
+        var modelRecordings = state.model && isObj(state.model.felvetelek) ? state.model.felvetelek : null;
+        var modelContact = state.model && isObj(state.model.elerhetoseg) ? state.model.elerhetoseg : null;
         state.editing = false;
         state.loadToken++;
+        unmountConcertsEditor();
+        unmountRecordingsEditor();
         root.classList.remove("is-editing");
         if (api.relockContactLinks) api.relockContactLinks();
-        if (fab) fab.setAttribute("aria-pressed", "false");
+        renderFab();
         removeBar();
         removeHeroPanel();
         try { root.style.removeProperty("--edit-bar-h"); } catch (err) { /* ignore */ }
@@ -889,6 +1067,24 @@
         if (state.server) {
             applyModelToPage(state.server);
             bindAll();
+        }
+        // /koncertek/: a naptár a szerkesztett modellel tér vissza (a kal adat
+        // frissül a state.model.koncertek-ből: címek, törölt/hozzáadott koncert).
+        if (modelConcerts && isKoncertsPage()) {
+            if (api.applyConcerts) api.applyConcerts(modelConcerts);
+            else api.applySection("koncertek", modelConcerts);
+        }
+        // /felvetelek/: a felvétel-sávok a szerkesztett modellel jönnek vissza
+        // (cím, új/törölt/átrendezett felvétel — az applyFelvetelek újraépíti
+        // a .r-page / .m-page-grid sávokat).
+        if (modelRecordings && isFelvetelekPage()) {
+            api.applySection("felvetelek", modelRecordings);
+        }
+        // /elerhetoseg/: a linkek (e-mail, telefon, Instagram, Facebook) a
+        // szerkesztett modellel térnek vissza — az applyContact a relock után
+        // a friss href-et állítja, nem a hidegen hagyott régit.
+        if (modelContact && isElerhetosegPage()) {
+            api.applySection("elerhetoseg", modelContact);
         }
         state.model = null;
         state.dirty = false;
@@ -916,10 +1112,37 @@
         var raw = getPath(state.model, path);
         var value;
         if (kind === "members") {
-            value = Array.isArray(raw) ? raw.join(" · ") : (typeof raw === "string" ? raw : "");
+            value = Array.isArray(raw) ? raw.join(", ") : (typeof raw === "string" ? raw : "");
             multiline = false;
         } else {
             value = typeof raw === "string" ? raw : (raw === undefined || raw === null ? "" : String(raw));
+        }
+
+        // Hiányzó fordítás: ha a szerkesztett EN mező üres, a placeholder a
+        // magyar (fallback) szöveget mutatja — a mező ÉRTÉKE üres marad, így
+        // a puszta megnyitás/bezárás nem írja be a magyart az _en mezőbe és
+        // nem teszi „dirty"-vé a piszkozatot. (projektek: *_en → magyar pár;
+        // altalanos/felvetelek/eletrajz: *.en → *.hu.)
+        var placeholder = "";
+        if (value === "") {
+            var fbPath = "";
+            if (/_en$/.test(path)) fbPath = path.slice(0, -3);
+            else if (/\.en$/.test(path)) fbPath = path.slice(0, -2) + "hu";
+            if (fbPath) {
+                var fbRaw = getPath(state.model, fbPath);
+                if (kind === "members") {
+                    placeholder = Array.isArray(fbRaw)
+                        ? fbRaw.join(", ")
+                        : (typeof fbRaw === "string" ? fbRaw : "");
+                } else {
+                    placeholder = typeof fbRaw === "string" ? fbRaw : "";
+                }
+            }
+        }
+        // Közösségi link mezők (név / URL) placeholder-e, ha üres.
+        if (!placeholder) {
+            var socM = /^elerhetoseg\.socials\.\d+\.(name|url)$/.exec(path);
+            if (socM) placeholder = socM[1] === "name" ? tr("Név", "Name") : "https://…";
         }
 
         // A szöveg dobozának mérése a csere ELŐTT: a mező pontosan ezt a
@@ -932,7 +1155,8 @@
         var bT = parseFloat(cs.borderTopWidth) || 0, bB = parseFloat(cs.borderBottomWidth) || 0;
         var contentW = Math.max(0, rect.width - padL - padR - bL - bR);
         var contentH = Math.max(0, rect.height - padT - padB - bT - bB);
-        if (kind === "url" && target !== source) contentW = Math.max(contentW, 180);
+        if (kind === "url") contentW = Math.max(contentW, 160);
+        if (source.classList && source.classList.contains("c-soc-name")) contentW = Math.max(contentW, 120);
         var writing = cs.writingMode || "horizontal-tb";
         var inlineHost = cs.display === "inline";
         // Gombon belül nem lehet input (érvénytelen DOM, nem fókuszálható):
@@ -943,6 +1167,7 @@
         if (!multiline) field.type = "text";
         field.className = "inline-edit-field";
         field.value = value;
+        if (placeholder) field.setAttribute("placeholder", placeholder);
         try { field.spellcheck = false; } catch (e) { /* ignore */ }
         var max = parseInt(source.getAttribute("data-edit-max"), 10);
         if (max > 0) field.maxLength = max;
@@ -1096,7 +1321,7 @@
         var path = af.path;
         var value = String(rawValue == null ? "" : rawValue);
         if (af.kind === "members") {
-            var arr = value.split("\u00b7").map(function (s) { return s.trim(); })
+            var arr = value.split(/[,\u00b7\n]/).map(function (s) { return s.trim(); })
                 .filter(function (s) { return s.length > 0; });
             setPath(state.model, path, arr);
         } else {
@@ -1106,8 +1331,9 @@
         if (path.indexOf("altalanos.") === 0) {
             api.applySection("altalanos", state.model.altalanos);
         } else if (path.indexOf("projektek.") === 0) {
+            // Az applySection("projektek") → applyProjects már meghívja a
+            // layoutProjectBands()-t; itt nem hívjuk még egyszer.
             api.applySection("projektek", state.model.projektek);
-            if (api.layoutProjectBands) api.layoutProjectBands();
         } else if (path.indexOf("felvetelek.items.") === 0) {
             updateFelvetelekDom(path);
         } else if (path.indexOf("eletrajz.") === 0) {
@@ -1164,12 +1390,87 @@
         });
     }
 
+    // ── /elerhetoseg/ közösségi linkek: + hozzáadás és × eltávolítás ─────
+    // A + jel (2 socialnál a tulipán régi helyén) egy 3. elemet tesz a draft
+    // socials listájába ({name:"", url:""}), majd megnyitja a név mezőt; a
+    // 3. social × -e visszaveszi a listát 2-re (a + újra megjelenik).
+    function contactSocialsArr() {
+        if (!state.model) return null;
+        if (!isObj(state.model.elerhetoseg)) state.model.elerhetoseg = {};
+        var c = state.model.elerhetoseg;
+        if (!Array.isArray(c.socials)) c.socials = [];
+        return c.socials;
+    }
+
+    function visibleInLayout(node) {
+        return !!(node && node.getClientRects && node.getClientRects().length);
+    }
+
+    function addContactSocial() {
+        if (!state.editing || !state.model) return;
+        if (state.active) commitActive();
+        var list = contactSocialsArr();
+        if (!list || list.length >= 3) return;
+        list.push({ name: "", url: "" });
+        api.applySection("elerhetoseg", state.model.elerhetoseg);
+        bindAll();
+        onModelChanged();
+        // A 3. social név mezőjének megnyitása (a látható nézetben).
+        var idx = list.length - 1;
+        var names = document.querySelectorAll('.page-elerhetoseg .c-soc[data-social-index="' + idx + '"] .c-soc-name');
+        var target = null;
+        for (var i = 0; i < names.length; i++) {
+            if (visibleInLayout(names[i])) { target = names[i]; break; }
+        }
+        if (!target && names.length) target = names[0];
+        if (target) openField(target);
+    }
+
+    function removeContactSocial(idx) {
+        if (!state.editing || !state.model) return;
+        if (state.active) commitActive();
+        var list = contactSocialsArr();
+        if (!list || !(idx >= 0 && idx < list.length)) return;
+        list.splice(idx, 1);
+        api.applySection("elerhetoseg", state.model.elerhetoseg);
+        bindAll();
+        onModelChanged();
+        // A + jel (újra megjelent) kap fókuszt, ha látható.
+        var adds = document.querySelectorAll(".page-elerhetoseg .c-social-add");
+        for (var i = 0; i < adds.length; i++) {
+            if (visibleInLayout(adds[i])) {
+                try { adds[i].focus({ preventScroll: true }); } catch (e) { adds[i].focus(); }
+                break;
+            }
+        }
+    }
+
     // ── Események: kattintás a szerkeszthető mezőre (capture) ────────────
     document.addEventListener("click", function (event) {
         if (!state.editing) return;
         if (state.active && state.active.field &&
             (event.target === state.active.field || state.active.field.contains(event.target))) {
             return; // a mezőn belüli kattintás (kurzor, kijelölés) marad
+        }
+        // /elerhetoseg/: a + jel új social linket ad a draft listához, a × a
+        // 3.-at eltávolítja (mindkettő csak szerkesztés módban látszik).
+        var addBtn = event.target && event.target.closest
+            ? event.target.closest(".page-elerhetoseg .c-social-add")
+            : null;
+        if (addBtn) {
+            event.preventDefault();
+            event.stopPropagation();
+            addContactSocial();
+            return;
+        }
+        var rmBtn = event.target && event.target.closest
+            ? event.target.closest(".page-elerhetoseg .c-soc-remove")
+            : null;
+        if (rmBtn) {
+            event.preventDefault();
+            event.stopPropagation();
+            removeContactSocial(parseInt(rmBtn.getAttribute("data-social-remove"), 10));
+            return;
         }
         // A hero képre kattintva (asztali .hero-frame img / mobil .m-page-photo
         // img) fájlválasztó nyílik — a képet kattintással lehet lecserélni.
@@ -1199,12 +1500,30 @@
             bindAll();
         } else {
             state.loadToken++;
+            var lostConcerts = state.model && isObj(state.model.koncertek) ? state.model.koncertek : null;
+            var lostRecordings = state.model && isObj(state.model.felvetelek) ? state.model.felvetelek : null;
+            var lostContact = state.model && isObj(state.model.elerhetoseg) ? state.model.elerhetoseg : null;
             if (state.editing) {
-                cancelActive();
+                if (state.active) commitActive();
                 state.editing = false;
+                unmountConcertsEditor();
+                unmountRecordingsEditor();
                 root.classList.remove("is-editing");
                 if (api.relockContactLinks) api.relockContactLinks();
                 removeBar();
+                // /koncertek/: lejárt munkamenet — a naptár a szerkesztett
+                // modellel tér vissza, nem a hidegen hagyott régivel.
+                if (lostConcerts && isKoncertsPage() && api.applyConcerts) {
+                    api.applyConcerts(lostConcerts);
+                }
+                // /felvetelek/: ugyanígy a szerkesztett felvétel-modellel.
+                if (lostRecordings && isFelvetelekPage()) {
+                    api.applySection("felvetelek", lostRecordings);
+                }
+                // /elerhetoseg/: a linkek a szerkesztett modellel (relock után).
+                if (lostContact && isElerhetosegPage()) {
+                    api.applySection("elerhetoseg", lostContact);
+                }
             }
             removeHeroPanel();
             try { root.style.removeProperty("--edit-bar-h"); } catch (err) { /* ignore */ }
@@ -1229,25 +1548,32 @@
         bindAll();
         if (state.editing) {
             ensureHeroPanel();
+            syncConcertsEditor();
+            syncRecordingsEditor();
             renderBar();
         }
     });
 
     window.addEventListener("site:lang", function () {
         if (!state.authed) return;
+        // Nyelvváltás szerkesztés közben: a nyitott mező ÉRVÉNYES értéke a
+        // régi nyelv mezőjébe mentődik (a path-ot a megnyitáskor kapta), a
+        // piszkozat megmarad, és a bindAll az új nyelv útvonalaira vált.
+        if (state.editing && state.active) commitActive();
+        renderFab();
         bindAll();
         if (!state.editing) return;
         // A morphSwap az applyLanguage UTÁN állítja be a futó animációt; a
         // következő taskban a végállapotára ugratjuk, majd újrakötünk.
         window.setTimeout(function () {
             if (!state.editing) return;
-            if (state.active) cancelActive();
             if (api.finishMorph) api.finishMorph();
             // A szerkesztett (esetleg még nem publikált) tartalom maradjon a
             // DOM-ban az új nyelven is (a piszkozat nem vész el váltáskor).
             if (state.model) applyModelToPage(state.model);
             bindAll();
             refreshHeroPanel();
+            renderFab();
             renderBar();
         }, 0);
     });

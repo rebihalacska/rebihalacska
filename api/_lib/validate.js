@@ -279,6 +279,12 @@ function validateProjektek(v) {
     return { ok: true, value: out };
 }
 
+// Közösségi linkek: {name, url} — legfeljebb 3 elem (a 4. később).
+// A repóban lévő régi {instagram, facebook} alakot is elfogadjuk és
+// socials listára migráljuk (a nem üres URL-ekből, Instagram/Facebook névvel).
+const ELERHETOSEG_SOCIALS_MAX = 3;
+const ELERHETOSEG_SOCIAL_NAME_MAX = 40;
+
 function validateElerhetoseg(v) {
     const field = "elerhetoseg";
     if (!isPlainObject(v)) return fail(field, "Objektum szükséges.");
@@ -290,13 +296,34 @@ function validateElerhetoseg(v) {
     if (!/^[0-9+()\-./\s]+$/.test(phone.value) || phone.value.replace(/\D/g, "").length < 6) {
         return fail("elerhetoseg.phone", "Érvénytelen telefonszám.");
     }
-    const instagram = checkUrl(v.instagram, "elerhetoseg.instagram");
-    if (!instagram.ok) return instagram;
-    const facebook = checkUrl(v.facebook, "elerhetoseg.facebook");
-    if (!facebook.ok) return facebook;
+    let rawSocials;
+    if (v.socials !== undefined && v.socials !== null) {
+        if (!Array.isArray(v.socials)) return fail("elerhetoseg.socials", "Lista szükséges.");
+        rawSocials = v.socials;
+    } else {
+        rawSocials = [];
+        if (typeof v.instagram === "string" && v.instagram !== "") rawSocials.push({ name: "Instagram", url: v.instagram });
+        if (typeof v.facebook === "string" && v.facebook !== "") rawSocials.push({ name: "Facebook", url: v.facebook });
+    }
+    if (rawSocials.length > ELERHETOSEG_SOCIALS_MAX) {
+        return fail("elerhetoseg.socials", "Túl sok közösségi link (legfeljebb 3).");
+    }
+    const socials = [];
+    for (let i = 0; i < rawSocials.length; i++) {
+        const base = "elerhetoseg.socials[" + i + "]";
+        const s = rawSocials[i];
+        if (!isPlainObject(s)) return fail(base, "Objektum szükséges.");
+        if (s.name !== undefined && typeof s.name !== "string") return fail(base + ".name", "Szöveg szükséges.");
+        if (s.url !== undefined && typeof s.url !== "string") return fail(base + ".url", "Szöveg szükséges.");
+        const name = checkString(s.name === undefined ? "" : s.name, base + ".name", ELERHETOSEG_SOCIAL_NAME_MAX);
+        if (!name.ok) return name;
+        const url = checkUrl(s.url === undefined ? "" : s.url, base + ".url");
+        if (!url.ok) return url;
+        socials.push({ name: name.value, url: url.value });
+    }
     return {
         ok: true,
-        value: { email: email.value, phone: phone.value, instagram: instagram.value, facebook: facebook.value },
+        value: { email: email.value, phone: phone.value, socials: socials },
     };
 }
 

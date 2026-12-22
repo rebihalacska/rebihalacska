@@ -1199,8 +1199,9 @@
     // Minden sáv annyi rácssort kap, ahány a szövegblokk tartalmának kell
     // (min 2, max 4), majd a --p-scale a szabad helyhez méretezi a szöveget
     // (0.88–1.18), hogy a blokk kitöltse a cellát. A mérést a valódi
-    // offsetHeight-ek adják, sakálás: előbb kicsinyít, ha nem fér, majd
-    // felfelé skáláz, amíg van hely.
+    // offsetHeight-ek adják. Ha nem fér el, ELŐBB a sorok számát növeljük
+    // (MAX_ROWS-ig), és csak ha 4 sorral is túllóg, csökkentjük a skálát
+    // (MIN_S-ig) — így a szerkesztés során a betűméret nem kisebbedik.
     function projectTextHeight(text) {
         var h = 0;
         for (var i = 0; i < text.children.length; i++) {
@@ -1233,17 +1234,19 @@
                 var h = projectTextHeight(text);
                 if (h <= 0) continue;
                 rows = Math.min(MAX_ROWS, Math.max(MIN_ROWS, Math.ceil((h + padY) / rowH)));
-                for (var pass = 0; pass < 5; pass++) {
+                for (var pass = 0; pass < 8; pass++) {
                     item.style.setProperty("--p-rows", String(rows));
                     item.style.setProperty("--p-scale", scale.toFixed(3));
                     h = projectTextHeight(text);
                     if (h <= 0) break;
                     var avail = rows * rowH - padY;
                     if (h > avail) {
-                        var down = scale * (avail / h) * 0.98;
-                        if (down >= MIN_S) { scale = down; continue; }
+                        // Előbb több rácssor (a MAX_ROWS-ig), és csak ha 4
+                        // sorral is túllóg, jön a skálacsökkentés.
                         if (rows < MAX_ROWS) { rows += 1; scale = 1; continue; }
-                        scale = MIN_S;
+                        var down = scale * (avail / h) * 0.98;
+                        if (down > MIN_S && down < scale - 0.005) { scale = down; continue; }
+                        scale = Math.max(MIN_S, Math.min(scale, down));
                         item.style.setProperty("--p-scale", scale.toFixed(3));
                         break;
                     }
@@ -1527,17 +1530,19 @@
         if (cur.length === members.length && cur.every(function (t, idx) { return t === members[idx]; })) return;
         box.textContent = "";
         members.forEach(function (mem, idx) {
+            // A vessző az előző tag végére kerül, a tagok közti szóköz pedig
+            // a spanok közti szövegcsomópont: így a textContent „A, B, C”
+            // (nincs szóköz a vessző előtt), és van törési pont a tagok közt
+            // (a .p-member nowrap).
             if (idx > 0) box.appendChild(document.createTextNode(" "));
             var span = document.createElement("span");
             span.className = "p-member";
-            if (idx > 0) {
+            span.textContent = mem;
+            if (idx < members.length - 1) {
                 var sep = document.createElement("span");
                 sep.className = "p-sep";
-                sep.textContent = "·";
+                sep.textContent = ",";
                 span.appendChild(sep);
-                span.appendChild(document.createTextNode(" " + mem));
-            } else {
-                span.textContent = mem;
             }
             box.appendChild(span);
         });
@@ -1796,16 +1801,22 @@
     // A /elerhetoseg/ e-mail és telefon értéke a .c-val szöveg — a boríték
     // (a.c-link) szerkesztő módban nem link: a mailto:/tel: href lekerül, így
     // kattintásra nem nyílik mail-kliens / tárcsázó; a valódi lapon a link
-    // marad. A data-href az eredeti href-et őrzi, hogy a kilépés visszaadja.
+    // marad. Ugyanez a minta a közösségi linkekre (a.c-soc-link) is:
+    // szerkesztés közben azok sem navigálnak (href le, data-href-be).
+    // A data-href az eredeti href-et őrzi, hogy a kilépés visszaadja.
+    var CONTACT_LINK_SEL = ".page-elerhetoseg a.c-link, .page-elerhetoseg a.c-soc-link";
     function unlockContactLinks() {
-        document.querySelectorAll(".page-elerhetoseg a.c-link").forEach(function (a) {
-            if (!a.hasAttribute("data-href")) a.setAttribute("data-href", a.getAttribute("href") || "");
+        document.querySelectorAll(CONTACT_LINK_SEL).forEach(function (a) {
+            if (!a.hasAttribute("data-href")) {
+                if (!a.hasAttribute("href")) return;
+                a.setAttribute("data-href", a.getAttribute("href") || "");
+            }
             a.removeAttribute("href");
             a.setAttribute("data-edit-link", "1");
         });
     }
     function relockContactLinks() {
-        document.querySelectorAll(".page-elerhetoseg a.c-link[data-edit-link]").forEach(function (a) {
+        document.querySelectorAll(".page-elerhetoseg a.c-link[data-edit-link], .page-elerhetoseg a.c-soc-link[data-edit-link]").forEach(function (a) {
             var h = a.getAttribute("data-href");
             if (h) a.setAttribute("href", h);
             a.removeAttribute("data-href");
@@ -1813,8 +1824,133 @@
         });
     }
 
+    // ── /elerhetoseg/ közösségi linkek (legfeljebb 3: {name, url}) ──────────
+    // A sort a `socials` tömbből ÉPÍTJÜK (2 vagy 3 elem), az asztali
+    // .c-d-socials és a mobil .c-socials konténerbe is:
+    //   2 elem  → bal a [0] (.c-soc--a), jobb a [1] (.c-soc--b), a tulipán
+    //             középen (asztal 648 / mobil 490.5);
+    //   3 elem  → a [2] (.c-soc--c) a középső oszlopban (asztal a D oszlop
+    //             közepe, x 720; mobil a két meglévő között, x≈195), a
+    //             tulipán 3/4 cellával feljebb (567 / 399.2);
+    //   < 3 elem → a sor végén a + jel (.c-social-add, csak szerkesztés
+    //             módban látszik) a tulipán régi helyén.
+    // Szerkesztés módban minden social alatt apró URL sor áll (.c-soc-url),
+    // a 3.-on × eltávolító (.c-soc-remove); a linkek némák (data-href).
+    var CONTACT_SOCIAL_MAX = 3;
+    var CONTACT_SOCIAL_LETTERS = ["a", "b", "c"];
+    var CONTACT_URL_RE = /^https?:\/\/\S+$/i;
+
+    // A socials lista a modellből; régi {instagram, facebook} → socials.
+    function contactSocialsOf(data) {
+        var out = [];
+        if (!data || typeof data !== "object") return out;
+        if (Array.isArray(data.socials)) {
+            for (var i = 0; i < data.socials.length && out.length < CONTACT_SOCIAL_MAX; i++) {
+                var s = data.socials[i];
+                if (!s || typeof s !== "object") continue;
+                out.push({
+                    name: typeof s.name === "string" ? s.name : "",
+                    url: typeof s.url === "string" ? s.url : ""
+                });
+            }
+            return out;
+        }
+        if (typeof data.instagram === "string" && data.instagram) out.push({ name: "Instagram", url: data.instagram });
+        if (typeof data.facebook === "string" && data.facebook) out.push({ name: "Facebook", url: data.facebook });
+        return out;
+    }
+
+    function buildContactSocial(item, index, total, editing) {
+        var letter = CONTACT_SOCIAL_LETTERS[index] || String(index + 1);
+        var en = currentLang() === "en";
+        var box = document.createElement("div");
+        box.className = "c-soc c-soc--" + letter;
+        box.setAttribute("data-social-index", String(index));
+
+        var url = typeof item.url === "string" ? item.url.trim() : "";
+        var link;
+        if (CONTACT_URL_RE.test(url)) {
+            link = document.createElement("a");
+            link.className = "c-soc-link";
+            if (editing) {
+                link.setAttribute("data-href", url);
+                link.setAttribute("data-edit-link", "1");
+            } else {
+                link.setAttribute("href", url);
+            }
+            // Névtelen (még ki nem töltött) social: a linknek legyen neve.
+            if (!item.name) link.setAttribute("aria-label", url);
+        } else {
+            // Üres / nem http(s) URL: link nélkül (span).
+            link = document.createElement("span");
+            link.className = "c-soc-link c-soc-link--nolink";
+        }
+        var wrap = document.createElement("span");
+        wrap.className = "c-val-wrap";
+        var val = document.createElement("span");
+        val.className = "c-val c-soc-name";
+        if (item.name) val.textContent = item.name;
+        else val.setAttribute("data-ph", en ? "Name" : "Név");
+        var staff = document.createElement("span");
+        staff.className = "c-staff nav-staff";
+        staff.setAttribute("aria-hidden", "true");
+        for (var k = 0; k < 5; k++) staff.appendChild(document.createElement("i"));
+        wrap.appendChild(val);
+        wrap.appendChild(staff);
+        link.appendChild(wrap);
+        box.appendChild(link);
+
+        // Szerkesztés mód kellékei (CSS rejti, ha nem is-editing): apró URL
+        // sor a név alatt; a 3. (utolsó) socialon × eltávolító.
+        var meta = document.createElement("span");
+        meta.className = "c-soc-meta";
+        var urlRow = document.createElement("span");
+        urlRow.className = "c-soc-url" + (url ? "" : " is-empty");
+        urlRow.textContent = url || (en ? "Add URL" : "URL hozzáadása");
+        meta.appendChild(urlRow);
+        if (index === CONTACT_SOCIAL_MAX - 1 && total >= CONTACT_SOCIAL_MAX) {
+            var rm = document.createElement("button");
+            rm.type = "button";
+            rm.className = "c-soc-remove";
+            rm.setAttribute("data-social-remove", String(index));
+            rm.setAttribute("aria-label", en ? "Remove social link" : "Social link eltávolítása");
+            rm.textContent = "×";
+            meta.appendChild(rm);
+        }
+        box.appendChild(meta);
+        return box;
+    }
+
+    function applyContactSocials(socials) {
+        var editing = document.documentElement.classList.contains("is-editing");
+        var en = currentLang() === "en";
+        document.querySelectorAll(".page-elerhetoseg .c-d-socials, .page-elerhetoseg .c-socials").forEach(function (box) {
+            box.replaceChildren();
+            box.classList.toggle("is-three", socials.length >= 3);
+            box.setAttribute("data-socials", String(socials.length));
+            socials.forEach(function (item, i) {
+                box.appendChild(buildContactSocial(item, i, socials.length, editing));
+            });
+            if (socials.length < CONTACT_SOCIAL_MAX) {
+                var add = document.createElement("button");
+                add.type = "button";
+                add.className = "c-social-add";
+                add.setAttribute("aria-label", en ? "Add social link" : "Social link hozzáadása");
+                add.textContent = "+";
+                box.appendChild(add);
+            }
+        });
+        // A tulipán 3/4 cellával feljebb: 3 socialnál (a nyilvános lapon is)
+        // és szerkesztés módban (ilyenkor a + jel áll a régi helyén).
+        var main = document.querySelector("main.page-elerhetoseg");
+        if (main) {
+            main.setAttribute("data-socials", String(socials.length));
+            main.classList.toggle("c-flower-up", socials.length >= 3 || editing);
+        }
+    }
+
     function applyContact(data) {
-        if (!data) return;
+        if (!data || typeof data !== "object") return;
         // Szerkesztő módban (html.is-editing) a boríték-linkek némák: az e-mail
         // és a telefon a .c-val szövegként szerkeszthető, nem mailto:/tel: link.
         if (document.documentElement.classList.contains("is-editing")) unlockContactLinks();
@@ -1843,15 +1979,11 @@
                 }
             });
         }
-        if (typeof data.instagram === "string" && /^https?:\/\//.test(data.instagram)) {
-            document.querySelectorAll(".page-elerhetoseg .c-soc--a").forEach(function (a) {
-                a.setAttribute("href", data.instagram);
-            });
-        }
-        if (typeof data.facebook === "string" && /^https?:\/\//.test(data.facebook)) {
-            document.querySelectorAll(".page-elerhetoseg .c-soc--b").forEach(function (a) {
-                a.setAttribute("href", data.facebook);
-            });
+        // Közösségi linkek: a socials tömbből épül a sor (2 vagy 3 elem).
+        // Régi alak ({instagram, facebook}) → socials; ha a data egyáltalán
+        // nem hoz social-információt, a DOM érintetlen marad.
+        if (Array.isArray(data.socials) || "instagram" in data || "facebook" in data) {
+            applyContactSocials(contactSocialsOf(data));
         }
     }
 
@@ -2352,9 +2484,40 @@
         return d;
     }
 
+    // A naptár adatforrása: a koncertlista → dátum szerint rendezett rekordok
+    // (parseISO, dkey kulcs) + a nap→koncert térkép. Ugyanaz az átalakítás fut
+    // a kezdeti betöltéskor (concerts.json, illetve ?draft=1-nél a piszkozat) és
+    // szerkesztés után (applyConcerts, inline-edit.js).
+    function setConcertData(list) {
+        var keys = {};
+        var arr = [];
+        (Array.isArray(list) ? list : []).forEach(function (item) {
+            var d = item && parseISO(item.date);
+            if (d) {
+                keys[dkey(d)] = item;
+                arr.push({ date: d, key: String(dkey(d)), item: item });
+            }
+        });
+        arr.sort(function (a, b) { return a.date - b.date; });
+        cal.concertKeys = keys;
+        cal.concerts = arr;
+    }
+
+    // Szerkesztés után (Kilépés a /koncertek/ szerkesztő nézetéből): a naptár
+    // adata a `state.model.koncertek`-ből, majd újrarajzolás. Ha a betöltés
+    // közben futott le egy régebbi kérés, azt a dataVersion eldobja.
+    function applyConcerts(sec) {
+        cal.dataVersion = (cal.dataVersion || 0) + 1;
+        cal.loading = false;
+        cal.loaded = true;
+        setConcertData(sec && Array.isArray(sec.concerts) ? sec.concerts : []);
+        if (cal.main && cal.main.isConnected) rebuildCal();
+    }
+
     function loadConcerts() {
         if (cal.loading || cal.loaded) return;
         cal.loading = true;
+        var version = cal.dataVersion || 0;
         fetch("/concerts.json")
             .then(function (res) {
                 if (!res.ok) throw new Error("HTTP " + res.status);
@@ -2362,27 +2525,19 @@
             })
             .catch(function () { return null; })
             .then(function (data) {
+                if ((cal.dataVersion || 0) !== version) return;
                 var draft = draftSection("koncertek");
                 if (draft && Array.isArray(draft.concerts)) data = draft;
                 var list = data && Array.isArray(data.concerts) ? data.concerts : [];
-                var keys = {};
-                var arr = [];
-                list.forEach(function (item) {
-                    var d = item && parseISO(item.date);
-                    if (d) {
-                        keys[dkey(d)] = item;
-                        arr.push({ date: d, key: String(dkey(d)), item: item });
-                    }
-                });
-                arr.sort(function (a, b) { return a.date - b.date; });
-                cal.concertKeys = keys;
-                cal.concerts = arr;
+                setConcertData(list);
             })
             .catch(function () {
+                if ((cal.dataVersion || 0) !== version) return;
                 cal.concertKeys = {};
                 cal.concerts = [];
             })
             .then(function () {
+                if ((cal.dataVersion || 0) !== version) return;
                 cal.loading = false;
                 cal.loaded = true;
                 if (cal.main && cal.main.isConnected) rebuildCal();
@@ -3515,7 +3670,11 @@
             buildUpcomingList();
             return;
         }
-        document.documentElement.classList.add("page-lock");
+        // Szerkesztő nézetben (/koncertek/, html.is-editing) a naptár rejtve
+        // van és a lap természetes görgetéssel él — ilyenkor nincs page-lock.
+        if (!document.documentElement.classList.contains("is-editing")) {
+            document.documentElement.classList.add("page-lock");
+        }
         var m = calMeasure(main);
         if (!m) return;
         cal.N = m.N;
@@ -4351,6 +4510,9 @@
     }
     function onCalWheel(event) {
         if (!cal.main || !cal.main.isConnected) return;
+        // A /koncertek/ szerkesztő nézetében (a naptár rejtve) a kerék a
+        // szerkesztőt görgeti, nem a naptárt lépteti.
+        if (document.documentElement.classList.contains("is-editing")) return;
         if (isNarrow()) return;
         // Nyitott koncert-panel: a panel fölötti görgetés a panel (belső)
         // görgetése marad, a kívülről érkező görgetést elnyeljük — a naptár
@@ -4751,7 +4913,10 @@
             else if (name === "elerhetoseg") applyContact(section);
             else if (name === "felvetelek") applyFelvetelek(section);
             else if (name === "eletrajz") applyEletrajz(section);
+            else if (name === "koncertek") applyConcerts(section);
         },
+        applyConcerts: applyConcerts,
+        closeOpenCalPanel: function () { if (cal.panelOpen) closeCalPanel(true); },
         layoutProjectBands: layoutProjectBands,
         layoutEletrajzBands: layoutEletrajzBands,
         buildAllGrids: buildAllGrids,

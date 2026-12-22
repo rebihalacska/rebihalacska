@@ -1403,9 +1403,10 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 .p-photo--empty svg { display: block; width: 40px; height: 40px; fill: var(--accent); opacity: 0.32; }
 
 /* A szövegblokk: 3 oszlop (páratlan: D–F = 4/7; páros: B–D = 2/5), a sáv
-   összes rácssora magas, függőlegesen középen, a saját oszlopai bal szélétől
-   --cell-x-szel beljebb. Az A és G oszlophoz soha nem nyúl. A --p-scale a
-   main.js-től jön: a szöveget a sáv szabad helyéhez méretezi. */
+   összes rácssora magas, FELÜLRŐL igazítva (a cím teteje == a kép teteje ==
+   a sáv teteje), a saját oszlopai bal szélétől --cell-x-szel beljebb. Az A és
+   G oszlophoz soha nem nyúl. A --p-scale a main.js-től jön: a szöveget a sáv
+   szabad helyéhez méretezi. */
 .p-text {
     grid-column: 4 / 7;
     grid-row: 1 / -1;
@@ -1413,10 +1414,10 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
     z-index: 1;
     display: flex;
     flex-direction: column;
-    justify-content: center;
+    justify-content: flex-start;
     align-items: flex-start;
     min-width: 0;
-    padding: 6px var(--cell-x);
+    padding: 0 var(--cell-x);
     overflow: hidden;
 }
 .p-text > * { flex-shrink: 0; }
@@ -1464,7 +1465,7 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 
 /* A tag neve és hangszere egy egység: nem szakadhat ketté sorváltáskor. */
 .p-member { white-space: nowrap; }
-.p-sep { color: var(--ink-2); margin-right: 0.15em; }
+.p-sep { color: var(--ink-2); }
 
 .p-sub {
     margin: 0;
@@ -2344,9 +2345,9 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
 .page-elerhetoseg .c-staff { bottom: 0; height: var(--c-staff-h); }
 
 .page-elerhetoseg .c-link,
-.page-elerhetoseg .c-soc { text-decoration: none; color: var(--ink); -webkit-tap-highlight-color: transparent; }
+.page-elerhetoseg .c-soc-link { text-decoration: none; color: var(--ink); -webkit-tap-highlight-color: transparent; }
 .page-elerhetoseg .c-link:focus-visible,
-.page-elerhetoseg .c-soc:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.page-elerhetoseg .c-soc-link:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 
 .page-elerhetoseg .c-val {
     display: block;
@@ -2422,16 +2423,122 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
    felfedés után látható, addig a gomb takarja). */
 .page-elerhetoseg .c-staff i { transform: scaleX(1); }
 
-/* Közösségi link: a saját blokkjában középen, ≥44px magas célpont. */
+/* Közösségi link: a saját blokkjában középen, ≥44px magas célpont. A .c-soc
+   a rács cellája (grid-elem), a .c-soc-link a valódi horgony (vagy span, ha
+   az URL üres/nem http(s)); a szerkesztés mód kellékei (.c-soc-meta: apró
+   URL sor + ×) a link ALATT állnak, a horgonyon kívül (érvényes HTML). */
 .page-elerhetoseg .c-soc {
-    display: inline-flex;
+    display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
     justify-self: center;
     max-width: 100%;
+    min-width: 0;
+    min-height: 44px;
+}
+.page-elerhetoseg .c-soc-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 100%;
+    min-width: 0;
     min-height: 44px;
     padding: 6px clamp(8px, 2.5cqw, 14px);
 }
+.page-elerhetoseg .c-soc-link--nolink { cursor: default; }
+/* A név egy sorban: hosszú név a blokk szélén ellipszissel vágódik. */
+.page-elerhetoseg .c-soc .c-val {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Szerkesztés mód kellékei — csak html.is-editing alatt látszanak. */
+.page-elerhetoseg .c-soc-meta {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    max-width: 100%;
+    min-width: 0;
+    min-height: 30px;   /* a 3. social × gombja és a lapos URL sor azonos magas: a nevek egy vonalban */
+    margin-top: 1px;
+}
+.page-elerhetoseg .c-soc-url {
+    display: block;
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    padding: 2px;
+    font-family: var(--font-text);
+    font-size: clamp(0.62rem, 2.4cqw, 0.8rem);
+    line-height: 1.25;
+    letter-spacing: 0.01em;
+    color: var(--ink-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.page-elerhetoseg .c-soc-url.is-empty { font-style: italic; }
+.page-elerhetoseg .c-soc-remove {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink-2);
+    font-family: var(--font-text);
+    font-size: 1.1rem;
+    line-height: 1;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+}
+.page-elerhetoseg .c-soc-remove:hover { color: var(--accent); }
+.page-elerhetoseg .c-soc-remove:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+html.is-editing .page-elerhetoseg .c-soc-meta { display: flex; }
+
+/* Üres név szerkesztés módban: halvány „Név” / „Name” placeholder. */
+html.is-editing .page-elerhetoseg .c-soc-name:empty::before {
+    content: attr(data-ph);
+    color: var(--ink-2);
+    opacity: 0.65;
+}
+
+/* A + jel a tulipán régi helyén (2 socialnál, szerkesztés módban): a tulipán
+   méretével, accent színben; csak html.is-editing alatt látszik. */
+.page-elerhetoseg .c-social-add {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    justify-self: center;
+    align-self: center;
+    width: clamp(40px, 4.4cqw, 60px);
+    height: clamp(40px, 4.4cqw, 60px);
+    min-width: 44px;
+    min-height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent);
+    font-family: var(--font-text);
+    font-weight: 400;
+    font-size: clamp(40px, 4.4cqw, 60px);
+    line-height: 1;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+}
+html.is-editing .page-elerhetoseg .c-social-add { display: inline-flex; }
+.page-elerhetoseg .c-social-add:hover { color: var(--ink); }
+.page-elerhetoseg .c-social-add:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
 
 .page-elerhetoseg .c-tulip-svg {
     display: block;
@@ -2493,18 +2600,43 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
         pointer-events: none;
     }
     .page-elerhetoseg .c-m-flower .c-tulip-svg { width: clamp(44px, 14cqw, 72px); }
+    /* 3 socialnál (vagy szerkesztés módban, amikor a + jel a régi helyén
+       áll) a tulipán 3/4 cellával feljebb: 490.6 − 0.75×121.88 = 399.2. */
+    .page-elerhetoseg.c-flower-up .c-m-flower {
+        top: calc(var(--m-cell-h, calc((100vw / 4) * 1.25)) * 2.75);
+    }
 
-    /* 3. sor: közösségi linkek, mindegyik a saját 2 cellás blokkjában középen
-       (Instagram A3–B3, Facebook C3–D3), alattuk a stáblap. A sor és a
-       tulipán is fél gombnyival lejjebb ül (a telefon-sor alja alatt fél
-       cellányi hézag). */
+    /* 3. sor: közösségi linkek, mindegyik a saját oszlopában középen
+       (2 socialnál: Instagram A3–B3, Facebook C3–D3), alattuk a stáblap. A
+       sor és a tulipán is 1 cellával lejjebb ül (a telefon-sor alja alatt
+       fél cellányi hézag). 3 socialnál 3 egyenlő oszlop: a 3. (.c-soc--c)
+       középen (x≈195), a két meglévő a két szélen — így semmi sem lóg
+       egymásra (a nevek és a szerkesztés módú URL sorok sem). A + jel (2
+       socialnál) a teljes sor közepén áll. */
     .page-elerhetoseg .c-socials {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         align-items: center;
     }
+    .page-elerhetoseg .c-socials > .c-soc,
+    .page-elerhetoseg .c-socials > .c-social-add { grid-row: 1; }
+    .page-elerhetoseg .c-socials > .c-soc { padding: 0 4px; }
+    .page-elerhetoseg .c-socials > .c-soc--a { grid-column: 1; }
+    .page-elerhetoseg .c-socials > .c-soc--b { grid-column: 2; }
+    .page-elerhetoseg .c-socials > .c-social-add { grid-column: 1 / -1; }
+    .page-elerhetoseg .c-socials.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .page-elerhetoseg .c-socials.is-three > .c-soc--a { grid-column: 1; }
+    .page-elerhetoseg .c-socials.is-three > .c-soc--c { grid-column: 2; }
+    .page-elerhetoseg .c-socials.is-three > .c-soc--b { grid-column: 3; }
     .page-elerhetoseg .c-m-r3 { transform: translateY(calc(var(--m-cell-h, calc((100vw / 4) * 1.25)) * 1)); }
     .page-elerhetoseg .c-soc .c-val { font-size: clamp(0.78rem, 4.15cqw, 1.3rem); }
+    .page-elerhetoseg .c-social-add {
+        width: clamp(44px, 14cqw, 72px);
+        height: clamp(44px, 14cqw, 72px);
+        font-size: clamp(44px, 14cqw, 72px);
+    }
+    .page-elerhetoseg .c-soc-meta { min-height: 44px; }
+    .page-elerhetoseg .c-soc-remove { width: 44px; height: 44px; }
 }
 
 /* ── Asztali nézet (>960px): 7 oszlopos rács a .temp-grid vonalai fölött ───
@@ -2550,6 +2682,11 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
         pointer-events: none;
     }
     .page-elerhetoseg .c-d-flower .c-tulip-svg { width: clamp(40px, 4.4cqw, 60px); }
+    /* 3 socialnál (vagy szerkesztés módban, amikor a + jel a régi helyén
+       áll) a tulipán 3/4 cellával feljebb: 648 − 0.75×108 = 567. */
+    .page-elerhetoseg.c-flower-up .c-d-flower {
+        top: calc(var(--c-row-h, var(--header-h)) * 4.25);
+    }
 
     .page-elerhetoseg .c-d-socials {
         grid-column: 2 / 7;
@@ -2559,7 +2696,15 @@ main.page-koncert:has(.cal-btn--head) { overflow: visible; }
         align-items: center;
         transform: translateY(calc(var(--c-row-h, var(--header-h)) * 1.5));
     }
-    .page-elerhetoseg .c-d-socials .c-soc:nth-child(2) { grid-column: 3; }
+    /* 2 social: a [0] a bal 2fr oszlopban, a [1] a jobb 2fr oszlopban, a
+       középső 1fr (a D oszlop) üres / itt áll a + jel; 3 social: a [2] a
+       középső oszlopban (x 617–823, közép 720). */
+    .page-elerhetoseg .c-d-socials > .c-soc,
+    .page-elerhetoseg .c-d-socials > .c-social-add { grid-row: 1; }
+    .page-elerhetoseg .c-d-socials > .c-soc--a { grid-column: 1; }
+    .page-elerhetoseg .c-d-socials > .c-soc--c,
+    .page-elerhetoseg .c-d-socials > .c-social-add { grid-column: 2; }
+    .page-elerhetoseg .c-d-socials > .c-soc--b { grid-column: 3; }
 }
 
 /* Csökkentett mozgás: nincs csúszás, a váltás azonnali. */
@@ -3104,6 +3249,12 @@ html.is-editing .page-felvetelek .m-rec-title { transition: none; }
     overflow: auto;
     z-index: 6;
 }
+/* Hiányzó fordítás: a mező üres, a placeholder a magyar (fallback) szöveget
+   mutatja — halvány tinta, hogy elkülönüljön a tényleges értéktől. */
+.inline-edit-field::placeholder {
+    color: var(--ink-2);
+    opacity: 0.65;
+}
 
 /* ── Főoldal hero kép: szerkesztő panel (a munkasáv fölött, balra) ───────
    Csak szerkesztő módban (inline-edit.js injektálja). A munkasáv magassága
@@ -3190,51 +3341,51 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
    Accent vörös = Admin sáv (fent) + Közzététel / Belépés + hiba / piszkos.
    Minden szabály a .page-admin alatt: a site más lapjait nem érinti.
    ═══════════════════════════════════════════════════════════════════════ */
-.page-admin {
+:is(.page-admin, .ad-scope) {
     --ad-gap: clamp(12px, 1.5vw, 22px);
     --ad-bar-pad: clamp(16px, 2.2vh, 26px);
     background: var(--bg);
     color: var(--ink);
 }
-.page-admin .ad-label,
-.page-admin .ad-tag,
-.page-admin .ad-status,
-.page-admin .ad-sub,
-.page-admin .ad-tab-title,
-.page-admin .ad-tab-num,
-.page-admin .ad-tab-state,
-.page-admin .ad-year,
-.page-admin .ad-year-count,
-.page-admin .ad-chip,
-.page-admin .ad-missing,
-.page-admin .ad-item-meta,
-.page-admin .ad-item-title,
-.page-admin .ad-item-sub,
-.page-admin .ad-confirm-text,
-.page-admin .ad-linkbtn,
-.page-admin .ad-btn,
-.page-admin .ad-add,
-.page-admin .ad-tool,
-.page-admin .ad-title,
-.page-admin .ad-login-title,
-.page-admin .ad-login-sub,
-.page-admin .ad-login-msg,
-.page-admin .ad-login-note,
-.page-admin .ad-loading,
-.page-admin .ad-empty p,
-.page-admin .ad-help {
+:is(.page-admin, .ad-scope) .ad-label,
+:is(.page-admin, .ad-scope) .ad-tag,
+:is(.page-admin, .ad-scope) .ad-status,
+:is(.page-admin, .ad-scope) .ad-sub,
+:is(.page-admin, .ad-scope) .ad-tab-title,
+:is(.page-admin, .ad-scope) .ad-tab-num,
+:is(.page-admin, .ad-scope) .ad-tab-state,
+:is(.page-admin, .ad-scope) .ad-year,
+:is(.page-admin, .ad-scope) .ad-year-count,
+:is(.page-admin, .ad-scope) .ad-chip,
+:is(.page-admin, .ad-scope) .ad-missing,
+:is(.page-admin, .ad-scope) .ad-item-meta,
+:is(.page-admin, .ad-scope) .ad-item-title,
+:is(.page-admin, .ad-scope) .ad-item-sub,
+:is(.page-admin, .ad-scope) .ad-confirm-text,
+:is(.page-admin, .ad-scope) .ad-linkbtn,
+:is(.page-admin, .ad-scope) .ad-btn,
+:is(.page-admin, .ad-scope) .ad-add,
+:is(.page-admin, .ad-scope) .ad-tool,
+:is(.page-admin, .ad-scope) .ad-title,
+:is(.page-admin, .ad-scope) .ad-login-title,
+:is(.page-admin, .ad-scope) .ad-login-sub,
+:is(.page-admin, .ad-scope) .ad-login-msg,
+:is(.page-admin, .ad-scope) .ad-login-note,
+:is(.page-admin, .ad-scope) .ad-loading,
+:is(.page-admin, .ad-scope) .ad-empty p,
+:is(.page-admin, .ad-scope) .ad-help {
     font-family: var(--font-text);
 }
 
 /* ── Munkasáv (7 oszlopos rácson: cím balra, állapot + gombok jobbra) ──── */
-.page-admin .ad-bar {
+:is(.page-admin, .ad-scope) .ad-bar {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
     align-items: end;
     padding: var(--ad-bar-pad) 0;
 }
-.page-admin .ad-bar-left { grid-column: 1 / 4; padding-left: var(--cell-x); min-width: 0; }
-.page-admin .ad-bar-right {
+:is(.page-admin, .ad-scope) .ad-bar-left { grid-column: 1 / 4; padding-left: var(--cell-x); min-width: 0; }
+:is(.page-admin, .ad-scope) .ad-bar-right {
     grid-column: 4 / 8;
     display: flex;
     align-items: center;
@@ -3244,7 +3395,7 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     padding-right: var(--cell-x);
     min-width: 0;
 }
-.page-admin .ad-title {
+:is(.page-admin, .ad-scope) .ad-title {
     margin: 0;
     font-weight: 400;
     font-size: clamp(1.6rem, 2.4vw, 2.2rem);
@@ -3252,7 +3403,7 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     letter-spacing: -0.01em;
     color: var(--ink);
 }
-.page-admin .ad-sub {
+:is(.page-admin, .ad-scope) .ad-sub {
     margin: 6px 0 0;
     font-size: 11px;
     font-weight: 700;
@@ -3260,7 +3411,7 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     text-transform: uppercase;
     color: var(--ink-2);
 }
-.page-admin .ad-status {
+:is(.page-admin, .ad-scope) .ad-status {
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -3272,9 +3423,9 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     color: var(--ink-2);
     white-space: nowrap;
 }
-.page-admin .ad-status.is-dirty,
-.page-admin .ad-status.is-published { color: var(--ink); }
-.page-admin .ad-dot {
+:is(.page-admin, .ad-scope) .ad-status.is-dirty,
+:is(.page-admin, .ad-scope) .ad-status.is-published { color: var(--ink); }
+:is(.page-admin, .ad-scope) .ad-dot {
     display: inline-block;
     flex: 0 0 auto;
     width: 8px;
@@ -3282,11 +3433,11 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     border-radius: 50%;
     background: var(--accent);
 }
-.page-admin .ad-dot[hidden] { display: none; }
+:is(.page-admin, .ad-scope) .ad-dot[hidden] { display: none; }
 
 /* Gombok: szögletes, tipográfiai. Az elsődleges (Belépés / Közzététel)
    tömör accent; letiltva üres, vonalas, kattinthatatlan. */
-.page-admin .ad-btn {
+:is(.page-admin, .ad-scope) .ad-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -3307,16 +3458,16 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     -webkit-tap-highlight-color: transparent;
     transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
 }
-.page-admin .ad-btn:hover { background: color-mix(in srgb, var(--accent) 82%, #000); border-color: color-mix(in srgb, var(--accent) 82%, #000); }
-.page-admin .ad-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-.page-admin .ad-btn[disabled] {
+:is(.page-admin, .ad-scope) .ad-btn:hover { background: color-mix(in srgb, var(--accent) 82%, #000); border-color: color-mix(in srgb, var(--accent) 82%, #000); }
+:is(.page-admin, .ad-scope) .ad-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+:is(.page-admin, .ad-scope) .ad-btn[disabled] {
     background: transparent;
     border-color: var(--rule);
     color: var(--ink-2);
     cursor: default;
 }
-.page-admin .ad-btn[disabled]:hover { background: transparent; border-color: var(--rule); }
-.page-admin .ad-linkbtn {
+:is(.page-admin, .ad-scope) .ad-btn[disabled]:hover { background: transparent; border-color: var(--rule); }
+:is(.page-admin, .ad-scope) .ad-linkbtn {
     display: inline-flex;
     align-items: center;
     min-height: 36px;
@@ -3338,17 +3489,17 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
 }
-.page-admin a.ad-linkbtn { text-decoration-thickness: 1px; }
-.page-admin .ad-linkbtn:hover { color: var(--accent); }
-.page-admin .ad-linkbtn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-.page-admin .ad-linkbtn.ad-danger { color: var(--accent); }
-.page-admin .ad-linkbtn.ad-danger:hover { color: var(--ink); }
-.page-admin .ad-linkbtn[disabled] { color: var(--rule); text-decoration: none; cursor: default; }
-.page-admin .ad-linkbtn[disabled]:hover { color: var(--rule); }
-.page-admin .ad-linkbtn[hidden] { display: none; }
+:is(.page-admin, .ad-scope) a.ad-linkbtn { text-decoration-thickness: 1px; }
+:is(.page-admin, .ad-scope) .ad-linkbtn:hover { color: var(--accent); }
+:is(.page-admin, .ad-scope) .ad-linkbtn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+:is(.page-admin, .ad-scope) .ad-linkbtn.ad-danger { color: var(--accent); }
+:is(.page-admin, .ad-scope) .ad-linkbtn.ad-danger:hover { color: var(--ink); }
+:is(.page-admin, .ad-scope) .ad-linkbtn[disabled] { color: var(--rule); text-decoration: none; cursor: default; }
+:is(.page-admin, .ad-scope) .ad-linkbtn[disabled]:hover { color: var(--rule); }
+:is(.page-admin, .ad-scope) .ad-linkbtn[hidden] { display: none; }
 
 /* ── Értesítés-sáv a munkasáv alatt (hiba = piros, live:false = ink-2) ─── */
-.page-admin .ad-notice {
+:is(.page-admin, .ad-scope) .ad-notice {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -3360,19 +3511,19 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     font-size: 0.92rem;
     line-height: 1.45;
 }
-.page-admin .ad-notice[hidden] { display: none; }
-.page-admin .ad-notice.is-error { color: var(--accent); }
-.page-admin .ad-notice.is-info { color: var(--ink-2); }
-.page-admin .ad-notice p { margin: 0; min-width: 0; max-width: 88ch; }
+:is(.page-admin, .ad-scope) .ad-notice[hidden] { display: none; }
+:is(.page-admin, .ad-scope) .ad-notice.is-error { color: var(--accent); }
+:is(.page-admin, .ad-scope) .ad-notice.is-info { color: var(--ink-2); }
+:is(.page-admin, .ad-scope) .ad-notice p { margin: 0; min-width: 0; max-width: 88ch; }
 
 /* ── Szekciófülek: 6 cella, aktív = tinta lap krémszöveggel ───────────── */
-.page-admin .ad-tabs {
+:is(.page-admin, .ad-scope) .ad-tabs {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
     border-top: 1px solid var(--grid-line);
     border-bottom: 1px solid var(--grid-line);
 }
-.page-admin .ad-tab {
+:is(.page-admin, .ad-scope) .ad-tab {
     position: relative;
     display: flex;
     flex-direction: column;
@@ -3391,18 +3542,18 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     -webkit-tap-highlight-color: transparent;
     transition: background-color 200ms ease, color 200ms ease;
 }
-.page-admin .ad-tab:first-child { border-left: 0; }
-.page-admin .ad-tab:hover:not([aria-current="page"]) { background: var(--cream); }
-.page-admin .ad-tab:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
-.page-admin .ad-tab[aria-current="page"] { background: var(--ink); color: var(--bg); }
-.page-admin .ad-tab-num {
+:is(.page-admin, .ad-scope) .ad-tab:first-child { border-left: 0; }
+:is(.page-admin, .ad-scope) .ad-tab:hover:not([aria-current="page"]) { background: var(--cream); }
+:is(.page-admin, .ad-scope) .ad-tab:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+:is(.page-admin, .ad-scope) .ad-tab[aria-current="page"] { background: var(--ink); color: var(--bg); }
+:is(.page-admin, .ad-scope) .ad-tab-num {
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.16em;
     line-height: 1;
     color: var(--ink-2);
 }
-.page-admin .ad-tab-title {
+:is(.page-admin, .ad-scope) .ad-tab-title {
     margin-top: 8px;
     font-weight: 700;
     font-size: 1.05rem;
@@ -3410,7 +3561,7 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     letter-spacing: -0.01em;
     overflow-wrap: anywhere;
 }
-.page-admin .ad-tab-state {
+:is(.page-admin, .ad-scope) .ad-tab-state {
     margin-top: auto;
     padding-top: 10px;
     font-size: 11px;
@@ -3419,22 +3570,22 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     color: var(--ink-2);
     overflow-wrap: anywhere;
 }
-.page-admin .ad-tab-state.is-warn { color: var(--accent); }
-.page-admin .ad-tab[aria-current="page"] .ad-tab-num,
-.page-admin .ad-tab[aria-current="page"] .ad-tab-state { color: var(--bg); opacity: 0.82; }
-.page-admin .ad-tab[aria-current="page"] .ad-tab-state.is-warn { color: var(--bg); opacity: 1; }
+:is(.page-admin, .ad-scope) .ad-tab-state.is-warn { color: var(--accent); }
+:is(.page-admin, .ad-scope) .ad-tab[aria-current="page"] .ad-tab-num,
+:is(.page-admin, .ad-scope) .ad-tab[aria-current="page"] .ad-tab-state { color: var(--bg); opacity: 0.82; }
+:is(.page-admin, .ad-scope) .ad-tab[aria-current="page"] .ad-tab-state.is-warn { color: var(--bg); opacity: 1; }
 
 /* ── Szerkesztő: sorok a 7 oszlopos rácson (címke 1–2, mező 3–6) ─────── */
-.page-admin .ad-editor { padding-bottom: 36px; }
-.page-admin .ad-editor:focus { outline: none; }
-.page-admin .ad-row {
+:is(.page-admin, .ad-scope) .ad-editor { padding-bottom: 36px; }
+:is(.page-admin, .ad-scope) .ad-editor:focus { outline: none; }
+:is(.page-admin, .ad-scope) .ad-row {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
     align-items: start;
     padding: 18px 0;
     border-bottom: 1px solid var(--grid-line);
 }
-.page-admin .ad-row-label {
+:is(.page-admin, .ad-scope) .ad-row-label {
     grid-column: 1 / 3;
     display: flex;
     flex-wrap: wrap;
@@ -3444,8 +3595,8 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     padding-right: var(--ad-gap);
     min-width: 0;
 }
-.page-admin .ad-row-control { grid-column: 3 / 7; min-width: 0; padding-right: var(--cell-x); }
-.page-admin .ad-label {
+:is(.page-admin, .ad-scope) .ad-row-control { grid-column: 3 / 7; min-width: 0; padding-right: var(--cell-x); }
+:is(.page-admin, .ad-scope) .ad-label {
     display: block;
     margin: 0;
     font-size: 11px;
@@ -3455,14 +3606,14 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     text-transform: uppercase;
     color: var(--ink-2);
 }
-.page-admin .ad-pair {
+:is(.page-admin, .ad-scope) .ad-pair {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0 var(--ad-gap);
     align-items: start;
 }
-.page-admin .ad-field { display: flex; flex-direction: column; min-width: 0; }
-.page-admin .ad-tag {
+:is(.page-admin, .ad-scope) .ad-field { display: flex; flex-direction: column; min-width: 0; }
+:is(.page-admin, .ad-scope) .ad-tag {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -3474,8 +3625,8 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     text-transform: uppercase;
     color: var(--ink-2);
 }
-.page-admin .ad-input,
-.page-admin .ad-area {
+:is(.page-admin, .ad-scope) .ad-input,
+:is(.page-admin, .ad-scope) .ad-area {
     display: block;
     width: 100%;
     margin: 0;
@@ -3492,23 +3643,23 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     -webkit-appearance: none;
     appearance: none;
 }
-.page-admin .ad-input { min-height: 44px; }
-.page-admin .ad-area { min-height: 96px; resize: none; overflow: hidden; }
-.page-admin .ad-input::placeholder,
-.page-admin .ad-area::placeholder { color: var(--ink-2); opacity: 0.65; }
-.page-admin .ad-input:focus,
-.page-admin .ad-area:focus { outline: none; }
-.page-admin .ad-input:focus-visible,
-.page-admin .ad-area:focus-visible {
+:is(.page-admin, .ad-scope) .ad-input { min-height: 44px; }
+:is(.page-admin, .ad-scope) .ad-area { min-height: 96px; resize: none; overflow: hidden; }
+:is(.page-admin, .ad-scope) .ad-input::placeholder,
+:is(.page-admin, .ad-scope) .ad-area::placeholder { color: var(--ink-2); opacity: 0.65; }
+:is(.page-admin, .ad-scope) .ad-input:focus,
+:is(.page-admin, .ad-scope) .ad-area:focus { outline: none; }
+:is(.page-admin, .ad-scope) .ad-input:focus-visible,
+:is(.page-admin, .ad-scope) .ad-area:focus-visible {
     outline: 2px solid var(--ink);
     outline-offset: -2px;
     border-bottom-color: var(--ink);
 }
-.page-admin .ad-input.is-invalid,
-.page-admin .ad-area.is-invalid { border-bottom-color: var(--accent); }
-.page-admin .ad-input.is-invalid:focus-visible,
-.page-admin .ad-area.is-invalid:focus-visible { outline-color: var(--accent); }
-.page-admin .ad-field-foot {
+:is(.page-admin, .ad-scope) .ad-input.is-invalid,
+:is(.page-admin, .ad-scope) .ad-area.is-invalid { border-bottom-color: var(--accent); }
+:is(.page-admin, .ad-scope) .ad-input.is-invalid:focus-visible,
+:is(.page-admin, .ad-scope) .ad-area.is-invalid:focus-visible { outline-color: var(--accent); }
+:is(.page-admin, .ad-scope) .ad-field-foot {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
@@ -3516,15 +3667,15 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     min-height: 18px;
     padding-top: 3px;
 }
-.page-admin .ad-err {
+:is(.page-admin, .ad-scope) .ad-err {
     margin: 0;
     font-family: var(--font-text);
     font-size: 0.82rem;
     line-height: 1.3;
     color: var(--accent);
 }
-.page-admin .ad-err:empty { display: none; }
-.page-admin .ad-count {
+:is(.page-admin, .ad-scope) .ad-err:empty { display: none; }
+:is(.page-admin, .ad-scope) .ad-count {
     margin-left: auto;
     font-family: var(--font-text);
     font-size: 11px;
@@ -3532,15 +3683,15 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     color: var(--ink-2);
     white-space: nowrap;
 }
-.page-admin .ad-count[hidden] { display: none; }
-.page-admin .ad-count.is-over { color: var(--accent); }
-.page-admin .ad-help {
+:is(.page-admin, .ad-scope) .ad-count[hidden] { display: none; }
+:is(.page-admin, .ad-scope) .ad-count.is-over { color: var(--accent); }
+:is(.page-admin, .ad-scope) .ad-help {
     margin: 4px 0 0;
     font-size: 0.82rem;
     line-height: 1.4;
     color: var(--ink-2);
 }
-.page-admin .ad-missing {
+:is(.page-admin, .ad-scope) .ad-missing {
     display: inline-block;
     padding: 2px 6px;
     border: 1px solid var(--accent);
@@ -3552,10 +3703,10 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     text-transform: uppercase;
     white-space: nowrap;
 }
-.page-admin .ad-missing[hidden] { display: none; }
+:is(.page-admin, .ad-scope) .ad-missing[hidden] { display: none; }
 
 /* ── Listák (Koncertek, Projektek): sor + nyitható test ────────────────── */
-.page-admin .ad-year {
+:is(.page-admin, .ad-scope) .ad-year {
     display: flex;
     align-items: baseline;
     gap: 12px;
@@ -3568,21 +3719,21 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     text-transform: uppercase;
     color: var(--ink-2);
 }
-.page-admin .ad-year-count {
+:is(.page-admin, .ad-scope) .ad-year-count {
     font-size: 11px;
     font-weight: 400;
     letter-spacing: 0.06em;
     text-transform: none;
     color: var(--ink-2);
 }
-.page-admin .ad-list { list-style: none; margin: 0; padding: 0; }
-.page-admin .ad-item { border-bottom: 1px solid var(--grid-line); }
-.page-admin .ad-item-row {
+:is(.page-admin, .ad-scope) .ad-list { list-style: none; margin: 0; padding: 0; }
+:is(.page-admin, .ad-scope) .ad-item { border-bottom: 1px solid var(--grid-line); }
+:is(.page-admin, .ad-scope) .ad-item-row {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
     align-items: center;
 }
-.page-admin .ad-item-toggle {
+:is(.page-admin, .ad-scope) .ad-item-toggle {
     grid-column: 1 / 6;
     display: flex;
     flex-wrap: wrap;
@@ -3600,13 +3751,13 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
 }
-.page-admin .ad-item-toggle:hover .ad-item-title {
+:is(.page-admin, .ad-scope) .ad-item-toggle:hover .ad-item-title {
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;
 }
-.page-admin .ad-item-toggle:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
-.page-admin .ad-item-meta {
+:is(.page-admin, .ad-scope) .ad-item-toggle:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+:is(.page-admin, .ad-scope) .ad-item-meta {
     flex: 0 0 auto;
     font-size: 11px;
     font-weight: 700;
@@ -3615,7 +3766,7 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
-.page-admin .ad-item-title {
+:is(.page-admin, .ad-scope) .ad-item-title {
     min-width: 0;
     font-weight: 700;
     font-size: 1rem;
@@ -3623,9 +3774,9 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     color: var(--ink);
     overflow-wrap: anywhere;
 }
-.page-admin .ad-item-title.is-empty { font-weight: 400; font-style: italic; color: var(--ink-2); }
-.page-admin .ad-item-sub { font-size: 0.86rem; line-height: 1.3; color: var(--ink-2); overflow-wrap: anywhere; }
-.page-admin .ad-chip {
+:is(.page-admin, .ad-scope) .ad-item-title.is-empty { font-weight: 400; font-style: italic; color: var(--ink-2); }
+:is(.page-admin, .ad-scope) .ad-item-sub { font-size: 0.86rem; line-height: 1.3; color: var(--ink-2); overflow-wrap: anywhere; }
+:is(.page-admin, .ad-scope) .ad-chip {
     display: inline-block;
     padding: 2px 6px;
     border: 1px solid var(--rule);
@@ -3637,8 +3788,8 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     color: var(--ink-2);
     white-space: nowrap;
 }
-.page-admin .ad-chip[hidden] { display: none; }
-.page-admin .ad-tools {
+:is(.page-admin, .ad-scope) .ad-chip[hidden] { display: none; }
+:is(.page-admin, .ad-scope) .ad-tools {
     grid-column: 6 / 8;
     display: flex;
     flex-wrap: wrap;
@@ -3648,7 +3799,7 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     padding-right: var(--cell-x);
     min-width: 0;
 }
-.page-admin .ad-tool {
+:is(.page-admin, .ad-scope) .ad-tool {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -3666,68 +3817,68 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
 }
-.page-admin .ad-tool:hover:not([disabled]) { background: var(--ink); border-color: var(--ink); color: var(--bg); }
-.page-admin .ad-tool:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
-.page-admin .ad-tool[disabled] { color: var(--ink-2); border-color: var(--grid-line); background: var(--cream); cursor: default; }
-.page-admin .ad-confirm {
+:is(.page-admin, .ad-scope) .ad-tool:hover:not([disabled]) { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+:is(.page-admin, .ad-scope) .ad-tool:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+:is(.page-admin, .ad-scope) .ad-tool[disabled] { color: var(--ink-2); border-color: var(--grid-line); background: var(--cream); cursor: default; }
+:is(.page-admin, .ad-scope) .ad-confirm {
     display: inline-flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: flex-end;
     gap: 4px 10px;
 }
-.page-admin .ad-confirm-text {
+:is(.page-admin, .ad-scope) .ad-confirm-text {
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--ink-2);
 }
-.page-admin .ad-item-body { padding: 2px 0 6px; border-top: 1px solid var(--grid-line); }
-.page-admin .ad-item-body[hidden] { display: none; }
-.page-admin .ad-item-body .ad-row { padding: 14px 0; }
-.page-admin .ad-item-body .ad-row:last-child { border-bottom: 0; }
-.page-admin .ad-item-body .ad-row-label { padding-left: var(--cell-x); }
+:is(.page-admin, .ad-scope) .ad-item-body { padding: 2px 0 6px; border-top: 1px solid var(--grid-line); }
+:is(.page-admin, .ad-scope) .ad-item-body[hidden] { display: none; }
+:is(.page-admin, .ad-scope) .ad-item-body .ad-row { padding: 14px 0; }
+:is(.page-admin, .ad-scope) .ad-item-body .ad-row:last-child { border-bottom: 0; }
+:is(.page-admin, .ad-scope) .ad-item-body .ad-row-label { padding-left: var(--cell-x); }
 
-.page-admin .ad-prog-list { display: flex; flex-direction: column; }
-.page-admin .ad-prog-item { padding: 10px 0 8px; border-bottom: 1px solid var(--grid-line); }
-.page-admin .ad-prog-item:last-child { border-bottom: 0; }
-.page-admin .ad-prog-fields {
+:is(.page-admin, .ad-scope) .ad-prog-list { display: flex; flex-direction: column; }
+:is(.page-admin, .ad-scope) .ad-prog-item { padding: 10px 0 8px; border-bottom: 1px solid var(--grid-line); }
+:is(.page-admin, .ad-scope) .ad-prog-item:last-child { border-bottom: 0; }
+:is(.page-admin, .ad-scope) .ad-prog-fields {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0 14px;
 }
-.page-admin .ad-prog-item .ad-field-foot { min-height: 16px; }
-.page-admin .ad-prog-item .ad-linkbtn { margin-top: 2px; }
+:is(.page-admin, .ad-scope) .ad-prog-item .ad-field-foot { min-height: 16px; }
+:is(.page-admin, .ad-scope) .ad-prog-item .ad-linkbtn { margin-top: 2px; }
 
 /* ── Koncertek: mester–részlet szerkesztő ─────────────────────────────── */
-.page-admin .ad-conc {
+:is(.page-admin, .ad-scope) .ad-conc {
     display: grid;
     grid-template-columns: minmax(280px, 38%) minmax(0, 1fr);
     align-items: start;
 }
-.page-admin .ad-conc-list-col {
+:is(.page-admin, .ad-scope) .ad-conc-list-col {
     min-width: 0;
     border-right: 1px solid var(--grid-line);
 }
-.page-admin .ad-conc-tools { display: flex; flex-direction: column; }
-.page-admin .ad-conc-searchwrap {
+:is(.page-admin, .ad-scope) .ad-conc-tools { display: flex; flex-direction: column; }
+:is(.page-admin, .ad-scope) .ad-conc-searchwrap {
     padding: 8px var(--cell-x);
     border-bottom: 1px solid var(--grid-line);
 }
-.page-admin .ad-conc-search {
+:is(.page-admin, .ad-scope) .ad-conc-search {
     min-height: 38px;
     padding: 6px 2px;
     font-size: 1rem;
 }
-.page-admin .ad-conc-search::-webkit-search-cancel-button { cursor: pointer; }
-.page-admin .ad-seg {
+:is(.page-admin, .ad-scope) .ad-conc-search::-webkit-search-cancel-button { cursor: pointer; }
+:is(.page-admin, .ad-scope) .ad-seg {
     display: flex;
     flex-wrap: wrap;
     padding: 10px var(--cell-x);
     border-bottom: 1px solid var(--grid-line);
 }
-.page-admin .ad-seg-btn {
+:is(.page-admin, .ad-scope) .ad-seg-btn {
     margin: 0 0 0 -1px;
     min-height: 34px;
     padding: 0 12px;
@@ -3744,23 +3895,23 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
 }
-.page-admin .ad-seg-btn:first-child { margin-left: 0; }
-.page-admin .ad-seg-btn:hover { color: var(--ink); }
-.page-admin .ad-seg-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; position: relative; z-index: 1; }
-.page-admin .ad-seg-btn[aria-pressed="true"] {
+:is(.page-admin, .ad-scope) .ad-seg-btn:first-child { margin-left: 0; }
+:is(.page-admin, .ad-scope) .ad-seg-btn:hover { color: var(--ink); }
+:is(.page-admin, .ad-scope) .ad-seg-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; position: relative; z-index: 1; }
+:is(.page-admin, .ad-scope) .ad-seg-btn[aria-pressed="true"] {
     background: var(--ink);
     border-color: var(--ink);
     color: var(--bg);
 }
-.page-admin .ad-conc-list {
+:is(.page-admin, .ad-scope) .ad-conc-list {
     max-height: max(320px, calc(100vh - 260px));
     overflow-y: auto;
     overscroll-behavior: contain;
 }
-.page-admin .ad-conc-list .ad-year { padding: 14px var(--cell-x) 8px; }
-.page-admin .ad-conc-ul { list-style: none; margin: 0; padding: 0; }
-.page-admin .ad-conc-li { border-bottom: 1px solid var(--grid-line); }
-.page-admin .ad-conc-row {
+:is(.page-admin, .ad-scope) .ad-conc-list .ad-year { padding: 14px var(--cell-x) 8px; }
+:is(.page-admin, .ad-scope) .ad-conc-ul { list-style: none; margin: 0; padding: 0; }
+:is(.page-admin, .ad-scope) .ad-conc-li { border-bottom: 1px solid var(--grid-line); }
+:is(.page-admin, .ad-scope) .ad-conc-row {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
@@ -3779,13 +3930,13 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
 }
-.page-admin .ad-conc-row:hover { background: var(--cream); }
-.page-admin .ad-conc-row:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
-.page-admin .ad-conc-row[aria-current="true"] {
+:is(.page-admin, .ad-scope) .ad-conc-row:hover { background: var(--cream); }
+:is(.page-admin, .ad-scope) .ad-conc-row:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+:is(.page-admin, .ad-scope) .ad-conc-row[aria-current="true"] {
     border-left-color: var(--accent);
     background: color-mix(in srgb, var(--accent) 8%, transparent);
 }
-.page-admin .ad-conc-row-meta {
+:is(.page-admin, .ad-scope) .ad-conc-row-meta {
     flex: 1 1 100%;
     font-family: var(--font-text);
     font-size: 11px;
@@ -3795,7 +3946,7 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     color: var(--ink-2);
     font-variant-numeric: tabular-nums;
 }
-.page-admin .ad-conc-row-title {
+:is(.page-admin, .ad-scope) .ad-conc-row-title {
     flex: 1 1 100%;
     min-width: 0;
     font-family: var(--font-text);
@@ -3804,8 +3955,8 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     line-height: 1.3;
     overflow-wrap: anywhere;
 }
-.page-admin .ad-conc-row-title.is-empty { font-weight: 400; font-style: italic; color: var(--ink-2); }
-.page-admin .ad-conc-row-sub {
+:is(.page-admin, .ad-scope) .ad-conc-row-title.is-empty { font-weight: 400; font-style: italic; color: var(--ink-2); }
+:is(.page-admin, .ad-scope) .ad-conc-row-sub {
     flex: 0 1 auto;
     min-width: 0;
     font-family: var(--font-text);
@@ -3814,22 +3965,22 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     color: var(--ink-2);
     overflow-wrap: anywhere;
 }
-.page-admin .ad-conc-row-sub[hidden] { display: none; }
-.page-admin .ad-conc-row .ad-chip { flex: 0 0 auto; }
-.page-admin .ad-conc-detail {
+:is(.page-admin, .ad-scope) .ad-conc-row-sub[hidden] { display: none; }
+:is(.page-admin, .ad-scope) .ad-conc-row .ad-chip { flex: 0 0 auto; }
+:is(.page-admin, .ad-scope) .ad-conc-detail {
     min-width: 0;
     padding: 0 var(--cell-x) 10px var(--ad-gap);
 }
-.page-admin .ad-conc-placeholder { padding: clamp(30px, 8vh, 64px) 0; }
-.page-admin .ad-conc-placeholder p {
+:is(.page-admin, .ad-scope) .ad-conc-placeholder { padding: clamp(30px, 8vh, 64px) 0; }
+:is(.page-admin, .ad-scope) .ad-conc-placeholder p {
     margin: 0;
     font-family: var(--font-text);
     font-size: 1rem;
     line-height: 1.5;
     color: var(--ink-2);
 }
-.page-admin .ad-conc-back { display: none; }
-.page-admin .ad-conc-head {
+:is(.page-admin, .ad-scope) .ad-conc-back { display: none; }
+:is(.page-admin, .ad-scope) .ad-conc-head {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
@@ -3837,14 +3988,14 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     gap: 8px 16px;
     padding: 16px 0 4px;
 }
-.page-admin .ad-conc-head-main {
+:is(.page-admin, .ad-scope) .ad-conc-head-main {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 6px 12px;
     min-width: 0;
 }
-.page-admin .ad-conc-head-title {
+:is(.page-admin, .ad-scope) .ad-conc-head-title {
     margin: 0;
     min-width: 0;
     font-family: var(--font-text);
@@ -3854,7 +4005,7 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     color: var(--ink);
     overflow-wrap: anywhere;
 }
-.page-admin .ad-conc-head-tools {
+:is(.page-admin, .ad-scope) .ad-conc-head-tools {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -3862,8 +4013,8 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     gap: 4px 10px;
     min-width: 0;
 }
-.page-admin .ad-tr { padding: 0 0 10px; }
-.page-admin .ad-tr-summary {
+:is(.page-admin, .ad-scope) .ad-tr { padding: 0 0 10px; }
+:is(.page-admin, .ad-scope) .ad-tr-summary {
     margin: 0;
     font-family: var(--font-text);
     font-size: 11px;
@@ -3873,7 +4024,7 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     text-transform: uppercase;
     color: var(--ink-2);
 }
-.page-admin .ad-tr-missing {
+:is(.page-admin, .ad-scope) .ad-tr-missing {
     margin: 4px 0 0;
     font-family: var(--font-text);
     font-size: 0.84rem;
@@ -3881,9 +4032,9 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     color: var(--accent);
     overflow-wrap: anywhere;
 }
-.page-admin .ad-tr-missing[hidden] { display: none; }
-.page-admin .ad-sec { padding: 0 0 6px; }
-.page-admin .ad-sec-title {
+:is(.page-admin, .ad-scope) .ad-tr-missing[hidden] { display: none; }
+:is(.page-admin, .ad-scope) .ad-sec { padding: 0 0 6px; }
+:is(.page-admin, .ad-scope) .ad-sec-title {
     margin: 0;
     padding: 14px 0 8px;
     border-bottom: 1px solid var(--grid-line);
@@ -3895,15 +4046,15 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     text-transform: uppercase;
     color: var(--ink-2);
 }
-.page-admin .ad-sec > :not(.ad-sec-title) { padding: 12px 0; }
-.page-admin .ad-cgrid2 {
+:is(.page-admin, .ad-scope) .ad-sec > :not(.ad-sec-title) { padding: 12px 0; }
+:is(.page-admin, .ad-scope) .ad-cgrid2 {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0 var(--ad-gap);
     align-items: start;
 }
-.page-admin .ad-bi { min-width: 0; }
-.page-admin .ad-bi-head {
+:is(.page-admin, .ad-scope) .ad-bi { min-width: 0; }
+:is(.page-admin, .ad-scope) .ad-bi-head {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -3912,7 +4063,7 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     min-height: 24px;
     margin-bottom: 2px;
 }
-.page-admin .ad-bi-actions {
+:is(.page-admin, .ad-scope) .ad-bi-actions {
     display: inline-flex;
     flex-wrap: wrap;
     align-items: center;
@@ -3920,7 +4071,7 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     gap: 4px 8px;
     margin-left: auto;
 }
-.page-admin .ad-minibtn {
+:is(.page-admin, .ad-scope) .ad-minibtn {
     display: inline-flex;
     align-items: center;
     min-height: 24px;
@@ -3940,10 +4091,10 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
 }
-.page-admin .ad-minibtn:hover { color: var(--accent); border-color: var(--accent); }
-.page-admin .ad-minibtn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-.page-admin .ad-cprog-list { display: flex; flex-direction: column; }
-.page-admin .ad-cprog-item {
+:is(.page-admin, .ad-scope) .ad-minibtn:hover { color: var(--accent); border-color: var(--accent); }
+:is(.page-admin, .ad-scope) .ad-minibtn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+:is(.page-admin, .ad-scope) .ad-cprog-list { display: flex; flex-direction: column; }
+:is(.page-admin, .ad-scope) .ad-cprog-item {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: start;
@@ -3951,30 +4102,41 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     padding: 4px 0 12px;
     border-bottom: 1px solid var(--grid-line);
 }
-.page-admin .ad-cprog-item:last-child { border-bottom: 0; }
-.page-admin .ad-cprog-grid {
+:is(.page-admin, .ad-scope) .ad-cprog-item:last-child { border-bottom: 0; }
+:is(.page-admin, .ad-scope) .ad-cprog-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0 var(--ad-gap);
     align-items: start;
     min-width: 0;
 }
-.page-admin .ad-cprog-del { margin-top: 2px; }
-.page-admin .ad-cprog-addbtn { margin-top: 8px; }
+:is(.page-admin, .ad-scope) .ad-cprog-del { margin-top: 2px; }
+:is(.page-admin, .ad-scope) .ad-cprog-addbtn { margin-top: 8px; }
 
 /* ── Felvételek: mester–részlet szerkesztő (a .ad-conc vázra épül) ────── */
-.page-admin .ad-rec-list {
+:is(.page-admin, .ad-scope) .ad-rec-list {
     max-height: max(320px, calc(100vh - 260px));
     overflow-y: auto;
     overscroll-behavior: contain;
 }
-.page-admin .ad-rec-rowwrap {
+:is(.page-admin, .ad-scope) .ad-rec-rowwrap {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     min-width: 0;
 }
-.page-admin .ad-rec-row-top {
+/* A kijelölt felvétel kártyája a TELJES sor (a szöveg + a ↑↓ sáv is):
+   a háttér és az accent bal sáv a .ad-rec-rowwrap-en, a gombon belül 0,
+   így a tartalom ugyanott marad (wrap 3px + gomb 0 + padding = gomb 3px + padding). */
+:is(.page-admin, .ad-scope) .ad-rec-rowwrap:has(.ad-conc-row[aria-current="true"]) {
+    background: color-mix(in srgb, var(--accent) 8%, transparent);
+    border-left: 3px solid var(--accent);
+}
+:is(.page-admin, .ad-scope) .ad-rec-rowwrap:has(.ad-conc-row[aria-current="true"]) .ad-conc-row {
+    border-left-width: 0;
+    background: transparent;
+}
+:is(.page-admin, .ad-scope) .ad-rec-row-top {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -3982,23 +4144,23 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     flex: 1 1 100%;
     min-width: 0;
 }
-.page-admin .ad-rec-row-top .ad-conc-row-meta { flex: 0 0 auto; }
-.page-admin .ad-rec-row-tools,
-.page-admin .ad-rec-rowtools {
+:is(.page-admin, .ad-scope) .ad-rec-row-top .ad-conc-row-meta { flex: 0 0 auto; }
+:is(.page-admin, .ad-scope) .ad-rec-row-tools,
+:is(.page-admin, .ad-scope) .ad-rec-rowtools {
     display: flex;
     align-items: center;
     gap: 4px;
     padding-right: var(--cell-x);
 }
-.page-admin .ad-rec-rowtools .ad-tool { width: 32px; height: 32px; font-size: 0.9rem; }
-.page-admin .ad-rec-ed-tool { width: 32px; height: 32px; font-size: 0.9rem; }
-.page-admin .ad-rec-paste {
+:is(.page-admin, .ad-scope) .ad-rec-rowtools .ad-tool { width: 32px; height: 32px; font-size: 0.9rem; }
+:is(.page-admin, .ad-scope) .ad-rec-ed-tool { width: 32px; height: 32px; font-size: 0.9rem; }
+:is(.page-admin, .ad-scope) .ad-rec-paste {
     min-height: 56px;
     padding: 14px 4px;
     font-size: 1.05rem;
     line-height: 1.35;
 }
-.page-admin .ad-rec-match {
+:is(.page-admin, .ad-scope) .ad-rec-match {
     margin: 0;
     padding-top: 8px !important;
     font-family: var(--font-text);
@@ -4010,8 +4172,8 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     color: var(--ink-2);
     overflow-wrap: anywhere;
 }
-.page-admin .ad-rec-match[hidden] { display: none; }
-.page-admin .ad-rec-preview {
+:is(.page-admin, .ad-scope) .ad-rec-match[hidden] { display: none; }
+:is(.page-admin, .ad-scope) .ad-rec-preview {
     position: relative;
     width: 100%;
     max-width: 720px;
@@ -4020,47 +4182,47 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     overflow: hidden;
     background: var(--ink);
 }
-.page-admin .ad-rec-preview[hidden] { display: none; }
-.page-admin .ad-rec-preview iframe,
-.page-admin .ad-rec-preview video {
+:is(.page-admin, .ad-scope) .ad-rec-preview[hidden] { display: none; }
+:is(.page-admin, .ad-scope) .ad-rec-preview iframe,
+:is(.page-admin, .ad-scope) .ad-rec-preview video {
     display: block;
     width: 100%;
     height: 100%;
     border: 0;
 }
-.page-admin .ad-rec-preview video { object-fit: cover; }
-.page-admin .ad-sec > .ad-rec-match,
-.page-admin .ad-sec > .ad-rec-preview { padding: 0; }
+:is(.page-admin, .ad-scope) .ad-rec-preview video { object-fit: cover; }
+:is(.page-admin, .ad-scope) .ad-sec > .ad-rec-match,
+:is(.page-admin, .ad-scope) .ad-sec > .ad-rec-preview { padding: 0; }
 
 /* ── Életrajz: mester–részlet szerkesztő (a .ad-conc vázra épül) ──────── */
-.page-admin .ad-ele-list {
+:is(.page-admin, .ad-scope) .ad-ele-list {
     max-height: max(320px, calc(100vh - 260px));
     overflow-y: auto;
     overscroll-behavior: contain;
 }
-.page-admin .ad-ele-rowwrap {
+:is(.page-admin, .ad-scope) .ad-ele-rowwrap {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     min-width: 0;
 }
-.page-admin .ad-ele-rowtools {
+:is(.page-admin, .ad-scope) .ad-ele-rowtools {
     display: flex;
     align-items: center;
     gap: 4px;
     padding-right: var(--cell-x);
 }
-.page-admin .ad-ele-rowtools .ad-tool { width: 32px; height: 32px; font-size: 0.9rem; }
-.page-admin .ad-ele-ed-tool { width: 32px; height: 32px; font-size: 0.9rem; }
-.page-admin .ad-ele-item-heads,
-.page-admin .ad-ele-itemrow {
+:is(.page-admin, .ad-scope) .ad-ele-rowtools .ad-tool { width: 32px; height: 32px; font-size: 0.9rem; }
+:is(.page-admin, .ad-scope) .ad-ele-ed-tool { width: 32px; height: 32px; font-size: 0.9rem; }
+:is(.page-admin, .ad-scope) .ad-ele-item-heads,
+:is(.page-admin, .ad-scope) .ad-ele-itemrow {
     display: grid;
     grid-template-columns: 132px minmax(0, 1fr) minmax(0, 1fr) auto;
     gap: 0 var(--ad-gap);
     align-items: start;
     min-width: 0;
 }
-.page-admin .ad-ele-item-heads {
+:is(.page-admin, .ad-scope) .ad-ele-item-heads {
     padding: 0 0 4px;
     font-family: var(--font-text);
     font-size: 10px;
@@ -4070,13 +4232,13 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     text-transform: uppercase;
     color: var(--ink-2);
 }
-.page-admin .ad-ele-itemrow {
+:is(.page-admin, .ad-scope) .ad-ele-itemrow {
     padding: 12px 0 2px;
     border-top: 1px solid var(--grid-line);
 }
-.page-admin .ad-ele-itemrow .ad-field-foot { min-height: 16px; }
-.page-admin .ad-ele-encell { display: flex; flex-direction: column; min-width: 0; }
-.page-admin .ad-ele-enhead {
+:is(.page-admin, .ad-scope) .ad-ele-itemrow .ad-field-foot { min-height: 16px; }
+:is(.page-admin, .ad-scope) .ad-ele-encell { display: flex; flex-direction: column; min-width: 0; }
+:is(.page-admin, .ad-scope) .ad-ele-enhead {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -4084,14 +4246,14 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     gap: 4px 8px;
     min-height: 24px;
 }
-.page-admin .ad-ele-itemtools {
+:is(.page-admin, .ad-scope) .ad-ele-itemtools {
     display: flex;
     justify-content: flex-end;
     align-items: flex-start;
     padding-top: 20px;
 }
-.page-admin .ad-ele-itemdel { width: 38px; height: 38px; font-size: 1.1rem; }
-.page-admin .ad-ele-confirmbar {
+:is(.page-admin, .ad-scope) .ad-ele-itemdel { width: 38px; height: 38px; font-size: 1.1rem; }
+:is(.page-admin, .ad-scope) .ad-ele-confirmbar {
     grid-column: 1 / -1;
     display: flex;
     flex-wrap: wrap;
@@ -4099,29 +4261,72 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     gap: 6px 12px;
     padding: 8px 0 4px;
 }
-.page-admin .ad-ele-itemaddrow { padding: 10px 0 2px !important; }
-.page-admin .ad-ele-itemempty { margin: 0; }
+:is(.page-admin, .ad-scope) .ad-ele-itemaddrow { padding: 10px 0 2px !important; }
+:is(.page-admin, .ad-scope) .ad-ele-itemempty { margin: 0; }
+
+/* ── Elérhetőség: közösségi linkek listája (Név + URL + ×) ──────────────── */
+:is(.page-admin, .ad-scope) .ad-social-list { display: flex; flex-direction: column; min-width: 0; }
+:is(.page-admin, .ad-scope) .ad-social-row {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.45fr) auto;
+    gap: 0 var(--ad-gap);
+    align-items: start;
+    min-width: 0;
+    padding: 12px 0 2px;
+    border-top: 1px solid var(--grid-line);
+}
+:is(.page-admin, .ad-scope) .ad-social-row:first-child { border-top: 0; padding-top: 0; }
+:is(.page-admin, .ad-scope) .ad-social-row .ad-field-foot { min-height: 16px; }
+:is(.page-admin, .ad-scope) .ad-social-tools {
+    display: flex;
+    justify-content: flex-end;
+    align-items: flex-start;
+    padding-top: 20px;
+}
+:is(.page-admin, .ad-scope) .ad-social-del { width: 38px; height: 38px; font-size: 1.1rem; }
+:is(.page-admin, .ad-scope) .ad-social-confirmbar {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    padding: 8px 0 4px;
+}
+:is(.page-admin, .ad-scope) .ad-social-addrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    padding: 12px 0 2px;
+}
+:is(.page-admin, .ad-scope) .ad-social-count {
+    font-family: var(--font-text);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: var(--ink-2);
+}
+:is(.page-admin, .ad-scope) .ad-social-empty { margin: 0; }
 
 /* ── Projektek: mester–részlet szerkesztő (a .ad-conc vázra épül) ─────── */
-.page-admin .ad-proj-list {
+:is(.page-admin, .ad-scope) .ad-proj-list {
     max-height: max(320px, calc(100vh - 260px));
     overflow-y: auto;
     overscroll-behavior: contain;
 }
-.page-admin .ad-proj-row {
+:is(.page-admin, .ad-scope) .ad-proj-row {
     display: grid;
     grid-template-columns: 44px minmax(0, 1fr);
     align-items: center;
     gap: 0 12px;
 }
-.page-admin .ad-proj-rowtext {
+:is(.page-admin, .ad-scope) .ad-proj-rowtext {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     gap: 2px 10px;
     min-width: 0;
 }
-.page-admin .ad-proj-thumb {
+:is(.page-admin, .ad-scope) .ad-proj-thumb {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -4131,21 +4336,21 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     background: var(--cream);
     border: 1px solid var(--grid-line);
 }
-.page-admin .ad-proj-thumb img {
+:is(.page-admin, .ad-scope) .ad-proj-thumb img {
     display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
 }
-.page-admin .ad-proj-thumb svg {
+:is(.page-admin, .ad-scope) .ad-proj-thumb svg {
     display: block;
     width: 22px;
     height: 22px;
     fill: var(--accent);
     opacity: 0.32;
 }
-.page-admin .ad-proj-help { padding: 0 0 12px !important; margin-top: -8px; }
-.page-admin .ad-proj-preview {
+:is(.page-admin, .ad-scope) .ad-proj-help { padding: 0 0 12px !important; margin-top: -8px; }
+:is(.page-admin, .ad-scope) .ad-proj-preview {
     position: relative;
     display: flex;
     align-items: center;
@@ -4157,35 +4362,35 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     background: var(--cream);
     border: 1px solid var(--grid-line);
 }
-.page-admin .ad-proj-preview img {
+:is(.page-admin, .ad-scope) .ad-proj-preview img {
     display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
 }
-.page-admin .ad-sec > .ad-proj-preview { padding: 0; margin: 4px 0 14px; }
-.page-admin .ad-proj-preview svg {
+:is(.page-admin, .ad-scope) .ad-sec > .ad-proj-preview { padding: 0; margin: 4px 0 14px; }
+:is(.page-admin, .ad-scope) .ad-proj-preview svg {
     display: block;
     width: 48px;
     height: 48px;
     fill: var(--accent);
     opacity: 0.32;
 }
-.page-admin .ad-proj-photoactions {
+:is(.page-admin, .ad-scope) .ad-proj-photoactions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px 14px;
 }
-.page-admin .ad-proj-focus { max-width: 420px; }
-.page-admin .ad-proj-focusrow {
+:is(.page-admin, .ad-scope) .ad-proj-focus { max-width: 420px; }
+:is(.page-admin, .ad-scope) .ad-proj-focusrow {
     display: grid;
     grid-template-columns: 78px minmax(0, 1fr) 48px;
     align-items: center;
     gap: 0 10px;
     padding: 8px 0 0;
 }
-.page-admin .ad-proj-focuslabel {
+:is(.page-admin, .ad-scope) .ad-proj-focuslabel {
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.12em;
@@ -4194,30 +4399,30 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     color: var(--ink-2);
     white-space: nowrap;
 }
-.page-admin .ad-proj-range {
+:is(.page-admin, .ad-scope) .ad-proj-range {
     width: 100%;
     min-height: 32px;
     margin: 0;
     accent-color: var(--accent);
 }
-.page-admin .ad-proj-focusout {
+:is(.page-admin, .ad-scope) .ad-proj-focusout {
     text-align: right;
     font-size: 0.86rem;
     font-variant-numeric: tabular-nums;
     color: var(--ink-2);
 }
-.page-admin .ad-proj-msg {
+:is(.page-admin, .ad-scope) .ad-proj-msg {
     margin: 0;
     font-size: 0.9rem;
     line-height: 1.4;
     color: var(--ink-2);
 }
-.page-admin .ad-proj-msg:empty { display: none; }
-.page-admin .ad-proj-msg.is-error { color: var(--accent); }
-.page-admin .ad-proj-msg.is-ok { color: var(--ink-2); }
-.page-admin .ad-add-wrap { padding: 6px 0 0; }
+:is(.page-admin, .ad-scope) .ad-proj-msg:empty { display: none; }
+:is(.page-admin, .ad-scope) .ad-proj-msg.is-error { color: var(--accent); }
+:is(.page-admin, .ad-scope) .ad-proj-msg.is-ok { color: var(--ink-2); }
+:is(.page-admin, .ad-scope) .ad-add-wrap { padding: 6px 0 0; }
 
-.page-admin .ad-add {
+:is(.page-admin, .ad-scope) .ad-add {
     display: flex;
     align-items: center;
     justify-content: flex-start;
@@ -4238,13 +4443,13 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
 }
-.page-admin .ad-add:hover { color: var(--accent); }
-.page-admin .ad-add:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+:is(.page-admin, .ad-scope) .ad-add:hover { color: var(--accent); }
+:is(.page-admin, .ad-scope) .ad-add:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 
 /* ── Üres állapot, betöltés ────────────────────────────────────────────── */
-.page-admin .ad-empty { padding: clamp(40px, 9vh, 88px) var(--cell-x); }
-.page-admin .ad-empty p { margin: 0; max-width: 46ch; font-size: 1.05rem; line-height: 1.6; color: var(--ink-2); }
-.page-admin .ad-loading {
+:is(.page-admin, .ad-scope) .ad-empty { padding: clamp(40px, 9vh, 88px) var(--cell-x); }
+:is(.page-admin, .ad-scope) .ad-empty p { margin: 0; max-width: 46ch; font-size: 1.05rem; line-height: 1.6; color: var(--ink-2); }
+:is(.page-admin, .ad-scope) .ad-loading {
     margin: 0;
     padding: clamp(36px, 8vh, 76px) var(--cell-x);
     font-size: 1.05rem;
@@ -4253,37 +4458,37 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
 }
 
 /* ── Belépés (kijelentkezve): középre zárt, max 34ch oszlop ───────────── */
-.page-admin .ad-login {
+:is(.page-admin, .ad-scope) .ad-login {
     display: block;
     max-width: calc(34ch + 40px);
     margin: 0 auto;
     padding: clamp(44px, 10vh, 110px) 20px 80px;
 }
-.page-admin .ad-login-inner { max-width: 34ch; }
+:is(.page-admin, .ad-scope) .ad-login-inner { max-width: 34ch; }
 /* A belépő lockup: [nagy tulipán] [Admin + alatta Csak Rebekának.].
    A tulipán a szövegblokk teljes magasságát kitölti (Admin felső szélétől a
    felirat aljáig): F*1.05 (a cím line-boxa) + 10px (felirat felső margó)
    + 13.5px (12px-es felirat 1.1 line-height). */
-.page-admin .ad-login-lockup {
+:is(.page-admin, .ad-scope) .ad-login-lockup {
     --ad-lockup-h: calc(clamp(2rem, 3.4vw, 2.6rem) * 1.05 + 23.5px);
     display: flex;
     align-items: flex-start;
     gap: clamp(10px, 1.2vw, 18px);
 }
-.page-admin .ad-login-lockup .ad-tulip {
+:is(.page-admin, .ad-scope) .ad-login-lockup .ad-tulip {
     flex: none;
     width: var(--ad-lockup-h);
     height: var(--ad-lockup-h);
     margin: 0;
     fill: var(--accent);
 }
-.page-admin .ad-login-heading {
+:is(.page-admin, .ad-scope) .ad-login-heading {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     min-width: 0;
 }
-.page-admin .ad-login-title {
+:is(.page-admin, .ad-scope) .ad-login-title {
     margin: 0;
     font-weight: 400;
     font-size: clamp(2rem, 3.4vw, 2.6rem);
@@ -4291,7 +4496,7 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     letter-spacing: -0.01em;
     color: var(--ink);
 }
-.page-admin .ad-login-sub {
+:is(.page-admin, .ad-scope) .ad-login-sub {
     margin: 10px 0 0;
     font-size: 12px;
     font-weight: 700;
@@ -4301,22 +4506,22 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     color: var(--ink-2);
     white-space: nowrap;
 }
-.page-admin .ad-login-form { display: flex; flex-direction: column; max-width: 34ch; margin-top: clamp(28px, 5vh, 44px); }
-.page-admin .ad-login-form .ad-label { margin-bottom: 4px; }
-.page-admin .ad-login-form .ad-input { min-height: 48px; font-size: 1.1rem; }
-.page-admin .ad-login-form .ad-btn { width: 100%; min-height: 48px; margin-top: 24px; padding: 0 16px; }
-.page-admin .ad-login-msg {
+:is(.page-admin, .ad-scope) .ad-login-form { display: flex; flex-direction: column; max-width: 34ch; margin-top: clamp(28px, 5vh, 44px); }
+:is(.page-admin, .ad-scope) .ad-login-form .ad-label { margin-bottom: 4px; }
+:is(.page-admin, .ad-scope) .ad-login-form .ad-input { min-height: 48px; font-size: 1.1rem; }
+:is(.page-admin, .ad-scope) .ad-login-form .ad-btn { width: 100%; min-height: 48px; margin-top: 24px; padding: 0 16px; }
+:is(.page-admin, .ad-scope) .ad-login-msg {
     min-height: 1.5em;
     margin: 14px 0 0;
     font-size: 0.95rem;
     line-height: 1.45;
     color: var(--accent);
 }
-.page-admin .ad-login-note { margin: 28px 0 0; font-size: 1.02rem; line-height: 1.6; color: var(--ink); }
+:is(.page-admin, .ad-scope) .ad-login-note { margin: 28px 0 0; font-size: 1.02rem; line-height: 1.6; color: var(--ink); }
 
 /* Mobil alsó sáv / láb: asztalon rejtve (a gombok a munkasávban) */
-.page-admin .ad-mbar { display: none; }
-.page-admin .ad-mfoot { display: none; }
+:is(.page-admin, .ad-scope) .ad-mbar { display: none; }
+:is(.page-admin, .ad-scope) .ad-mfoot { display: none; }
 
 /* ═══════════════════════════════════════════════════════════════════════
    MEGJELENÉS SZEKCIÓ (/admin/ lap alja, minden fül tartalma alatt)
@@ -4324,14 +4529,14 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
    egyéni színek (picker + hex) és WCAG kontraszt-kijelzés. Ugyanaz a
    krém + tinta nyelv: hajszálvonalak, 12px tracked uppercase címkék,
    --accent keret a kiválasztott kártyán. ─────────────────────────────── */
-.page-admin .ad-appearance {
+:is(.page-admin, .ad-scope) .ad-appearance {
     --ad-ok: #2f6b3f;
     --ad-bad: #b3261e;
     margin-top: 8px;
     padding: clamp(26px, 4vh, 44px) 0 52px;
     border-top: 1px solid var(--grid-line);
 }
-.page-admin .ad-appearance-head {
+:is(.page-admin, .ad-scope) .ad-appearance-head {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-end;
@@ -4339,8 +4544,8 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     gap: 10px var(--ad-gap);
     padding: 0 var(--cell-x) clamp(18px, 2.8vh, 28px);
 }
-.page-admin .ad-appearance-headtext { min-width: 0; }
-.page-admin .ad-appearance-title {
+:is(.page-admin, .ad-scope) .ad-appearance-headtext { min-width: 0; }
+:is(.page-admin, .ad-scope) .ad-appearance-title {
     margin: 0;
     font-family: var(--font-text);
     font-weight: 400;
@@ -4349,7 +4554,7 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     letter-spacing: -0.01em;
     color: var(--ink);
 }
-.page-admin .ad-appearance-sub {
+:is(.page-admin, .ad-scope) .ad-appearance-sub {
     margin: 8px 0 0;
     font-family: var(--font-text);
     font-size: 12px;
@@ -4359,12 +4564,12 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     text-transform: uppercase;
     color: var(--ink-2);
 }
-.page-admin .ad-appearance-reset { align-self: flex-end; }
-.page-admin .ad-appearance-block {
+:is(.page-admin, .ad-scope) .ad-appearance-reset { align-self: flex-end; }
+:is(.page-admin, .ad-scope) .ad-appearance-block {
     padding: clamp(18px, 2.4vh, 28px) 0;
     border-top: 1px solid var(--grid-line);
 }
-.page-admin .ad-appearance-h {
+:is(.page-admin, .ad-scope) .ad-appearance-h {
     margin: 0 0 14px;
     padding: 0 var(--cell-x);
     font-family: var(--font-text);
@@ -4377,13 +4582,13 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
 }
 
 /* ── Betűkártyák (2 oszlop asztalon, 1 oszlop mobilon) ───────────────── */
-.page-admin .ad-fonts {
+:is(.page-admin, .ad-scope) .ad-fonts {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--ad-gap);
     padding: 0 var(--cell-x);
 }
-.page-admin .ad-font-card {
+:is(.page-admin, .ad-scope) .ad-font-card {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -4403,14 +4608,14 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     -webkit-tap-highlight-color: transparent;
     transition: border-color 160ms ease, background-color 160ms ease;
 }
-.page-admin .ad-font-card:hover { background: var(--cream); }
-.page-admin .ad-font-card:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-.page-admin .ad-font-card[aria-pressed="true"] {
+:is(.page-admin, .ad-scope) .ad-font-card:hover { background: var(--cream); }
+:is(.page-admin, .ad-scope) .ad-font-card:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+:is(.page-admin, .ad-scope) .ad-font-card[aria-pressed="true"] {
     border-color: var(--accent);
     box-shadow: inset 0 0 0 1px var(--accent);
 }
-.page-admin .ad-font-card > span { max-width: 100%; overflow-wrap: anywhere; }
-.page-admin .ad-font-name {
+:is(.page-admin, .ad-scope) .ad-font-card > span { max-width: 100%; overflow-wrap: anywhere; }
+:is(.page-admin, .ad-scope) .ad-font-name {
     font-size: 11px;
     font-weight: 400;
     letter-spacing: 0.16em;
@@ -4418,40 +4623,40 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     text-transform: uppercase;
     color: var(--ink-2);
 }
-.page-admin .ad-font-title {
+:is(.page-admin, .ad-scope) .ad-font-title {
     margin-top: 4px;
     font-size: 1.6rem;
     font-weight: 400;
     line-height: 1.15;
 }
-.page-admin .ad-font-meta {
+:is(.page-admin, .ad-scope) .ad-font-meta {
     font-size: 0.95rem;
     line-height: 1.4;
     color: var(--ink-2);
 }
-.page-admin .ad-font-prose {
+:is(.page-admin, .ad-scope) .ad-font-prose {
     margin-top: 8px;
     font-size: 0.98rem;
     line-height: 1.55;
 }
-.page-admin .ad-font-specimens {
+:is(.page-admin, .ad-scope) .ad-font-specimens {
     display: flex;
     flex-wrap: wrap;
     gap: 2px 16px;
     margin-top: 8px;
     font-size: 0.98rem;
 }
-.page-admin .ad-font-bold { font-weight: 700; }
-.page-admin .ad-font-italic { font-weight: 400; font-style: italic; }
+:is(.page-admin, .ad-scope) .ad-font-bold { font-weight: 700; }
+:is(.page-admin, .ad-scope) .ad-font-italic { font-weight: 400; font-style: italic; }
 
 /* ── Színkombinációk: 5 preset + „Egyedi” (3 oszlop asztalon) ────────── */
-.page-admin .ad-presets {
+:is(.page-admin, .ad-scope) .ad-presets {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--ad-gap);
     padding: 0 var(--cell-x);
 }
-.page-admin .ad-preset {
+:is(.page-admin, .ad-scope) .ad-preset {
     display: flex;
     flex-direction: column;
     align-items: stretch;
@@ -4473,25 +4678,25 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     -webkit-tap-highlight-color: transparent;
     transition: border-color 160ms ease, background-color 160ms ease;
 }
-.page-admin .ad-preset:hover { background: var(--cream); }
-.page-admin .ad-preset:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-.page-admin .ad-preset[aria-pressed="true"],
-.page-admin .ad-preset.is-selected {
+:is(.page-admin, .ad-scope) .ad-preset:hover { background: var(--cream); }
+:is(.page-admin, .ad-scope) .ad-preset:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+:is(.page-admin, .ad-scope) .ad-preset[aria-pressed="true"],
+:is(.page-admin, .ad-scope) .ad-preset.is-selected {
     border-color: var(--accent);
     box-shadow: inset 0 0 0 1px var(--accent);
 }
-.page-admin .ad-preset--custom { cursor: default; }
-.page-admin .ad-preset--custom:hover { background: var(--bg); }
-.page-admin .ad-preset--custom:not(.is-selected) { border-style: dashed; }
-.page-admin .ad-preset-name { overflow-wrap: anywhere; }
-.page-admin .ad-preset-swatch {
+:is(.page-admin, .ad-scope) .ad-preset--custom { cursor: default; }
+:is(.page-admin, .ad-scope) .ad-preset--custom:hover { background: var(--bg); }
+:is(.page-admin, .ad-scope) .ad-preset--custom:not(.is-selected) { border-style: dashed; }
+:is(.page-admin, .ad-scope) .ad-preset-name { overflow-wrap: anywhere; }
+:is(.page-admin, .ad-scope) .ad-preset-swatch {
     display: flex;
     align-items: center;
     gap: 5px;
     padding: 9px 8px;
     border: 1px solid var(--grid-line);
 }
-.page-admin .ad-preset-dot {
+:is(.page-admin, .ad-scope) .ad-preset-dot {
     display: block;
     flex: 0 0 auto;
     width: 14px;
@@ -4501,21 +4706,21 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
 }
 
 /* ── Egyéni színek: soronként picker + hex mező ──────────────────────── */
-.page-admin .ad-colors {
+:is(.page-admin, .ad-scope) .ad-colors {
     display: flex;
     flex-direction: column;
     padding: 0 var(--cell-x);
 }
-.page-admin .ad-color-row {
+:is(.page-admin, .ad-scope) .ad-color-row {
     display: grid;
-    grid-template-columns: minmax(0, 2fr) 44px minmax(0, 150px);
+    grid-template-columns: minmax(0, 1fr) 44px 132px minmax(120px, 1.3fr);
     align-items: center;
     gap: 0 16px;
     padding: 8px 0;
     border-bottom: 1px solid var(--grid-line);
 }
-.page-admin .ad-color-row:last-child { border-bottom: 0; }
-.page-admin .ad-color-pick {
+:is(.page-admin, .ad-scope) .ad-color-row:last-child { border-bottom: 0; }
+:is(.page-admin, .ad-scope) .ad-color-pick {
     width: 44px;
     height: 44px;
     margin: 0;
@@ -4527,11 +4732,13 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     -webkit-appearance: none;
     appearance: none;
 }
-.page-admin .ad-color-pick::-webkit-color-swatch-wrapper { padding: 0; }
-.page-admin .ad-color-pick::-webkit-color-swatch { border: 0; border-radius: 0; }
-.page-admin .ad-color-pick::-moz-color-swatch { border: 0; border-radius: 0; }
-.page-admin .ad-color-pick:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-.page-admin .ad-input.ad-hex {
+:is(.page-admin, .ad-scope) .ad-color-pick::-webkit-color-swatch-wrapper { padding: 0; }
+:is(.page-admin, .ad-scope) .ad-color-pick::-webkit-color-swatch { border: 0; border-radius: 0; }
+:is(.page-admin, .ad-scope) .ad-color-pick::-moz-color-swatch { border: 0; border-radius: 0; }
+:is(.page-admin, .ad-scope) .ad-color-pick:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+:is(.page-admin, .ad-scope) .ad-input.ad-hex {
+    min-width: 132px;
+    width: 100%;
     min-height: 44px;
     padding: 8px 10px;
     border: 1px solid var(--grid-line);
@@ -4540,21 +4747,90 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     letter-spacing: 0.04em;
     text-transform: lowercase;
 }
-.page-admin .ad-input.ad-hex:focus-visible { outline: 2px solid var(--ink); outline-offset: 0; }
-.page-admin .ad-input.ad-hex.is-invalid {
+:is(.page-admin, .ad-scope) .ad-input.ad-hex:focus-visible { outline: 2px solid var(--ink); outline-offset: 0; }
+:is(.page-admin, .ad-scope) .ad-input.ad-hex.is-invalid {
     border-color: var(--ad-bad);
     box-shadow: inset 0 0 0 1px var(--ad-bad);
 }
-.page-admin .ad-input.ad-hex.is-invalid:focus-visible { outline-color: var(--ad-bad); }
+:is(.page-admin, .ad-scope) .ad-input.ad-hex.is-invalid:focus-visible { outline-color: var(--ad-bad); }
+
+/* ── Szín-minta a sor 4. oszlopában (a hex jobb oldalán) ─────────────────
+   Minden elem a theme CSS-tokeneket használja — picker / hex / preset /
+   betűváltás után az applyTheme() azonnal átfesti, külön frissítő kód nincs. */
+:is(.page-admin, .ad-scope) .ad-color-sample {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    min-width: 0;
+    max-width: 100%;
+    font-family: var(--font-text);
+    line-height: 1.2;
+    color: var(--ink);
+}
+:is(.page-admin, .ad-scope) .ad-sample-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 32px;
+    border: 1px solid var(--rule);
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-text);
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    line-height: 1;
+}
+:is(.page-admin, .ad-scope) .ad-color-sample--dim .ad-sample-chip { background: var(--dim); }
+:is(.page-admin, .ad-scope) .ad-sample-text {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--ink);
+}
+:is(.page-admin, .ad-scope) .ad-sample-ink {
+    font-size: 0.98rem;
+    font-weight: 700;
+    letter-spacing: 0;
+}
+:is(.page-admin, .ad-scope) .ad-sample-ink2 {
+    font-size: 0.92rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--ink-2);
+}
+:is(.page-admin, .ad-scope) .ad-sample-rule {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    width: 64px;
+}
+:is(.page-admin, .ad-scope) .ad-sample-rule i {
+    display: block;
+    height: 1px;
+    background: var(--rule);
+}
+:is(.page-admin, .ad-scope) .ad-color-sample--accent .ad-tulip {
+    display: block;
+    flex: none;
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    fill: var(--accent);
+}
 
 /* ── Kontraszt-kijelzés (WCAG): 4.5 alatt piros, fölötte zöld ────────── */
-.page-admin .ad-contrast {
+:is(.page-admin, .ad-scope) .ad-contrast {
     display: flex;
     flex-wrap: wrap;
     gap: 8px clamp(16px, 2.6vw, 34px);
     padding: 16px var(--cell-x) 0;
 }
-.page-admin .ad-contrast-item {
+:is(.page-admin, .ad-scope) .ad-contrast-item {
     display: inline-flex;
     align-items: baseline;
     gap: 8px;
@@ -4567,7 +4843,7 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     text-transform: uppercase;
     color: var(--ink-2);
 }
-.page-admin .ad-contrast-val {
+:is(.page-admin, .ad-scope) .ad-contrast-val {
     font-size: 0.98rem;
     font-weight: 700;
     letter-spacing: 0.02em;
@@ -4575,105 +4851,110 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
     font-variant-numeric: tabular-nums;
     color: var(--ink-2);
 }
-.page-admin .ad-contrast-item.is-ok .ad-contrast-val { color: var(--ad-ok); }
-.page-admin .ad-contrast-item.is-bad .ad-contrast-val,
-.page-admin .ad-contrast-item.is-bad .ad-contrast-label { color: var(--ad-bad); }
+:is(.page-admin, .ad-scope) .ad-contrast-item.is-ok .ad-contrast-val { color: var(--ad-ok); }
+:is(.page-admin, .ad-scope) .ad-contrast-item.is-bad .ad-contrast-val,
+:is(.page-admin, .ad-scope) .ad-contrast-item.is-bad .ad-contrast-label { color: var(--ad-bad); }
 
 @media (max-width: 960px) {
-    .page-admin .ad-appearance { padding: 24px 0 36px; }
-    .page-admin .ad-appearance-head {
+    :is(.page-admin, .ad-scope) .ad-appearance { padding: 24px 0 36px; }
+    :is(.page-admin, .ad-scope) .ad-appearance-head {
         flex-direction: column;
         align-items: flex-start;
         padding: 0 20px 16px;
         gap: 8px;
     }
-    .page-admin .ad-appearance-reset { align-self: flex-start; min-height: 44px; }
-    .page-admin .ad-appearance-h { padding: 0 20px; }
-    .page-admin .ad-fonts { grid-template-columns: 1fr; padding: 0 20px; }
-    .page-admin .ad-font-card { padding: 16px; }
-    .page-admin .ad-font-title { font-size: 1.45rem; }
-    .page-admin .ad-presets { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0 20px; }
-    .page-admin .ad-colors { padding: 0 20px; }
-    .page-admin .ad-color-row { grid-template-columns: minmax(0, 1fr) 44px 112px; gap: 0 10px; }
-    .page-admin .ad-contrast { padding: 14px 20px 0; }
+    :is(.page-admin, .ad-scope) .ad-appearance-reset { align-self: flex-start; min-height: 44px; }
+    :is(.page-admin, .ad-scope) .ad-appearance-h { padding: 0 20px; }
+    :is(.page-admin, .ad-scope) .ad-fonts { grid-template-columns: 1fr; padding: 0 20px; }
+    :is(.page-admin, .ad-scope) .ad-font-card { padding: 16px; }
+    :is(.page-admin, .ad-scope) .ad-font-title { font-size: 1.45rem; }
+    :is(.page-admin, .ad-scope) .ad-presets { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0 20px; }
+    :is(.page-admin, .ad-scope) .ad-colors { padding: 0 20px; }
+    :is(.page-admin, .ad-scope) .ad-color-row { grid-template-columns: minmax(0, 1fr) 44px 132px; gap: 8px 10px; }
+    :is(.page-admin, .ad-scope) .ad-color-sample { grid-column: 1 / -1; }
+    :is(.page-admin, .ad-scope) .ad-contrast { padding: 14px 20px 0; }
 }
 
 @media (max-width: 960px) {
-    .page-admin .ad-bar {
+    :is(.page-admin, .ad-scope) .ad-bar {
         display: block;
         padding: calc(env(safe-area-inset-top, 0px) + 68px) 20px 14px;
     }
-    .page-admin .ad-bar-left { padding-left: 0; }
-    .page-admin .ad-bar-right { display: none; }
-    .page-admin .ad-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 0; }
-    .page-admin .ad-tab {
+    :is(.page-admin, .ad-scope) .ad-bar-left { padding-left: 0; }
+    :is(.page-admin, .ad-scope) .ad-bar-right { display: none; }
+    :is(.page-admin, .ad-scope) .ad-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 0; }
+    :is(.page-admin, .ad-scope) .ad-tab {
         min-height: 68px;
         padding: 10px 10px 9px;
         border-bottom: 1px solid var(--grid-line);
     }
-    .page-admin .ad-tab:nth-child(3n + 1) { border-left: 0; }
-    .page-admin .ad-tab-title { margin-top: 5px; font-size: 0.86rem; }
-    .page-admin .ad-tab-state { padding-top: 6px; font-size: 10px; }
-    .page-admin .ad-row { display: block; padding: 14px 20px; }
-    .page-admin .ad-row-label { padding: 0 0 8px; }
-    .page-admin .ad-row-control { padding: 0; }
-    .page-admin .ad-pair { grid-template-columns: 1fr; gap: 12px 0; }
-    .page-admin .ad-input, .page-admin .ad-area { font-size: 1rem; }
-    .page-admin .ad-item-row { display: flex; flex-direction: column; align-items: stretch; }
-    .page-admin .ad-item-toggle { min-height: 48px; padding: 12px 20px; }
-    .page-admin .ad-tools { padding: 0 20px 10px; justify-content: flex-start; }
-    .page-admin .ad-confirm { justify-content: flex-start; }
-    .page-admin .ad-tool { width: 44px; height: 44px; }
-    .page-admin .ad-linkbtn { min-height: 44px; }
-    .page-admin .ad-year { padding: 18px 20px 8px; }
-    .page-admin .ad-item-body .ad-row { padding: 14px 20px; }
-    .page-admin .ad-item-body .ad-row-label { padding-left: 0; }
-    .page-admin .ad-prog-fields { grid-template-columns: 1fr; gap: 10px 0; }
-    .page-admin .ad-conc { grid-template-columns: minmax(0, 1fr); }
-    .page-admin .ad-conc-list-col { border-right: 0; }
-    .page-admin .ad-conc.is-mobile-detail .ad-conc-list-col { display: none; }
-    .page-admin .ad-conc:not(.is-mobile-detail) .ad-conc-detail { display: none; }
-    .page-admin .ad-conc-list { max-height: none; overflow-y: visible; }
-    .page-admin .ad-conc-add { padding: 0 20px; min-height: 52px; }
-    .page-admin .ad-conc-searchwrap { padding: 10px 20px; }
-    .page-admin .ad-conc-search { min-height: 44px; font-size: 1rem; }
-    .page-admin .ad-seg { padding: 10px 20px; }
-    .page-admin .ad-seg-btn { min-height: 44px; }
-    .page-admin .ad-conc-list .ad-year { padding: 18px 20px 8px; }
-    .page-admin .ad-conc-row { padding: 12px 20px 12px 16px; min-height: 56px; }
-    .page-admin .ad-conc-detail { padding: 0 20px 10px; }
-    .page-admin .ad-conc-back { display: inline-flex; margin-top: 8px; min-height: 44px; }
-    .page-admin .ad-conc-head { padding-top: 10px; }
-    .page-admin .ad-rec-list { max-height: none; overflow-y: visible; }
-    .page-admin .ad-ele-list { max-height: none; overflow-y: visible; }
-    .page-admin .ad-ele-rowtools { padding-right: 20px; }
-    .page-admin .ad-ele-rowtools .ad-tool,
-    .page-admin .ad-ele-ed-tool { width: 44px; height: 44px; }
-    .page-admin .ad-ele-item-heads { display: none; }
-    .page-admin .ad-ele-items { padding: 8px 0 0; }
-    .page-admin .ad-ele-itemrow { grid-template-columns: minmax(0, 1fr); gap: 10px 0; }
-    .page-admin .ad-ele-itemtools { padding-top: 0; justify-content: flex-start; }
-    .page-admin .ad-ele-itemdel { width: 44px; height: 44px; }
-    .page-admin .ad-proj-list { max-height: none; overflow-y: visible; }
-    .page-admin .ad-proj-preview { max-width: none; }
-    .page-admin .ad-proj-focus { max-width: none; }
-    .page-admin .ad-proj-focusrow { grid-template-columns: 74px minmax(0, 1fr) 44px; }
-    .page-admin .ad-proj-focusrow input[type="range"] { min-height: 44px; }
-    .page-admin .ad-rec-row-tools,
-    .page-admin .ad-rec-rowtools { padding-right: 20px; }
-    .page-admin .ad-rec-rowtools .ad-tool,
-    .page-admin .ad-rec-ed-tool { width: 44px; height: 44px; }
-    .page-admin .ad-rec-preview { max-width: none; }
-    .page-admin .ad-cgrid2 { grid-template-columns: 1fr; gap: 12px 0; }
-    .page-admin .ad-bi-actions .ad-linkbtn { min-height: 44px; }
-    .page-admin .ad-cprog-item { grid-template-columns: minmax(0, 1fr); }
-    .page-admin .ad-cprog-grid { grid-template-columns: minmax(0, 1fr); gap: 12px 0; }
-    .page-admin .ad-cprog-del { justify-self: start; }
-    .page-admin .ad-add { padding: 0 20px; min-height: 52px; }
-    .page-admin .ad-notice { padding: 12px 20px; }
-    .page-admin .ad-empty { padding: 40px 20px; }
-    .page-admin .ad-btn { min-height: 44px; }
-    .page-admin .ad-mbar {
+    :is(.page-admin, .ad-scope) .ad-tab:nth-child(3n + 1) { border-left: 0; }
+    :is(.page-admin, .ad-scope) .ad-tab-title { margin-top: 5px; font-size: 0.86rem; }
+    :is(.page-admin, .ad-scope) .ad-tab-state { padding-top: 6px; font-size: 10px; }
+    :is(.page-admin, .ad-scope) .ad-row { display: block; padding: 14px 20px; }
+    :is(.page-admin, .ad-scope) .ad-row-label { padding: 0 0 8px; }
+    :is(.page-admin, .ad-scope) .ad-row-control { padding: 0; }
+    :is(.page-admin, .ad-scope) .ad-pair { grid-template-columns: 1fr; gap: 12px 0; }
+    :is(.page-admin, .ad-scope) .ad-input, :is(.page-admin, .ad-scope) .ad-area { font-size: 1rem; }
+    :is(.page-admin, .ad-scope) .ad-item-row { display: flex; flex-direction: column; align-items: stretch; }
+    :is(.page-admin, .ad-scope) .ad-item-toggle { min-height: 48px; padding: 12px 20px; }
+    :is(.page-admin, .ad-scope) .ad-tools { padding: 0 20px 10px; justify-content: flex-start; }
+    :is(.page-admin, .ad-scope) .ad-confirm { justify-content: flex-start; }
+    :is(.page-admin, .ad-scope) .ad-tool { width: 44px; height: 44px; }
+    :is(.page-admin, .ad-scope) .ad-linkbtn { min-height: 44px; }
+    :is(.page-admin, .ad-scope) .ad-year { padding: 18px 20px 8px; }
+    :is(.page-admin, .ad-scope) .ad-item-body .ad-row { padding: 14px 20px; }
+    :is(.page-admin, .ad-scope) .ad-item-body .ad-row-label { padding-left: 0; }
+    :is(.page-admin, .ad-scope) .ad-prog-fields { grid-template-columns: 1fr; gap: 10px 0; }
+    :is(.page-admin, .ad-scope) .ad-conc { grid-template-columns: minmax(0, 1fr); }
+    :is(.page-admin, .ad-scope) .ad-conc-list-col { border-right: 0; }
+    :is(.page-admin, .ad-scope) .ad-conc.is-mobile-detail .ad-conc-list-col { display: none; }
+    :is(.page-admin, .ad-scope) .ad-conc:not(.is-mobile-detail) .ad-conc-detail { display: none; }
+    :is(.page-admin, .ad-scope) .ad-conc-list { max-height: none; overflow-y: visible; }
+    :is(.page-admin, .ad-scope) .ad-conc-add { padding: 0 20px; min-height: 52px; }
+    :is(.page-admin, .ad-scope) .ad-conc-searchwrap { padding: 10px 20px; }
+    :is(.page-admin, .ad-scope) .ad-conc-search { min-height: 44px; font-size: 1rem; }
+    :is(.page-admin, .ad-scope) .ad-seg { padding: 10px 20px; }
+    :is(.page-admin, .ad-scope) .ad-seg-btn { min-height: 44px; }
+    :is(.page-admin, .ad-scope) .ad-conc-list .ad-year { padding: 18px 20px 8px; }
+    :is(.page-admin, .ad-scope) .ad-conc-row { padding: 12px 20px 12px 16px; min-height: 56px; }
+    :is(.page-admin, .ad-scope) .ad-conc-detail { padding: 0 20px 10px; }
+    :is(.page-admin, .ad-scope) .ad-conc-back { display: inline-flex; margin-top: 8px; min-height: 44px; }
+    :is(.page-admin, .ad-scope) .ad-conc-head { padding-top: 10px; }
+    :is(.page-admin, .ad-scope) .ad-rec-list { max-height: none; overflow-y: visible; }
+    :is(.page-admin, .ad-scope) .ad-ele-list { max-height: none; overflow-y: visible; }
+    :is(.page-admin, .ad-scope) .ad-ele-rowtools { padding-right: 20px; }
+    :is(.page-admin, .ad-scope) .ad-ele-rowtools .ad-tool,
+    :is(.page-admin, .ad-scope) .ad-ele-ed-tool { width: 44px; height: 44px; }
+    :is(.page-admin, .ad-scope) .ad-ele-item-heads { display: none; }
+    :is(.page-admin, .ad-scope) .ad-ele-items { padding: 8px 0 0; }
+    :is(.page-admin, .ad-scope) .ad-ele-itemrow { grid-template-columns: minmax(0, 1fr); gap: 10px 0; }
+    :is(.page-admin, .ad-scope) .ad-ele-itemtools { padding-top: 0; justify-content: flex-start; }
+    :is(.page-admin, .ad-scope) .ad-ele-itemdel { width: 44px; height: 44px; }
+    :is(.page-admin, .ad-scope) .ad-social-row { grid-template-columns: minmax(0, 1fr); gap: 10px 0; }
+    :is(.page-admin, .ad-scope) .ad-social-tools { padding-top: 0; justify-content: flex-start; }
+    :is(.page-admin, .ad-scope) .ad-social-del { width: 44px; height: 44px; }
+    :is(.page-admin, .ad-scope) .ad-social-addrow { padding: 14px 0 4px; }
+    :is(.page-admin, .ad-scope) .ad-proj-list { max-height: none; overflow-y: visible; }
+    :is(.page-admin, .ad-scope) .ad-proj-preview { max-width: none; }
+    :is(.page-admin, .ad-scope) .ad-proj-focus { max-width: none; }
+    :is(.page-admin, .ad-scope) .ad-proj-focusrow { grid-template-columns: 74px minmax(0, 1fr) 44px; }
+    :is(.page-admin, .ad-scope) .ad-proj-focusrow input[type="range"] { min-height: 44px; }
+    :is(.page-admin, .ad-scope) .ad-rec-row-tools,
+    :is(.page-admin, .ad-scope) .ad-rec-rowtools { padding-right: 20px; }
+    :is(.page-admin, .ad-scope) .ad-rec-rowtools .ad-tool,
+    :is(.page-admin, .ad-scope) .ad-rec-ed-tool { width: 44px; height: 44px; }
+    :is(.page-admin, .ad-scope) .ad-rec-preview { max-width: none; }
+    :is(.page-admin, .ad-scope) .ad-cgrid2 { grid-template-columns: 1fr; gap: 12px 0; }
+    :is(.page-admin, .ad-scope) .ad-bi-actions .ad-linkbtn { min-height: 44px; }
+    :is(.page-admin, .ad-scope) .ad-cprog-item { grid-template-columns: minmax(0, 1fr); }
+    :is(.page-admin, .ad-scope) .ad-cprog-grid { grid-template-columns: minmax(0, 1fr); gap: 12px 0; }
+    :is(.page-admin, .ad-scope) .ad-cprog-del { justify-self: start; }
+    :is(.page-admin, .ad-scope) .ad-add { padding: 0 20px; min-height: 52px; }
+    :is(.page-admin, .ad-scope) .ad-notice { padding: 12px 20px; }
+    :is(.page-admin, .ad-scope) .ad-empty { padding: 40px 20px; }
+    :is(.page-admin, .ad-scope) .ad-btn { min-height: 44px; }
+    :is(.page-admin, .ad-scope) .ad-mbar {
         position: sticky;
         bottom: 0;
         z-index: 5;
@@ -4685,22 +4966,22 @@ html.is-editing .m-page-photo { outline: 2px dashed var(--accent); outline-offse
         background: var(--bg);
         border-top: 1px solid var(--grid-line);
     }
-    .page-admin .ad-mbar .ad-status { grid-column: 1 / -1; font-size: 10px; letter-spacing: 0.08em; min-height: 14px; }
-    .page-admin .ad-mbar .ad-linkbtn { grid-column: 1; justify-self: start; min-height: 44px; padding: 0; font-size: 11px; letter-spacing: 0.08em; }
-    .page-admin .ad-mbar .ad-btn { grid-column: 2; justify-self: end; min-width: 148px; padding: 0 14px; font-size: 11px; letter-spacing: 0.1em; }
-    .page-admin .ad-mfoot {
+    :is(.page-admin, .ad-scope) .ad-mbar .ad-status { grid-column: 1 / -1; font-size: 10px; letter-spacing: 0.08em; min-height: 14px; }
+    :is(.page-admin, .ad-scope) .ad-mbar .ad-linkbtn { grid-column: 1; justify-self: start; min-height: 44px; padding: 0; font-size: 11px; letter-spacing: 0.08em; }
+    :is(.page-admin, .ad-scope) .ad-mbar .ad-btn { grid-column: 2; justify-self: end; min-width: 148px; padding: 0 14px; font-size: 11px; letter-spacing: 0.1em; }
+    :is(.page-admin, .ad-scope) .ad-mfoot {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         gap: 4px 18px;
         padding: 18px 20px calc(20px + env(safe-area-inset-bottom, 0px));
     }
-    .page-admin .ad-mfoot .ad-linkbtn { min-height: 44px; }
+    :is(.page-admin, .ad-scope) .ad-mfoot .ad-linkbtn { min-height: 44px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .page-admin .ad-tab,
-    .page-admin .ad-btn { transition: none; }
+    :is(.page-admin, .ad-scope) .ad-tab,
+    :is(.page-admin, .ad-scope) .ad-btn { transition: none; }
 }
 
 /* ── Kijelentkezés az Admin menüpont helyén (csak az /admin/ lapon, bejelentkezve) ──
@@ -4732,4 +5013,71 @@ button.admin-strip {
     text-align: inherit;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   KONCERTEK LAP — szerkesztő nézet (bejelentkezve, edit mód)
+   A /koncertek/ lapon a „Szerkesztés” gombra a naptár rejtve, helyette a
+   <main>-ben (a fejléc alatt) az #e-konc-edit host: ugyanaz a mester–részlet
+   koncert-szerkesztő, mint az /admin/ Koncertek fülén (concerts-editor.js;
+   a host .ad-scope, így az admin .ad-* szabályai érvényesek rá). A hostot az
+   inline-edit.js injektálja, csak edit módban; kijelentkezve semmi nem
+   jelenik meg. Kilépéskor a host eltűnik, a naptár-réteg (a DOM megmarad)
+   újra látszik.
+   ═══════════════════════════════════════════════════════════════════════ */
+.e-konc {
+    position: relative;
+    z-index: 1;
+    display: block;
+    padding-bottom: calc(var(--edit-bar-h, 58px) + 28px);
+}
+/* Szerkesztő módban a naptár-réteg rejtve (a naptár DOM-ja érintetlen). */
+html.is-editing main.page-koncert > .cal,
+html.is-editing main.page-koncert > .k-up,
+html.is-editing .cal-panel { display: none !important; }
+/* A naptár asztali magasság-rögzítése (main.js inline height) szerkesztés
+   módban nem érvényes: a lap természetes görgetéssel él. */
+html.is-editing main.page-koncert {
+    height: auto !important;
+    min-height: calc(100vh - var(--header-h));
+    overflow: visible;
+}
+html.is-editing.page-lock { overflow: auto; scrollbar-gutter: stable; }
+html.is-editing.page-lock body { -webkit-user-select: auto; user-select: auto; }
+/* A koncert-szerkesztő nézetben a fab („Mentés és kilépés”) a jobb oszlop
+   teteje fölé ül: a részlet tetejét lenyomjuk, hogy a fab ne takarja a
+   fejlécet / a Törlés gombot. */
+html.is-editing:has(main.page-koncert) .edit-fab { display: inline-flex; }
+html.is-editing:has(main.page-koncert) .e-konc .ad-conc-detail { padding-top: 56px; }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   FELVÉTELEK LAP — szerkesztő nézet (bejelentkezve, edit mód)
+   A /felvetelek/ lapon a „Szerkesztés” gombra a felvétel-sávok rejtve,
+   helyette a <main>-ben az #e-felv-edit host: ugyanaz a mester–részlet
+   felvétel-szerkesztő, mint az /admin/ Felvételek fülén
+   (recordings-editor.js; a host .ad-scope, így az admin .ad-* szabályai
+   érvényesek rá). A hostot az inline-edit.js injektálja, csak edit módban;
+   kijelentkezve semmi nem jelenik meg. Kilépéskor a host eltűnik, a sávok
+   a szerkesztett modellel újra látszanak.
+   ═══════════════════════════════════════════════════════════════════════ */
+.e-felv {
+    position: relative;
+    z-index: 1;
+    display: block;
+    padding-bottom: calc(var(--edit-bar-h, 58px) + 28px);
+}
+/* Szerkesztő módban a felvétel-sávok (asztali .r-page, mobil .m-page-grid) és
+   a mobil rácsváz rejtve (a sávok DOM-ja érintetlen). */
+html.is-editing .page-felvetelek .r-page,
+html.is-editing .page-felvetelek .m-page .m-page-grid,
+html.is-editing .page-felvetelek > .temp-grid { display: none !important; }
+/* A felvétel-szerkesztő nézetben a fab a jobb oszlop teteje fölé ül: a
+   részlet tetejét lenyomjuk, hogy ne takarja a fejlécet / a Törlés gombot
+   (mint a /koncertek/ szerkesztő nézetben). */
+html.is-editing:has(main.page-felvetelek) .edit-fab { display: inline-flex; }
+html.is-editing:has(main.page-felvetelek) .e-felv .ad-conc-detail { padding-top: 56px; }
+/* Mobilon a fab a „← Vissza a listához” gomb fölé lógna: a részlet tetejét
+   tovább nyomjuk, hogy a vissza-link a fab alatt kezdődjön. */
+@media (max-width: 960px) {
+    html.is-editing:has(main.page-felvetelek) .e-felv .ad-conc-detail { padding-top: 92px; }
 }

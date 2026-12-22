@@ -1,6 +1,14 @@
 {
   "email": "rebi@example.com",
   "phone": "+36 30 000 0000",
-  "instagram": "https://www.instagram.com/",
-  "facebook": "https://www.facebook.com/"
+  "socials": [
+    {
+      "name": "Instagram",
+      "url": "https://www.instagram.com/"
+    },
+    {
+      "name": "Facebook",
+      "url": "https://www.facebook.com/"
+    }
+  ]
 }
