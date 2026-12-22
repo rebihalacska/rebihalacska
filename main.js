@@ -3840,6 +3840,7 @@
                 if (item.photoWidth) img.setAttribute("width", item.photoWidth);
                 if (item.photoHeight) img.setAttribute("height", item.photoHeight);
                 if (item.photoSrcset) img.setAttribute("data-srcset", item.photoSrcset);
+                applyImageZoom(img, item.photoZoom, focus || "50% 20%");
                 fig.appendChild(img);
                 inner.appendChild(fig);
             }
@@ -4610,6 +4611,7 @@
                     if (panel && panel.isConnected) layoutCalPanel(panel);
                 }
             });
+            applyImageZoom(img, item.photoZoom, focus || "50% 20%");
             fig.appendChild(img);
         } else {
             fig.setAttribute("data-ratio", "wide");

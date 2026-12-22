@@ -423,6 +423,11 @@
         };
         if (!isObj(c.koncertek)) c.koncertek = {};
         if (!Array.isArray(c.koncertek.concerts)) c.koncertek.concerts = [];
+        c.koncertek.concerts = c.koncertek.concerts.map(function (cc) {
+            if (!isObj(cc)) return cc;
+            cc.photoZoom = normPhotoZoom(cc.photoZoom);
+            return cc;
+        });
         return c;
     }
     function readStoredDraft() {
@@ -2117,6 +2122,28 @@
         area.style.height = Math.max(34, h) + "px";
     }
 
+    // HU|EN textarea-pár: azonos magasság = a kettő közül a nagyobbik
+    // természetes magassága (bármelyik nő → mindkettő nő).
+    function equalizeAreaPair(a, b) {
+        if (!a || !b || !a.isConnected || !b.isConnected) return;
+        var ba = a.offsetHeight - a.clientHeight;
+        var bb = b.offsetHeight - b.clientHeight;
+        a.style.height = "auto";
+        b.style.height = "auto";
+        var h = Math.max(34,
+            a.scrollHeight + (ba > 0 ? ba : 0),
+            b.scrollHeight + (bb > 0 ? bb : 0));
+        a.style.height = h + "px";
+        b.style.height = h + "px";
+    }
+    function equalizeListBiPairs(root) {
+        if (!root || !root.querySelectorAll) return;
+        root.querySelectorAll(".e-le-bi").forEach(function (bi) {
+            var areas = bi.querySelectorAll(".e-le-area");
+            if (areas.length === 2) equalizeAreaPair(areas[0], areas[1]);
+        });
+    }
+
     function eletrajzSectionsModel() {
         if (!state.model) return null;
         if (!isObj(state.model.eletrajz)) state.model.eletrajz = { sections: [] };
@@ -2196,7 +2223,11 @@
         en.value = typeof o.enValue === "string" ? o.enValue : "";
 
         function fire() {
-            if (o.multiline) autoGrowArea(hu);
+            if (o.multiline) {
+                autoGrowArea(hu);
+                autoGrowArea(en);
+                equalizeAreaPair(hu, en);
+            }
             if (o.onInput) o.onInput(hu.value, en.value);
         }
         hu.addEventListener("input", fire);
@@ -2426,6 +2457,7 @@
                 rowsHost.appendChild(buildRow(it, j));
             });
             rowsHost.querySelectorAll(".e-le-area").forEach(autoGrowArea);
+            equalizeListBiPairs(rowsHost);
         }
 
         function addItem() {
@@ -2706,6 +2738,7 @@
     window.addEventListener("resize", function () {
         if (eListEditor && eListEditor.panel) {
             eListEditor.panel.querySelectorAll(".e-le-area").forEach(autoGrowArea);
+            equalizeListBiPairs(eListEditor.panel);
         }
         if (!state.editing || !bar) return;
         try { root.style.setProperty("--edit-bar-h", bar.offsetHeight + "px"); } catch (err) { /* ignore */ }

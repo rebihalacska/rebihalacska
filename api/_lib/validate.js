@@ -520,6 +520,11 @@ function validateConcert(c, base) {
         if (!u.ok) return u;
         out.ticketUrl = u.value;
     }
+    // Kép nagyítása: ugyanaz a szabály, mint a projekteknél (1–3, 2 tizedes,
+    // hiányzó → 1).
+    const photoZoom = checkZoom(c.photoZoom, base + ".photoZoom", ZOOM_DEFAULT);
+    if (!photoZoom.ok) return photoZoom;
+    out.photoZoom = photoZoom.value;
     if (c.programme !== undefined) {
         if (!Array.isArray(c.programme)) return fail(base + ".programme", "Lista szükséges.");
         if (c.programme.length > LIMITS.programmeMax) return fail(base + ".programme", "Túl sok műsorszám.");

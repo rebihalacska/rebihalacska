@@ -361,10 +361,30 @@
         var h = area.scrollHeight;
         if (h > 0) area.style.height = (h + 2) + "px";
     }
+    // A HU|EN textarea-pár két mezője azonos magasságú legyen = a kettő közül
+    // a nagyobbik természetes (scrollHeight) magassága. Ha bármelyik nő, mindkettő nő.
+    function equalizePairHeights(pair) {
+        if (!pair) return;
+        var areas = pair.querySelectorAll("textarea.adm-area");
+        if (areas.length !== 2) return;
+        if (!areas[0].isConnected || !areas[1].isConnected) return;
+        areas[0].style.height = "auto";
+        areas[1].style.height = "auto";
+        var h = Math.max(areas[0].scrollHeight, areas[1].scrollHeight);
+        if (h <= 0) return;
+        areas[0].style.height = (h + 2) + "px";
+        areas[1].style.height = (h + 2) + "px";
+    }
+    function equalizeAllPairs(root) {
+        if (!root || !root.querySelectorAll) return;
+        var pairs = root.querySelectorAll(".adm-pair");
+        for (var i = 0; i < pairs.length; i++) equalizePairHeights(pairs[i]);
+    }
     function autosizeAll(root) {
         if (!root || !root.querySelectorAll) return;
         var areas = root.querySelectorAll("textarea.adm-area");
         for (var i = 0; i < areas.length; i++) autosize(areas[i]);
+        equalizeAllPairs(root);
     }
 
     function makeField(o) {
@@ -427,7 +447,10 @@
             state.touched[o.path] = true;
             applyError(validateValue(o.spec, val));
             applyCount(val);
-            if (o.multiline) autosize(input);
+            if (o.multiline) {
+                autosize(input);
+                if (input.closest) equalizePairHeights(input.closest(".adm-pair"));
+            }
             if (o.after) o.after(val);
             markDirty();
         });
@@ -694,6 +717,11 @@
         c.elerhetoseg = normalizeElerhetoseg(c.elerhetoseg);
         if (!c.koncertek || typeof c.koncertek !== "object") c.koncertek = {};
         if (!Array.isArray(c.koncertek.concerts)) c.koncertek.concerts = [];
+        c.koncertek.concerts = c.koncertek.concerts.map(function (item) {
+            var citem = item && typeof item === "object" ? item : {};
+            citem.photoZoom = normZoom(citem.photoZoom);
+            return citem;
+        });
         if (!c.felvetelek || typeof c.felvetelek !== "object") c.felvetelek = { items: [] };
         if (!Array.isArray(c.felvetelek.items)) c.felvetelek.items = [];
         c.felvetelek.items = c.felvetelek.items.map(function (it) {
@@ -1387,14 +1415,12 @@
             class: "adm-linkbtn", href: "/?draft=1", target: "_blank", rel: "noopener", text: "Előnézet"
         });
         refs.publishDesk = el("button", { class: "adm-btn", type: "button", text: "Közzététel" });
-        refs.logoutDesk = el("button", { class: "adm-linkbtn", type: "button", text: "Kijelentkezés" });
 
         refs.previewMob = el("a", {
             class: "adm-linkbtn", href: "/?draft=1", target: "_blank", rel: "noopener", text: "Előnézet"
         });
         refs.publishMob = el("button", { class: "adm-btn", type: "button", text: "Közzététel" });
         refs.discardMfoot = el("button", { class: "adm-linkbtn adm-danger", type: "button", text: "Piszkozat eldobása" });
-        refs.logoutMfoot = el("button", { class: "adm-linkbtn", type: "button", text: "Kijelentkezés" });
 
         refs.notice = el("div", { class: "adm-notice", hidden: true });
         refs.tabs = el("nav", { class: "adm-tabs", "aria-label": "Szekciók" });
@@ -1414,9 +1440,6 @@
             refs.tabs.appendChild(btn);
         });
 
-        [refs.logoutDesk, refs.logoutMfoot].forEach(function (b) {
-            b.addEventListener("click", doLogout);
-        });
         [refs.discardDesk, refs.discardMfoot].forEach(function (b) {
             b.addEventListener("click", discardDraft);
         });
@@ -1429,8 +1452,8 @@
                 el("h1", { class: "adm-title", text: "Admin" }),
                 el("p", { class: "adm-sub", text: "Pethő Rebeka honlapja" })),
             el("div", { class: "adm-bar-right" },
-                refs.statusDesk, refs.discardDesk, refs.previewDesk, refs.publishDesk, refs.logoutDesk));
-        var mfoot = el("div", { class: "adm-mfoot" }, refs.discardMfoot, refs.logoutMfoot);
+                refs.statusDesk, refs.discardDesk, refs.previewDesk, refs.publishDesk));
+        var mfoot = el("div", { class: "adm-mfoot" }, refs.discardMfoot);
         var mbar = el("div", { class: "adm-mbar" }, refs.statusMob, refs.previewMob, refs.publishMob);
 
         main.replaceChildren(bar, refs.notice, refs.tabs, refs.editor, mfoot, mbar, refs.live);
@@ -2851,7 +2874,8 @@
                 [base + ".collaborators_en", { max: 300 }, c.collaborators_en || ""],
                 [base + ".text", { max: 3000 }, c.text || ""],
                 [base + ".text_en", { max: 3000 }, c.text_en || ""],
-                [base + ".photo", { max: 400, type: "photo" }, c.photo || ""]
+                [base + ".photo", { max: 400, type: "photo" }, c.photo || ""],
+                [base + ".photoZoom", { type: "zoom" }, c.photoZoom == null ? "1" : String(c.photoZoom)]
             ];
             for (var q = 0; q < checks.length; q++) {
                 var msg = validateValue(checks[q][1], checks[q][2]);
@@ -3150,16 +3174,6 @@
         renderSection();
         refreshAppearance();
         syncBar();
-    }
-
-    function doLogout() {
-        state.dirty = false; // a piszkozat a localStorage-ban marad; ne kérdezzen a beforeunload
-        api("/api/admin/logout", { method: "POST" })
-            .catch(function () { /* reload a lényeg */ })
-            .then(function () {
-                window.dispatchEvent(new CustomEvent("admin:session", { detail: { ok: false } }));
-                window.location.reload();
-            });
     }
 
     // ── Betöltés ─────────────────────────────────────────────────────────

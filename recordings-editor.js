@@ -200,6 +200,25 @@
             var h = area.scrollHeight;
             if (h > 0) area.style.height = (h + 2) + "px";
         }
+        // A HU|EN textarea-pár azonos magasságú = a nagyobbik természetes
+        // (scrollHeight) magassága; bármelyik nő → mindkettő nő.
+        function equalizePairHeights(pair) {
+            if (!pair) return;
+            var areas = pair.querySelectorAll("textarea.adm-area");
+            if (areas.length !== 2) return;
+            if (!areas[0].isConnected || !areas[1].isConnected) return;
+            areas[0].style.height = "auto";
+            areas[1].style.height = "auto";
+            var h = Math.max(areas[0].scrollHeight, areas[1].scrollHeight);
+            if (h <= 0) return;
+            areas[0].style.height = (h + 2) + "px";
+            areas[1].style.height = (h + 2) + "px";
+        }
+        function equalizePairs(root) {
+            if (!root || !root.querySelectorAll) return;
+            var pairs = root.querySelectorAll(".adm-pair");
+            for (var i = 0; i < pairs.length; i++) equalizePairHeights(pairs[i]);
+        }
         function isNarrow() {
             try { return window.matchMedia("(max-width: 960px)").matches; }
             catch (e) { return window.innerWidth <= 960; }
@@ -291,7 +310,10 @@
                 touched[o.path] = true;
                 applyError(validateValue(o.spec, input.value));
                 applyCount(input.value);
-                if (o.multiline) autosize(input);
+                if (o.multiline) {
+                    autosize(input);
+                    if (input.closest) equalizePairHeights(input.closest(".adm-pair"));
+                }
                 if (o.after) o.after(input.value);
                 onChange();
             });
@@ -522,6 +544,7 @@
                 return;
             }
             detailCol.appendChild(felvetelEditor(f, items.indexOf(f)));
+            equalizePairs(detailCol);
         }
 
         function felvetelEditor(f, idx) {

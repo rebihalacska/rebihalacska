@@ -271,6 +271,35 @@
             var h = area.scrollHeight;
             if (h > 0) area.style.height = (h + 2) + "px";
         }
+        // Nagyítás (photoZoom): 1–3, 2 tizedes, default 1.
+        function normZoom(v) {
+            var n = typeof v === "number" ? v : (typeof v === "string" && v.trim() !== "" ? Number(v) : NaN);
+            if (!isFinite(n)) return 1;
+            n = Math.round(n * 100) / 100;
+            if (n < 1) n = 1;
+            if (n > 3) n = 3;
+            return n;
+        }
+        function formatZoom(z) { return normZoom(z).toFixed(2) + "×"; }
+        // A HU|EN textarea-pár azonos magasságú = a nagyobbik természetes
+        // (scrollHeight) magassága; bármelyik nő → mindkettő nő.
+        function equalizePairHeights(pair) {
+            if (!pair) return;
+            var areas = pair.querySelectorAll("textarea.adm-area");
+            if (areas.length !== 2) return;
+            if (!areas[0].isConnected || !areas[1].isConnected) return;
+            areas[0].style.height = "auto";
+            areas[1].style.height = "auto";
+            var h = Math.max(areas[0].scrollHeight, areas[1].scrollHeight);
+            if (h <= 0) return;
+            areas[0].style.height = (h + 2) + "px";
+            areas[1].style.height = (h + 2) + "px";
+        }
+        function equalizePairs(root) {
+            if (!root || !root.querySelectorAll) return;
+            var pairs = root.querySelectorAll(".adm-pair");
+            for (var i = 0; i < pairs.length; i++) equalizePairHeights(pairs[i]);
+        }
         function isNarrow() {
             try { return window.matchMedia("(max-width: 960px)").matches; }
             catch (e) { return window.innerWidth <= 960; }
@@ -364,7 +393,10 @@
                 touched[o.path] = true;
                 applyError(validateValue(o.spec, val));
                 applyCount(val);
-                if (o.multiline) autosize(input);
+                if (o.multiline) {
+                    autosize(input);
+                    if (input.closest) equalizePairHeights(input.closest(".adm-pair"));
+                }
                 if (o.after) o.after(val);
                 onChange();
             });
@@ -746,6 +778,7 @@
                 return;
             }
             detailCol.appendChild(concertEditor(c, arr.indexOf(c)));
+            equalizePairs(detailCol);
         }
 
         function concertEditor(c, idx) {
@@ -1004,6 +1037,16 @@
                 class: "adm-linkbtn adm-danger", type: "button", text: "Kép törlése",
                 "data-focus-id": "concert-photo-remove"
             });
+            var photoZoomInput = el("input", {
+                type: "range", min: "1", max: "3", step: "0.01",
+                class: "adm-proj-zoom adm-conc-zoom", "aria-label": "Nagyítás",
+                "data-focus-id": "concert-photo-zoom"
+            });
+            var photoZoomOut = el("span", { class: "adm-proj-focusout adm-conc-zoomout" });
+            var photoZoomWrap = el("div", { class: "adm-proj-focus adm-conc-zoomwrap" },
+                el("div", { class: "adm-proj-focusrow" },
+                    el("span", { class: "adm-proj-focuslabel", text: "Nagyítás" }),
+                    photoZoomInput, photoZoomOut));
 
             function photoFocusString() {
                 var f = parsePhotoFocus(c.photoFocus);
@@ -1014,10 +1057,26 @@
                 photoMsg.classList.toggle("is-error", !!isError && !!text);
                 photoMsg.classList.toggle("is-ok", !isError && !!text);
             }
+            function applyPreviewZoom(img) {
+                if (!img) return;
+                var z = normZoom(c.photoZoom);
+                if (z > 1) {
+                    img.style.transform = "scale(" + z + ")";
+                    img.style.transformOrigin = photoFocusString();
+                } else {
+                    img.style.removeProperty("transform");
+                    img.style.removeProperty("transform-origin");
+                }
+            }
             function refreshPhotoUI() {
                 var src = typeof c.photo === "string" ? c.photo.trim() : "";
                 var fstr = photoFocusString();
+                var z = normZoom(c.photoZoom);
                 photoOut.textContent = fstr;
+                photoZoomInput.value = String(z);
+                photoZoomOut.textContent = formatZoom(z);
+                photoZoomInput.disabled = !src;
+                photoZoomWrap.hidden = !src;
                 photoUploadBtn.textContent = src ? "Csere" : "Kép feltöltése";
                 photoRemoveBtn.hidden = !src;
                 photoPreview.classList.toggle("has-photo", !!src);
@@ -1034,6 +1093,7 @@
                     if (img.getAttribute("src") !== src) img.setAttribute("src", src);
                     img.style.objectFit = "cover";
                     img.style.objectPosition = fstr;
+                    applyPreviewZoom(img);
                 } else if (!photoPreview.querySelector("svg") || photoPreview.querySelector("img")) {
                     photoPreview.replaceChildren(tulipSvg());
                 }
@@ -1067,6 +1127,7 @@
                 c.photoFocus = Math.round(nx) + "% " + Math.round(ny) + "%";
                 var img = photoPreview.querySelector("img");
                 if (img) img.style.objectPosition = photoFocusString();
+                applyPreviewZoom(img);
                 photoOut.textContent = photoFocusString();
             });
             function endPhotoDrag(ev) {
@@ -1113,6 +1174,13 @@
                 setPhotoMsg("Kép törölve.", false);
                 focusFocus("concert-photo-upload");
             });
+            photoZoomInput.addEventListener("input", function () {
+                c.photoZoom = normZoom(parseFloat(photoZoomInput.value));
+                photoZoomOut.textContent = formatZoom(c.photoZoom);
+                applyPreviewZoom(photoPreview.querySelector("img"));
+                notifyChange();
+                onChange();
+            });
 
             var photoActions = el("div", { class: "adm-conc-photo-actions" },
                 photoUploadBtn, photoRemoveBtn,
@@ -1120,10 +1188,11 @@
                     el("span", { class: "adm-conc-photo-focuslabel", text: "Fókusz" }), photoOut),
                 photoFile);
             var photoHelp = el("p", { class: "adm-help adm-conc-photo-help",
-                text: "A fókuszt a bélyegképen húzással állíthatod (X% Y%)." });
+                text: "A fókuszt a bélyegképen húzással állíthatod (X% Y%); a nagyítás a csúszkával állítható." });
             refreshPhotoUI();
             secPhoto.appendChild(photoPreview);
             secPhoto.appendChild(photoActions);
+            secPhoto.appendChild(photoZoomWrap);
             secPhoto.appendChild(photoHelp);
             secPhoto.appendChild(photoMsg);
             wrap.appendChild(secPhoto);
@@ -1136,7 +1205,7 @@
                 date: todayIso(), time: "", title: "", title_en: "", city: "", city_en: "",
                 place: "", place_en: "", ticketUrl: "", linkText: "", linkText_en: "",
                 collaborators: "", collaborators_en: "",
-                text: "", text_en: "", programme: [], photo: "", photoFocus: ""
+                text: "", text_en: "", programme: [], photo: "", photoFocus: "", photoZoom: 1
             };
             arr.push(c);
             ui.selectedConcert = c;
