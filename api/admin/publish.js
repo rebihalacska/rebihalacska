@@ -5,9 +5,6 @@ const { isAuthenticated } = require("../_lib/session");
 const { validateContent } = require("../_lib/validate");
 const { publishFiles } = require("../_lib/github");
 
-const NOT_LIVE_NOTICE =
-    "A tartalom a repóba ment, de az oldal még nem frissült — ehhez a Vercel projektet a repóhoz kell kötni.";
-
 async function triggerDeploy(hook) {
     try {
         const res = await fetch(hook, {
@@ -67,12 +64,8 @@ module.exports = async function handler(req, res) {
 
     const hook = process.env.VERCEL_DEPLOY_HOOK;
     if (!hook) {
-        sendJson(res, 200, {
-            ok: true,
-            live: false,
-            notice: NOT_LIVE_NOTICE,
-            commit: result.commit,
-        });
+        // A projekt git-linked: a GitHub commit maga indít deployt.
+        sendJson(res, 200, { ok: true, live: true, commit: result.commit });
         return;
     }
 

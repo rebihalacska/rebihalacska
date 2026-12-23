@@ -8,6 +8,12 @@ Pethő Rebeka oldala. Statikus HTML/CSS + vanilla JS, építés nélkül.
 python3 serve.py 8752        # http://0.0.0.0:8752 — a Tailscale IP-n is elérhető
 ```
 
+## Élő oldal
+
+- https://rebihalacska.vercel.app — a `github.com/rebihalacska/rebihalacska` `main` ágra
+  push automatikusan deployol (Rebi saját Vercel projektje: `rebihalacska`). Nincs külön
+  CLI deploy, nincs `vercel --prod`.
+
 ## Jelenlegi állapot
 
 - **Fejléc kész** (desktop): kb. 12vh magas (clamp 96px–170px) krém sáv
