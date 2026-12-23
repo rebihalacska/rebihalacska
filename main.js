@@ -2251,12 +2251,13 @@
         var wrap = document.createElement("article");
         wrap.className = (mobile ? "m-rec-item" : "rec-item") +
             (even ? "" : (mobile ? " m-rec-item--alt" : " rec-item--alt"));
-        // Sávonként 3 (mobilon 2) sor + FÉL sor hézag: a .r-page / .m-page-grid
-        // sávjai fél sorosak, így a sáv 6 (mobilon 4) fél sor. Asztalon a
-        // fejléc után FÉL sor jön a tartalom előtt: 7i+2. Mobilon nincs
-        // üres sor: 5i+1 fél sor.
+        // Sávonként 3 (mobilon 2) sor + FÉL sor hézag: a .r-page sávjai fél
+        // sorosak, így a sáv 6 fél sor. Asztalon a fejléc után FÉL sor jön a
+        // tartalom előtt: 7i+2. Mobilon a .m-page-grid sávjai NEGYED sorosak
+        // (a hézag negyed cella): a sáv 8 negyed sor, és nincs üres sor elöl:
+        // 9i+1 negyed sor.
         wrap.style.gridRow = mobile
-            ? ((5 * index + 1) + " / span 4")
+            ? ((9 * index + 1) + " / span 8")
             : ((7 * index + 2) + " / span 6");
 
         var vid = document.createElement("div");

@@ -3060,29 +3060,34 @@ html.is-editing .page-elerhetoseg .c-social-add { display: inline-flex; }
 
 /* ── Felvételek (keskeny nézet, ≤960px): ugyanaz a minta a 4 oszlopos
    .m-page-grid-en. A template-cellák (A1–D5) helyén a felvétel-elemek
-   állnak: sávonként 2 sor, a sávok közt 1 üres sor (az elem sávkezdete
-   3i+1 / span 2, inline grid-row). i páros: videó A–C (1/4), cím a D
+   állnak: sávonként 2 sor (2 cella = 8 negyed sor), a sávok közt 1 negyed
+   sor hézag (az elem sávkezdete 9i+1 / span 8, inline grid-row; a
+   .m-page-grid sávjai negyed cellásak). i páros: videó A–C (1/4), cím a D
    oszlopban (vertical-lr); i páratlan: videó B–D (2/5), cím az A oszlopban
    (vertical-rl). NINCS animáció: a cím nem csúszik, mindig ott áll. A rács
    a lap saját osztálya alá scoped — más lap mobilja érintetlen. ───────── */
 @media (max-width: 960px) {
     .page-felvetelek .m-page-grid {
         border-top: 0;
-        /* Fél cellás sávok: a felvételek közti hézag fél cella. */
-        grid-auto-rows: calc(var(--m-cell-h, calc((100vw / 4) * 1.25)) / 2);
+        /* Negyed cellás sávok: a felvételek közti hézag negyed cella. */
+        grid-auto-rows: calc(var(--m-cell-h, calc((100vw / 4) * 1.25)) / 4);
         /* A tartalom után fél cella levegő. */
         padding-bottom: calc(var(--m-cell-h, calc((100vw / 4) * 1.25)) / 2);
     }
     .page-felvetelek .m-rec-item {
         grid-column: 1 / -1;
-        grid-row: span 4;   /* 2 sor = 4 fél sor */
+        grid-row: span 8;   /* 2 sor = 8 negyed sor */
         position: relative;
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
         grid-template-rows: repeat(2, var(--m-cell-h, calc((100vw / 4) * 1.25)));
         min-width: 0;
     }
-    .page-felvetelek .m-rec-item--alt { grid-row-start: 6; }
+    /* Statikus (no-JS) esés: a 2. elem a 10. negyed sortól, 8 negyed sor
+       magas (1 negyed sor hézag az 1. után). A puszta grid-row-start kevés
+       lenne: a grid-row: span 8 start-értéke felülíródna, a vég auto maradna,
+       és az elem 1 sáv magasra zsugorodna. */
+    .page-felvetelek .m-rec-item--alt { grid-row: 10 / span 8; }
     .page-felvetelek .m-rec-video {
         grid-column: 1 / 4;   /* A–C */
         grid-row: 1 / 3;
