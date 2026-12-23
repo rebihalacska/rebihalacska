@@ -201,6 +201,7 @@
         try {
             window.dispatchEvent(new CustomEvent("site:lang", { detail: { lang: lang } }));
         } catch (err) { /* ignore */ }
+        sizeHomeIntro();
     }
 
     function currentLang() {
@@ -293,6 +294,7 @@
         if (it.anim) { try { it.anim.cancel(); } catch (err) { /* ignore */ } it.anim = null; }
         if (it.el && it.el.isConnected) it.el.textContent = it.final;
         if (it.el) it.el.style.willChange = "";
+        if (it.el && it.el.classList && it.el.classList.contains("m-intro")) sizeHomeIntro();
     }
 
     // Bármelyik folyamat (újabb kattintás, oldalváltás, reduced-motion)
@@ -352,6 +354,7 @@
                 it.timer = 0;
                 if (morphRun !== run) return;
                 el.textContent = it.final;
+                if (el.classList && el.classList.contains("m-intro")) sizeHomeIntro();
             }, delay + Math.round(MORPH_DUR * MORPH_SWAP));
             anim.onfinish = function () {
                 if (morphRun !== run) return;
@@ -359,6 +362,7 @@
                     window.clearTimeout(it.timer);
                     it.timer = 0;
                     el.textContent = it.final;
+                    if (el.classList && el.classList.contains("m-intro")) sizeHomeIntro();
                 }
                 it.anim = null;
                 // A végállapot (= statikus stílus) után levesszük az
@@ -1050,6 +1054,24 @@
         grid.style.setProperty("--m-cell-h", (cellW * 1.25).toFixed(2) + "px");
         var mpage = host.querySelector(".m-page");
         if (mpage) mpage.style.setProperty("--m-cell-h", (cellW * 1.25).toFixed(2) + "px");
+        sizeHomeIntro();
+    }
+
+    // A főoldali bekezdés csak annyi rács-sort fogjon, amennyi a szöveg:
+    // a természetes magasságot (sortörésekkel) egy cella magasságához
+    // mérjük, felfelé kerekítve. Rövid szöveg → 1 sor, hosszabb → több.
+    function sizeHomeIntro() {
+        var intro = document.querySelector("main.page.home .m-cell.m-intro");
+        if (!intro) return;
+        var grid = intro.closest(".m-page-grid");
+        if (!grid || !grid.clientWidth) return;
+        var cellH = parseFloat(getComputedStyle(grid).getPropertyValue("--m-cell-h")) || 0;
+        if (!cellH) return;
+        var cs = getComputedStyle(intro);
+        var extra = (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0);
+        intro.style.gridRow = "span 1";            // ne a span feszítse: a természetes magasság kell
+        var need = intro.scrollHeight + extra;
+        intro.style.gridRow = "span " + Math.max(1, Math.ceil(need / cellH));
     }
 
     // ── Ideiglenes tervezőrács (minden <main>-ben, váltás után is) ───────
@@ -1617,6 +1639,7 @@
             el.dataset.en = en;
             setTextIfChanged(el, lang === "en" ? en : hu);
         });
+        sizeHomeIntro();
     }
 
     function syncDesktopMembers(item, members) {
@@ -5268,7 +5291,7 @@
         evs.forEach(function (evName) {
             document.addEventListener(evName, function (event) {
                 var link = event.target && event.target.closest
-                    ? event.target.closest(".site-header a.home-btn, .site-header a.nav-cell")
+                    ? event.target.closest(".site-header a.home-btn, .site-header a.nav-cell, .m-page-grid a.m-quick")
                     : null;
                 if (!link) return;
                 if (link.getAttribute("data-nav") === "admin") return;
@@ -5781,7 +5804,7 @@
         if (event.defaultPrevented || event.button !== 0 ||
             event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         var link = event.target && event.target.closest
-            ? event.target.closest(".site-header a.home-btn, .site-header a.nav-cell")
+            ? event.target.closest(".site-header a.home-btn, .site-header a.nav-cell, .m-page-grid a.m-quick")
             : null;
         if (!link || (link.target && link.target !== "_self")) return;
         if (link.getAttribute("data-nav") === "admin") return;
