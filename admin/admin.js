@@ -228,6 +228,18 @@
         node.appendChild(child);
     }
     function clone(v) { return JSON.parse(JSON.stringify(v)); }
+    // Kanonikus JSON (rendezett kulcsok) a piszkozat-szerver összehasonlításhoz:
+    // a normalizeDraft egyes kulcsokat a végére fűz (hero.zoom), így a nyers
+    // JSON.stringify kulcssorrend-eltérést látna tartalmilag azonos objektumokon.
+    function stableJson(v) {
+        if (Array.isArray(v)) return "[" + v.map(stableJson).join(",") + "]";
+        if (v && typeof v === "object") {
+            return "{" + Object.keys(v).sort().map(function (k) {
+                return JSON.stringify(k) + ":" + stableJson(v[k]);
+            }).join(",") + "}";
+        }
+        return JSON.stringify(v === undefined ? null : v);
+    }
     function pad2(n) { return (n < 10 ? "0" : "") + n; }
     function slug(s) { return String(s).replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-+|-+$/g, ""); }
     function fid(path) { return "adm-f-" + slug(path); }
@@ -553,7 +565,7 @@
         }
     }
     function markDirty() {
-        state.dirty = JSON.stringify(state.draft) !== state.serverJson;
+        state.dirty = stableJson(state.draft) !== state.serverJson;
         if (!state.dirty && !state.draftStored) removeStoredDraft();
         persistDraft();
         updateTabStates();
@@ -719,6 +731,8 @@
         if (!Array.isArray(c.koncertek.concerts)) c.koncertek.concerts = [];
         c.koncertek.concerts = c.koncertek.concerts.map(function (item) {
             var citem = item && typeof item === "object" ? item : {};
+            // Régi piszkozatból hiányozhat (a törölt képnél a modell "" értéket tart).
+            if (typeof citem.photoFocus !== "string") citem.photoFocus = "";
             citem.photoZoom = normZoom(citem.photoZoom);
             return citem;
         });
@@ -3097,7 +3111,7 @@
                 if (r.ok && r.data && r.data.ok === true) {
                     state.published = new Date();
                     state.server = clone(state.draft);
-                    state.serverJson = JSON.stringify(state.server);
+                    state.serverJson = stableJson(state.server);
                     state.dirty = false;
                     state.notice = null;
                     if (r.data.live === false) {
@@ -3197,10 +3211,21 @@
                 .forEach(function (key) { if (server[key] !== undefined) picked[key] = server[key]; });
             server = normalizeDraft(picked);
             state.server = server;
-            state.serverJson = JSON.stringify(server);
+            state.serverJson = stableJson(server);
             var stored = readStoredDraft();
-            if (stored && JSON.stringify(stored) !== state.serverJson) {
-                state.draft = normalizeDraft(clone(stored));
+            // A tárolt piszkozatot ugyanúgy normalizáljuk és szűrjük, mint a szervert
+            // (normalizeDraft alapértékeket tölt: photoZoom, hero.zoom, photoFocus, …),
+            // különben egy régebbi, tartalmilag azonos piszkozat hamis „Mentetlen változás"-t ad.
+            var storedNorm = null;
+            if (stored) {
+                storedNorm = normalizeDraft(clone(stored));
+                var spicked = {};
+                ["altalanos", "projektek", "elerhetoseg", "felvetelek", "eletrajz", "koncertek", "theme"]
+                    .forEach(function (key) { if (storedNorm[key] !== undefined) spicked[key] = storedNorm[key]; });
+                storedNorm = normalizeDraft(spicked);
+            }
+            if (storedNorm && stableJson(storedNorm) !== state.serverJson) {
+                state.draft = storedNorm;
                 state.dirty = true;
                 state.draftStored = false;
             } else {
