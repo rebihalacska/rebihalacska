@@ -1042,8 +1042,12 @@
         var cells = grid.querySelectorAll(".m-cell");
         var labels = grid.querySelectorAll(".m-cell:not(.m-title)");
         var cols = 4;
+        // A főoldalon a gyorsgombok mellett a legalsó sorban csak 2 cella van
+        // (C5,D5); a --head lapokon a teljes 4 cellás alsó sor.
+        var isHomeQuick = !!grid.querySelector(".m-quick");
+        var tail = isHomeQuick ? 2 : cols;
         for (var i = 0; i < labels.length; i++) {
-            var lastRow = i >= labels.length - cols;
+            var lastRow = i >= labels.length - tail;
             labels[i].classList.toggle("m-last-row", lastRow);
         }
         // A cellák ALLEK, nem négyzetesek: a szélesség (a lap negyede)
@@ -1071,7 +1075,13 @@
         var extra = (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0);
         intro.style.gridRow = "span 1";            // ne a span feszítse: a természetes magasság kell
         var need = intro.scrollHeight + extra;
-        intro.style.gridRow = "span " + Math.max(1, Math.ceil(need / cellH));
+        var rows = Math.max(1, Math.ceil(need / cellH));
+        intro.style.gridRow = "span " + rows;
+        // A gombok az intro utáni első sortól lépcsőben: rows+2 … rows+6.
+        var quicks = document.querySelectorAll("main.page.home .m-page-grid > .m-quick");
+        for (var q = 0; q < quicks.length; q++) {
+            quicks[q].style.gridRow = (rows + 2 + q) + " / span 1";
+        }
     }
 
     // ── Ideiglenes tervezőrács (minden <main>-ben, váltás után is) ───────
