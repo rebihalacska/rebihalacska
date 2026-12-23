@@ -5582,8 +5582,39 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
 :is(.page-admin, .adm-scope) .adm-contrast-item.is-bad .adm-contrast-val,
 :is(.page-admin, .adm-scope) .adm-contrast-item.is-bad .adm-contrast-label { color: var(--adm-bad); }
 
+/* ── „A kontraszt szám" magyarázat a Megjelenés szekció alján ─────────── */
+:is(.page-admin, .adm-scope) .adm-contrast-note {
+    margin-top: 18px;
+    padding: 0 var(--cell-x);
+    font-family: var(--font-text);
+    font-size: 0.82rem;
+    line-height: 1.5;
+    color: var(--ink-2);
+}
+:is(.page-admin, .adm-scope) .adm-contrast-note .adm-appearance-h {
+    margin: 0 0 8px;
+    padding: 0;
+}
+:is(.page-admin, .adm-scope) .adm-contrast-note p,
+:is(.page-admin, .adm-scope) .adm-contrast-note ul { max-width: 62ch; }
+:is(.page-admin, .adm-scope) .adm-contrast-note p { margin: 0 0 8px; }
+:is(.page-admin, .adm-scope) .adm-contrast-note ul {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+    padding-left: 1.1em;
+}
+:is(.page-admin, .adm-scope) .adm-contrast-note li {
+    margin: 0;
+    padding-left: 0.1em;
+    overflow-wrap: anywhere;
+}
+:is(.page-admin, .adm-scope) .adm-contrast-note strong { color: var(--ink); font-weight: 700; }
+
 @media (max-width: 960px) {
     :is(.page-admin, .adm-scope) .adm-appearance { padding: 24px 0 36px; }
+    :is(.page-admin, .adm-scope) .adm-contrast-note { padding: 0 20px; }
     :is(.page-admin, .adm-scope) .adm-appearance-head {
         flex-direction: column;
         align-items: flex-start;

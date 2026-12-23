@@ -1407,6 +1407,27 @@
         });
         section.appendChild(contrastBox);
 
+        section.appendChild(el("div", { class: "adm-contrast-note" },
+            el("h3", { class: "adm-appearance-h", text: "A kontraszt szám" }),
+            el("p", {
+                text: "A három szám azt mutatja, mennyire olvasható a szöveg a háttéren: " +
+                    "minél nagyobb, annál jobb. A fekete a fehéren 21:1, két ugyanolyan szín 1:1."
+            }),
+            el("ul", null,
+                el("li", null,
+                    el("strong", { text: "Tinta" }), " – a fő szöveg színe · ",
+                    el("strong", { text: "Halk tinta" }), " – a kisebb, másodlagos szövegeké · ",
+                    el("strong", { text: "Kiemelés" }), " – a vörös feliratoké és gomboké."),
+                el("li", null,
+                    el("strong", { text: "Zöld szám" }), ": rendben, kényelmesen olvasható."),
+                el("li", null,
+                    el("strong", { text: "Piros szám" }), ": a szöveg és a háttér túl közeli — " +
+                    "válassz másik kombinációt, vagy sötétíts a színen."),
+                el("li", null,
+                    "Szövegeknél (Tinta, Halk tinta) ", el("strong", { text: "4.5:1" }),
+                    " a határ; a Kiemelésnél (nagyobb feliratok, gombok) ",
+                    el("strong", { text: "3:1" }), " is elég."))));
+
         refreshAppearance();
         return section;
     }
