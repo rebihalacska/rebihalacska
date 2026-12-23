@@ -1489,6 +1489,18 @@ main.page-koncert.is-cal-empty > .cal { top: var(--cal-empty-h, 0px); }
 }
 .p-photo--empty { display: flex; align-items: center; justify-content: center; }
 .p-photo--empty svg { display: block; width: 40px; height: 40px; fill: var(--accent); opacity: 0.32; }
+/* Fél cellával alacsonyabb fotó (adat: photoShort): a band tetején, a band
+   magasságánál fél sormagassággal kevesebb, alatta üres krém — a szöveg és a
+   band maga nem változik. Csak asztalon. */
+@media (min-width: 961px) {
+    .page-projektek .p-photo--short {
+        align-self: start;
+        height: calc(
+            var(--p-rows, 2) * var(--p-row-h, var(--header-h))
+            - var(--p-row-h, var(--header-h)) / 2
+        );
+    }
+}
 
 /* A szövegblokk: 3 oszlop (páratlan: D–F = 4/7; páros: B–D = 2/5), a sáv
    összes rácssora magas, FELÜLRŐL igazítva (a cím teteje == a kép teteje ==

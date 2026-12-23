@@ -347,7 +347,8 @@
                 photoFocus: typeof p.photoFocus === "string" && HERO_FOCUS_RE.test(p.photoFocus.trim())
                     ? p.photoFocus.trim()
                     : "50% 20%",
-                photoZoom: normPhotoZoom(p.photoZoom)
+                photoZoom: normPhotoZoom(p.photoZoom),
+                photoShort: p.photoShort === true
             };
         });
         // Elérhetőség: {email, phone, socials:[{name, url}]} (max 4) — a régi

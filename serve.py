@@ -230,10 +230,17 @@ def normalize_project(value, index):
 
     photo_zoom = _zoom_value(value.get("photoZoom"), base + ".photoZoom: ")
 
+    photo_short = value.get("photoShort")
+    if photo_short is None:
+        photo_short = False
+    if not isinstance(photo_short, bool):
+        raise ValueError(base + ".photoShort: Logikai érték szükséges.")
+
     return {
         "title": title, "sub": sub, "desc": desc, "members": members,
         "title_en": title_en, "sub_en": sub_en, "desc_en": desc_en, "members_en": members_en,
         "photo": photo, "photoFocus": photo_focus, "photoZoom": photo_zoom,
+        "photoShort": photo_short,
     }
 
 

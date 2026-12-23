@@ -1808,8 +1808,11 @@
     }
     // A fotó: ha van → <img src=photo> object-position=photoFocus; ha üres →
     // tulipán placeholder. A statikus 0328-as alapképnél marad a srcset/sizes.
-    function applyProjectPhoto(box, photo, focus, mobile, zoom) {
+    function applyProjectPhoto(box, photo, focus, mobile, zoom, short) {
         if (!box) return;
+        // Fél cellával alacsonyabb fotó (adat: photoShort) — csak az asztali .p-photo
+        // kapja, a mobil .m-proj-photo marad a 195×121.9-es cella.
+        box.classList.toggle("p-photo--short", !mobile && short === true);
         var src = typeof photo === "string" ? photo.trim() : "";
         var img = box.querySelector("img");
         if (src) {
@@ -1894,7 +1897,7 @@
                 }
                 setProjectText(d.querySelector(".p-desc"), p.desc, p.desc_en, desc);
                 syncDesktopMembers(d, members);
-                applyProjectPhoto(d.querySelector(".p-photo"), photo, focus, false, zoom);
+                applyProjectPhoto(d.querySelector(".p-photo"), photo, focus, false, zoom, p.photoShort === true);
             }
 
             var m = mobItems[i];

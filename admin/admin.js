@@ -722,7 +722,8 @@
                     /^\d{1,3}% \d{1,3}%$/.test(item.photoFocus.trim())
                     ? item.photoFocus.trim()
                     : "50% 20%",
-                photoZoom: normZoom(item.photoZoom)
+                photoZoom: normZoom(item.photoZoom),
+                photoShort: item.photoShort === true
             };
         });
         if (!c.elerhetoseg || typeof c.elerhetoseg !== "object") c.elerhetoseg = {};
@@ -2270,7 +2271,7 @@
         var p = {
             title: "", sub: "", desc: "", members: [],
             title_en: "", sub_en: "", desc_en: "", members_en: [],
-            photo: "", photoFocus: "50% 20%", photoZoom: 1
+            photo: "", photoFocus: "50% 20%", photoZoom: 1, photoShort: false
         };
         list.push(p);
         state.selectedProject = p;

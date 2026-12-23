@@ -298,12 +298,17 @@ function validateProjektek(v) {
         if (!photoFocus.ok) return photoFocus;
         const photoZoom = checkProjectZoom(p.photoZoom, base + ".photoZoom");
         if (!photoZoom.ok) return photoZoom;
+        // Fél cellával alacsonyabb fotó a /projektek/ asztali lapon: opcionális logikai mező.
+        if (p.photoShort !== undefined && typeof p.photoShort !== "boolean") {
+            return fail(base + ".photoShort", "Logikai érték szükséges.");
+        }
+        const photoShort = p.photoShort === true;
 
         out.push({
             title: title.value, sub: sub.value, desc: desc.value, members: members.value,
             title_en: titleEn.value, sub_en: subEn.value, desc_en: descEn.value,
             members_en: membersEn.value, photo: photo.value, photoFocus: photoFocus.value,
-            photoZoom: photoZoom.value,
+            photoZoom: photoZoom.value, photoShort: photoShort,
         });
     }
     return { ok: true, value: out };

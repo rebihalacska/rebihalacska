@@ -27,7 +27,8 @@
     "members_en": [],
     "photo": "/assets/photos/rebeka-csanad.jpg",
     "photoFocus": "50% 20%",
-    "photoZoom": 1
+    "photoZoom": 1,
+    "photoShort": true
   },
   {
     "title": "Ars Septem",
@@ -61,7 +62,8 @@
     "members_en": [],
     "photo": "/assets/photos/rebeka-panna.jpg",
     "photoFocus": "50% 20%",
-    "photoZoom": 1
+    "photoZoom": 1,
+    "photoShort": true
   },
   {
     "title": "Trio Felice",
