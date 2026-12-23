@@ -201,7 +201,6 @@
         try {
             window.dispatchEvent(new CustomEvent("site:lang", { detail: { lang: lang } }));
         } catch (err) { /* ignore */ }
-        sizeHomeIntro();
     }
 
     function currentLang() {
@@ -294,7 +293,6 @@
         if (it.anim) { try { it.anim.cancel(); } catch (err) { /* ignore */ } it.anim = null; }
         if (it.el && it.el.isConnected) it.el.textContent = it.final;
         if (it.el) it.el.style.willChange = "";
-        if (it.el && it.el.classList && it.el.classList.contains("m-intro")) sizeHomeIntro();
     }
 
     // Bármelyik folyamat (újabb kattintás, oldalváltás, reduced-motion)
@@ -354,7 +352,6 @@
                 it.timer = 0;
                 if (morphRun !== run) return;
                 el.textContent = it.final;
-                if (el.classList && el.classList.contains("m-intro")) sizeHomeIntro();
             }, delay + Math.round(MORPH_DUR * MORPH_SWAP));
             anim.onfinish = function () {
                 if (morphRun !== run) return;
@@ -362,7 +359,6 @@
                     window.clearTimeout(it.timer);
                     it.timer = 0;
                     el.textContent = it.final;
-                    if (el.classList && el.classList.contains("m-intro")) sizeHomeIntro();
                 }
                 it.anim = null;
                 // A végállapot (= statikus stílus) után levesszük az
@@ -1040,7 +1036,7 @@
         var width = grid.clientWidth;
         if (!width) return;
         var cells = grid.querySelectorAll(".m-cell");
-        var labels = grid.querySelectorAll(".m-cell:not(.m-title)");
+        var labels = grid.querySelectorAll(".m-cell:not(.m-title):not(.m-intro)");
         var cols = 4;
         // A főoldalon a gyorsgombok mellett a legalsó sorban csak 2 cella van
         // (C5,D5); a --head lapokon a teljes 4 cellás alsó sor.
@@ -1058,30 +1054,6 @@
         grid.style.setProperty("--m-cell-h", (cellW * 1.25).toFixed(2) + "px");
         var mpage = host.querySelector(".m-page");
         if (mpage) mpage.style.setProperty("--m-cell-h", (cellW * 1.25).toFixed(2) + "px");
-        sizeHomeIntro();
-    }
-
-    // A főoldali bekezdés csak annyi rács-sort fogjon, amennyi a szöveg:
-    // a természetes magasságot (sortörésekkel) egy cella magasságához
-    // mérjük, felfelé kerekítve. Rövid szöveg → 1 sor, hosszabb → több.
-    function sizeHomeIntro() {
-        var intro = document.querySelector("main.page.home .m-cell.m-intro");
-        if (!intro) return;
-        var grid = intro.closest(".m-page-grid");
-        if (!grid || !grid.clientWidth) return;
-        var cellH = parseFloat(getComputedStyle(grid).getPropertyValue("--m-cell-h")) || 0;
-        if (!cellH) return;
-        var cs = getComputedStyle(intro);
-        var extra = (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0);
-        intro.style.gridRow = "span 1";            // ne a span feszítse: a természetes magasság kell
-        var need = intro.scrollHeight + extra;
-        var rows = Math.max(1, Math.ceil(need / cellH));
-        intro.style.gridRow = "span " + rows;
-        // A gombok az intro utáni első sortól lépcsőben: rows+2 … rows+6.
-        var quicks = document.querySelectorAll("main.page.home .m-page-grid > .m-quick");
-        for (var q = 0; q < quicks.length; q++) {
-            quicks[q].style.gridRow = (rows + 2 + q) + " / span 1";
-        }
     }
 
     // ── Ideiglenes tervezőrács (minden <main>-ben, váltás után is) ───────
@@ -1097,6 +1069,11 @@
         }
 
         var width = grid.clientWidth;
+        // A főoldalon a .temp-grid mostantól display:none (nincs látható rács),
+        // így a saját clientWidth-je 0 — a sorrácsot és a main minHeight-jét
+        // viszont a .home-content overlayhez továbbra is meg kell adni, ezért
+        // a host (<main.page.home>) szélességéből számolunk.
+        if (!width && host.classList.contains("home")) width = host.clientWidth;
         if (!width) return;
 
         // Minden aloldal (és a főoldal) rácsa: hét oszlop (A–G).
@@ -1649,7 +1626,6 @@
             el.dataset.en = en;
             setTextIfChanged(el, lang === "en" ? en : hu);
         });
-        sizeHomeIntro();
     }
 
     function syncDesktopMembers(item, members) {
