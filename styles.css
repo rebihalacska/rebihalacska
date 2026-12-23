@@ -3283,6 +3283,8 @@ html.is-editing .page-elerhetoseg .c-social-add { display: inline-flex; }
         position: relative;
         z-index: 1;
         display: block;
+        /* A teljes gombsor kikerült a bandbe: az alsó fél sor levegő itt. */
+        padding-bottom: calc(var(--e-row-h, var(--header-h)) / 2);
     }
     .page-eletrajz .e-list {
         list-style: none;
@@ -3314,6 +3316,27 @@ html.is-editing .page-elerhetoseg .c-social-add { display: inline-flex; }
     /* Páros szekció: tükörkép — lista B–C (2/4), szöveg D–F (4/7). */
     .page-eletrajz .e-item:nth-child(even) .e-text { grid-column: 4 / 7; }
     .page-eletrajz .e-item:nth-child(even) .e-col-list { grid-column: 2 / 4; }
+    /* CV letöltés gomb a bandbe mozgatva (main.js applyEletrajz): a band jobb
+       oszlopa (col 5/7 = E–F), a band tetejéhez igazítva — a .e-dl doboza a
+       oszlopvonalon áll (mint régen a col 2/4-en), a saját paddingja
+       (0 var(--cell-x)) tartja beljebb a feliratot. */
+    .page-eletrajz .e-item > .e-dl-wrap {
+        grid-column: 5 / 7;
+        grid-row: 1 / -1;
+        align-self: start;
+        display: block;
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+    .page-eletrajz .e-item > .e-dl-wrap .e-dl { grid-column: auto; width: 100%; }
+    /* Ha a bandben van lista-oszlop (szerkesztés mód: „+ Lista hozzáadása”,
+       vagy később valódi Nyelvek-lista): a gomb a lista/hint ALÁ kerül. */
+    .page-eletrajz .e-item > .e-col-list ~ .e-dl-wrap,
+    .page-eletrajz .e-item > .e-col-list--empty ~ .e-dl-wrap { grid-row: auto; }
+    /* Páros utolsó band (8 szekciónál): a col 5/7 a szöveget fedné, ezért ott
+       a tükörkép bal oldala (col 2/4) — nem lóg a szövegre. */
+    .page-eletrajz .e-item:nth-child(even):last-child > .e-dl-wrap { grid-column: 2 / 4; }
 }
 
 @media (max-width: 960px) {

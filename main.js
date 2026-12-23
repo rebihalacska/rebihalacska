@@ -2458,6 +2458,12 @@
         var sections = eletrajzSectionsOf(data);
         var desk = page.querySelector(".e-list");
         var mob = page.querySelector(".e-m-list");
+        // Az asztali CV-gomb blokkja (a statikus HTML-ből) a legutóbbi bandben
+        // lakik, a .e-list replaceChildren()-je pedig elsöpörné: előbb kiemeljük,
+        // a rebuild után az új utolsó bandhez tesszük vissza.
+        var hostBox = page.querySelector(".e-page");
+        var dlw = hostBox && hostBox.querySelector(".e-dl-wrap:not(.e-dl-wrap--m)");
+        if (dlw && dlw.parentNode) dlw.parentNode.removeChild(dlw);
         [[desk, false], [mob, true]].forEach(function (pair) {
             var host = pair[0];
             if (!host) return;
@@ -2465,6 +2471,15 @@
             sections.forEach(function (sec, i) { frag.appendChild(buildEletrajzSection(sec, i, pair[1])); });
             host.replaceChildren(frag);
         });
+        // Asztali CV-letöltés gomb az utolsó (Nyelvek) band jobb oszlopába
+        // (col 5/7, a band tetején). 0 szekció esetén marad a lapon, a régi
+        // helyén. Többszöri hívás (nyelvváltás, szerkesztés, modell-változás)
+        // nem duplikál: a wrap mindig egy példány, az aktuális utolsó bandben.
+        var lastItem = desk && desk.querySelector(".e-item:last-child");
+        if (dlw) {
+            if (lastItem) lastItem.appendChild(dlw);
+            else if (hostBox) hostBox.appendChild(dlw);
+        }
         layoutEletrajzBands();
     }
 
