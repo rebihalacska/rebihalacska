@@ -350,7 +350,7 @@
                 photoZoom: normPhotoZoom(p.photoZoom)
             };
         });
-        // Elérhetőség: {email, phone, socials:[{name, url}]} (max 3) — a régi
+        // Elérhetőség: {email, phone, socials:[{name, url}]} (max 4) — a régi
         // {instagram, facebook} piszkozatot socials listára migráljuk.
         if (!isObj(c.elerhetoseg)) c.elerhetoseg = {};
         var con = c.elerhetoseg;
@@ -362,7 +362,7 @@
             if (typeof con.facebook === "string" && con.facebook) legacySocials.push({ name: "Facebook", url: con.facebook });
             con.socials = legacySocials;
         }
-        con.socials = con.socials.filter(isObj).slice(0, 3).map(function (s) {
+        con.socials = con.socials.filter(isObj).slice(0, 4).map(function (s) {
             return {
                 name: typeof s.name === "string" ? s.name : "",
                 url: typeof s.url === "string" ? s.url : ""
@@ -2006,9 +2006,10 @@
     }
 
     // ── /elerhetoseg/ közösségi linkek: + hozzáadás; kukák törlése ───────
-    // A + jel (2 socialnál a tulipán régi helyén) egy 3. elemet tesz a draft
-    // socials listájába ({name:"", url:""}), majd megnyitja a név mezőt. A
-    // kuka gombok (.c-trash, data-del-entry) a bejegyzést teljesen törlik:
+    // A + jel (2 socialnál a tulipán régi helyén, 3-nál a tulipán 3-linkes
+    // helyén) egy új elemet tesz a draft socials listájába ({name:"", url:""}),
+    // majd megnyitja a név mezőt. A kuka gombok (.c-trash, data-del-entry) a
+    // bejegyzést teljesen törlik:
     // email → email="", phone → phone="", social:<i> → splice.
     function contactSocialsArr() {
         if (!state.model) return null;
@@ -2026,12 +2027,12 @@
         if (!state.editing || !state.model) return;
         if (state.active) commitActive();
         var list = contactSocialsArr();
-        if (!list || list.length >= 3) return;
+        if (!list || list.length >= 4) return;
         list.push({ name: "", url: "" });
         api.applySection("elerhetoseg", state.model.elerhetoseg);
         bindAll();
         onModelChanged();
-        // A 3. social név mezőjének megnyitása (a látható nézetben).
+        // Az új social név mezőjének megnyitása (a látható nézetben).
         var idx = list.length - 1;
         var names = document.querySelectorAll('.page-elerhetoseg .c-soc[data-social-index="' + idx + '"] .c-soc-name');
         var target = null;
@@ -2044,7 +2045,7 @@
 
     // A bejegyzés teljes törlése a kukára kattintva (email / phone / social:i).
     // A maradék elemeket a main.js applyContact() rendezi slotokba.
-    var CONTACT_ENTRY_ORDER = ["email", "phone", "social:0", "social:1", "social:2"];
+    var CONTACT_ENTRY_ORDER = ["email", "phone", "social:0", "social:1", "social:2", "social:3"];
     function deleteContactEntry(key) {
         if (!state.editing || !state.model) return;
         if (state.active) commitActive();

@@ -323,11 +323,11 @@ def normalize_eletrajz(value):
 
 
 # Elérhetőség — ugyanaz a normalizálás, mint az api/_lib/validate.js
-# validateElerhetoseg-jében: {email, phone, socials:[{name, url}]} (max 3).
+# validateElerhetoseg-jében: {email, phone, socials:[{name, url}]} (max 4).
 # A régi {instagram, facebook} alakot is elfogadja (socials-ra migrál).
 ELERHETOSEG_EMAIL_MAX = 200
 ELERHETOSEG_PHONE_MAX = 60
-ELERHETOSEG_SOCIALS_MAX = 3
+ELERHETOSEG_SOCIALS_MAX = 4
 ELERHETOSEG_SOCIAL_NAME_MAX = 40
 ELERHETOSEG_URL_MAX = 400
 ELERHETOSEG_EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
@@ -701,7 +701,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                                 400,
                                 {"error": "invalid", "message": str(exc), "field": "eletrajz"},
                             )
-                    # Az elérhetőség ugyanazt a normalizálást kapja (socials lista, max 3).
+                    # Az elérhetőség ugyanazt a normalizálást kapja (socials lista, max 4).
                     if key == "elerhetoseg":
                         try:
                             value = normalize_elerhetoseg(value)

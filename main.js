@@ -1940,21 +1940,26 @@
         });
     }
 
-    // ── /elerhetoseg/ közösségi linkek (legfeljebb 3: {name, url}) ──────────
-    // A sort a `socials` tömbből ÉPÍTJÜK (2 vagy 3 elem), az asztali
+    // ── /elerhetoseg/ közösségi linkek (legfeljebb 4: {name, url}) ──────────
+    // A sort a `socials` tömbből ÉPÍTJÜK (2–4 elem), az asztali
     // .c-d-socials és a mobil .c-socials konténerbe is:
     //   2 elem  → bal a [0] (.c-soc--a), jobb a [1] (.c-soc--b), a tulipán
     //             középen (asztal 648 / mobil 490.5);
     //   3 elem  → a [2] (.c-soc--c) a középső oszlopban (asztal a D oszlop
     //             közepe, x 720; mobil a két meglévő között, x≈195), a
     //             tulipán 3/4 cellával feljebb (567 / 399.2);
-    //   < 3 elem → a sor végén a + jel (.c-social-add, csak szerkesztés
-    //             módban látszik) a tulipán régi helyén.
+    //   4 elem  → 2×2 elrendezés (.is-four, nincs .is-three): a/c a bal, b/d a
+    //             jobb oszlopban (asztal 3 oszlop, mobil 2 oszlop), a tulipán
+    //             a 2 linkes helyén (648 / 490.6);
+    //   3 elem, szerkesztés → c-edit-three: a tulipán rejtve, a + a tulipán
+    //             3-linkes helyén (540 / 416.5);
+    //   < 4 elem → a sorban a + jel (.c-social-add, csak szerkesztés módban
+    //             látszik) a tulipán régi helyén.
     // Szerkesztés módban minden social alatt apró URL sor áll (.c-soc-url),
     // a linkek némák (data-href). A törlés minden bejegyzésnél (e-mail,
     // telefon, social) a stáva helyén megjelenő kuka gomb (.c-trash).
-    var CONTACT_SOCIAL_MAX = 3;
-    var CONTACT_SOCIAL_LETTERS = ["a", "b", "c"];
+    var CONTACT_SOCIAL_MAX = 4;
+    var CONTACT_SOCIAL_LETTERS = ["a", "b", "c", "d"];
     var CONTACT_URL_RE = /^https?:\/\/\S+$/i;
 
     // Kuka ikon (a #c-trash symbol az /elerhetoseg/ lap .c-defs-ében él).
@@ -2048,7 +2053,8 @@
         var meta = document.createElement("span");
         meta.className = "c-soc-meta";
         var urlRow = document.createElement("span");
-        urlRow.className = "c-soc-url" + (url ? "" : " is-empty");
+        urlRow.className = "c-soc-url" + (url ? "" : " is-empty")
+            + (CONTACT_URL_RE.test(url) ? "" : " is-invalid");
         urlRow.textContent = url || (en ? "Add URL" : "URL hozzáadása");
         meta.appendChild(urlRow);
         box.appendChild(meta);
@@ -2068,7 +2074,8 @@
         });
         document.querySelectorAll(".page-elerhetoseg .c-d-socials, .page-elerhetoseg .c-socials").forEach(function (box) {
             box.replaceChildren();
-            box.classList.toggle("is-three", shown.length >= 3);
+            box.classList.toggle("is-three", shown.length === 3);
+            box.classList.toggle("is-four", shown.length >= 4);
             box.setAttribute("data-socials", String(shown.length));
             shown.forEach(function (item, i) {
                 box.appendChild(buildContactSocial(item, i, shown.length, editing));
@@ -2085,12 +2092,16 @@
         // A tulipán: 3 socialnál (a nyilvános lapon is) 1 cellával feljebb
         // (c-flower-up2: 540 / 368.7); szerkesztés módban 2 socialnál a + jel
         // áll a régi helyén, ilyenkor csak 3/4 cellával (c-flower-up: 567 /
-        // 399.2); 2 social nyilvánosan a helyén (648 / 490.6).
+        // 399.2); 2 social nyilvánosan és 4 socialnál a helyén (648 / 490.6).
+        // 3 social szerkesztés módban (c-edit-three) a tulipán rejtve, a + a
+        // tulipán 3-linkes helyén áll (CSS).
         var main = document.querySelector("main.page-elerhetoseg");
         if (main) {
             main.setAttribute("data-socials", String(shown.length));
-            main.classList.toggle("c-flower-up2", shown.length >= 3);
+            main.classList.toggle("c-flower-up2", shown.length === 3);
             main.classList.toggle("c-flower-up", shown.length < 3 && editing);
+            main.classList.toggle("c-edit-three", editing && shown.length === 3);
+            main.classList.toggle("c-socials-four", shown.length >= 4);
         }
     }
 

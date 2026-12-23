@@ -2629,6 +2629,11 @@ main.page-koncert.is-cal-empty > .cal { top: var(--cal-empty-h, 0px); }
     text-overflow: ellipsis;
 }
 .page-elerhetoseg .c-soc-url.is-empty { font-style: italic; }
+/* Üres vagy nem http(s) URL szerkesztés módban: halvány accent háttér. */
+html.is-editing .page-elerhetoseg .c-soc-url.is-invalid {
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    border-radius: 2px;
+}
 html.is-editing .page-elerhetoseg .c-soc-meta { display: flex; }
 
 /* Kuka gomb a stáva helyén (szerkesztés mód): a bejegyzés törlése.
@@ -2703,6 +2708,10 @@ html.is-editing .page-elerhetoseg .c-soc-name:empty::before {
 html.is-editing .page-elerhetoseg .c-social-add { display: inline-flex; }
 .page-elerhetoseg .c-social-add:hover { color: var(--ink); }
 .page-elerhetoseg .c-social-add:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+/* 3 social szerkesztés módban: a tulipán rejtve, a + a tulipán 3-linkes
+   helyén áll (a pontos pozíciót a két nézet adja lentebb). */
+.page-elerhetoseg.c-edit-three .c-d-flower,
+.page-elerhetoseg.c-edit-three .c-m-flower { display: none; }
 
 .page-elerhetoseg .c-tulip-svg {
     display: block;
@@ -2801,6 +2810,33 @@ html.is-editing .page-elerhetoseg .c-social-add { display: inline-flex; }
     .page-elerhetoseg .c-socials.is-three > .c-soc--a { grid-column: 1; }
     .page-elerhetoseg .c-socials.is-three > .c-soc--c { grid-column: 2; }
     .page-elerhetoseg .c-socials.is-three > .c-soc--b { grid-column: 3; }
+    /* 4 social: 2 oszlop × 2 sor (a r1c1, b r1c2, c r2c1, d r2c2); a doboz
+       maga 1 cella magas (nem nő a sora), a két sor FÜGGŐLEGESEN középre
+       igazítva → a blokk közepe a tulipán 2-linkes helyén (page-top +
+       3.5 cella = 490.6 / szerkesztés módban 538.6). */
+    .page-elerhetoseg .c-socials.is-four {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: auto auto;
+        align-content: center;
+        row-gap: 8px;
+        height: var(--m-cell-h, calc((100vw / 4) * 1.25));
+    }
+    .page-elerhetoseg .c-socials.is-four > .c-soc--a { grid-column: 1; grid-row: 1; }
+    .page-elerhetoseg .c-socials.is-four > .c-soc--b { grid-column: 2; grid-row: 1; }
+    .page-elerhetoseg .c-socials.is-four > .c-soc--c { grid-column: 1; grid-row: 2; }
+    .page-elerhetoseg .c-socials.is-four > .c-soc--d { grid-column: 2; grid-row: 2; }
+    /* 3 social szerkesztés módban: a + a tulipán 3-linkes helyén. A .c-socials
+       translateY-ja képezőtömbbé teszi a dobozt (a doboz teteje page-top +
+       3 cella), a tulipán helye page-top + 2.5 cella → -0.5 cella. */
+    .page-elerhetoseg.c-edit-three .c-socials > .c-social-add {
+        position: absolute;
+        left: 50%;
+        top: calc(var(--m-cell-h, calc((100vw / 4) * 1.25)) * -0.5);
+        transform: translate(-50%, -50%);
+        z-index: 3;
+        grid-column: auto;
+        grid-row: auto;
+    }
     .page-elerhetoseg .c-m-r3 { transform: translateY(calc(var(--m-cell-h, calc((100vw / 4) * 1.25)) * 1)); }
     .page-elerhetoseg .c-soc .c-val { font-size: clamp(0.78rem, 4.15cqw, 1.3rem); }
     .page-elerhetoseg .c-social-add {
@@ -2892,6 +2928,31 @@ html.is-editing .page-elerhetoseg .c-social-add { display: inline-flex; }
     .page-elerhetoseg .c-d-socials > .c-soc--c,
     .page-elerhetoseg .c-d-socials > .c-social-add { grid-column: 2; }
     .page-elerhetoseg .c-d-socials > .c-soc--b { grid-column: 3; }
+    /* 4 social: a 3 oszlopos sáv (2fr 1fr 2fr) × 2 sor — a r1c1, b r1c3,
+       c r2c1, d r2c3; a középső oszlop üres (ott a tulipán). A doboz 1 sor
+       magas (108), a két sor középre igazítva → a blokk közepe y=648, a
+       tulipán a 2 linkes helyén marad. */
+    .page-elerhetoseg .c-d-socials.is-four {
+        grid-template-rows: auto auto;
+        align-content: center;
+        row-gap: 8px;
+    }
+    .page-elerhetoseg .c-d-socials.is-four > .c-soc--a { grid-column: 1; grid-row: 1; }
+    .page-elerhetoseg .c-d-socials.is-four > .c-soc--b { grid-column: 3; grid-row: 1; }
+    .page-elerhetoseg .c-d-socials.is-four > .c-soc--c { grid-column: 1; grid-row: 2; }
+    .page-elerhetoseg .c-d-socials.is-four > .c-soc--d { grid-column: 3; grid-row: 2; }
+    /* 3 social szerkesztés módban: a + a tulipán 3-linkes helyén (közép
+       720, 540). A .c-d-socials translateY-ja képezőtömb (doboz teteje 594),
+       az 540 a doboz tetejétől -0.5 sor. */
+    .page-elerhetoseg.c-edit-three .c-d-socials > .c-social-add {
+        position: absolute;
+        left: 50%;
+        top: calc(var(--c-row-h, var(--header-h)) * -0.5);
+        transform: translate(-50%, -50%);
+        z-index: 3;
+        grid-column: auto;
+        grid-row: auto;
+    }
 }
 
 /* Csökkentett mozgás: nincs csúszás, a váltás azonnali. */

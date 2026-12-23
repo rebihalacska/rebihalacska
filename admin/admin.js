@@ -667,7 +667,7 @@
         return null;
     }
 
-    // ── Elérhetőség-modell: {email, phone, socials:[{name, url}]} (max 3) ─
+    // ── Elérhetőség-modell: {email, phone, socials:[{name, url}]} (max 4) ─
     // A régi {instagram, facebook} piszkozatot socials listára migrálja.
     function normalizeElerhetoseg(v) {
         var c = v && typeof v === "object" ? v : {};
@@ -685,7 +685,7 @@
             if (typeof c.instagram === "string" && c.instagram) socials.push({ name: "Instagram", url: c.instagram });
             if (typeof c.facebook === "string" && c.facebook) socials.push({ name: "Facebook", url: c.facebook });
         }
-        if (socials.length > 3) socials = socials.slice(0, 3);
+        if (socials.length > 4) socials = socials.slice(0, 4);
         return {
             email: typeof c.email === "string" ? c.email : "",
             phone: typeof c.phone === "string" ? c.phone : "",
@@ -2729,7 +2729,7 @@
 
     // ── 06 Elérhetőség ───────────────────────────────────────────────────
     // A közösségi linkek listája: soronként Név + URL + törlés (inline
-    // megerősítéssel), „+ Social link” (max 3; 3-nál letiltva). A régi
+    // megerősítéssel), „+ Social link” (max 4; 4-nél letiltva). A régi
     // {instagram, facebook} alakot a normalizeDraft/normalizeElerhetoseg
     // migrálja socials listára.
     function renderElerhetoseg() {
@@ -2745,9 +2745,9 @@
 
         function updateAdd() {
             var n = data.socials.length;
-            addBtn.disabled = n >= 3;
-            addBtn.setAttribute("aria-disabled", n >= 3 ? "true" : "false");
-            countEl.textContent = n + " / 3 link";
+            addBtn.disabled = n >= 4;
+            addBtn.setAttribute("aria-disabled", n >= 4 ? "true" : "false");
+            countEl.textContent = n + " / 4 link";
         }
 
         function socialRow(it, i) {
@@ -2816,13 +2816,13 @@
             data.socials.forEach(function (it, i) { socialHost.appendChild(socialRow(it, i)); });
             if (!data.socials.length) {
                 socialHost.appendChild(el("p", { class: "adm-help adm-social-empty",
-                    text: "Még nincs közösségi link. A „+ Social link” gombbal adhatsz hozzá (legfeljebb 3)." }));
+                    text: "Még nincs közösségi link. A „+ Social link” gombbal adhatsz hozzá (legfeljebb 4)." }));
             }
             updateAdd();
         }
 
         addBtn.addEventListener("click", function () {
-            if (data.socials.length >= 3) return;
+            if (data.socials.length >= 4) return;
             data.socials.push({ name: "", url: "" });
             markDirty();
             renderList();
@@ -3002,8 +3002,8 @@
             ["elerhetoseg.phone", { max: 60, required: true, type: "phone" }, c6.phone || ""]
         ];
         var cSoc = Array.isArray(c6.socials) ? c6.socials : [];
-        if (cSoc.length > 3) {
-            return { section: "elerhetoseg", path: "elerhetoseg.socials", message: "Túl sok közösségi link (legfeljebb 3)." };
+        if (cSoc.length > 4) {
+            return { section: "elerhetoseg", path: "elerhetoseg.socials", message: "Túl sok közösségi link (legfeljebb 4)." };
         }
         for (var si = 0; si < cSoc.length; si++) {
             var soc = cSoc[si] || {};

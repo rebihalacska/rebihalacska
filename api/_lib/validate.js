@@ -309,10 +309,10 @@ function validateProjektek(v) {
     return { ok: true, value: out };
 }
 
-// Közösségi linkek: {name, url} — legfeljebb 3 elem (a 4. később).
+// Közösségi linkek: {name, url} — legfeljebb 4 elem.
 // A repóban lévő régi {instagram, facebook} alakot is elfogadjuk és
 // socials listára migráljuk (a nem üres URL-ekből, Instagram/Facebook névvel).
-const ELERHETOSEG_SOCIALS_MAX = 3;
+const ELERHETOSEG_SOCIALS_MAX = 4;
 const ELERHETOSEG_SOCIAL_NAME_MAX = 40;
 
 function validateElerhetoseg(v) {
@@ -336,7 +336,7 @@ function validateElerhetoseg(v) {
         if (typeof v.facebook === "string" && v.facebook !== "") rawSocials.push({ name: "Facebook", url: v.facebook });
     }
     if (rawSocials.length > ELERHETOSEG_SOCIALS_MAX) {
-        return fail("elerhetoseg.socials", "Túl sok közösségi link (legfeljebb 3).");
+        return fail("elerhetoseg.socials", "Túl sok közösségi link (legfeljebb " + ELERHETOSEG_SOCIALS_MAX + ").");
     }
     const socials = [];
     for (let i = 0; i < rawSocials.length; i++) {
