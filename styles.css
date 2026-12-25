@@ -2364,6 +2364,12 @@ main.page.home > .temp-grid { display: none; }
         padding-top: 0.42rem;
         white-space: nowrap;
     }
+    /* A múlt sorai (a desktop múlt-oldaláig, main.js PAST_LIST_WEEKS): ugyanaz
+       a szerkezet a múlt krémjén (--dim), a nap száma a múlt-cella 0.62-jén,
+       a cím halk tintán (--ink-2). Nyitható, akár a közelgő sor. */
+    .k-item--past { background: var(--dim); }
+    .k-item--past .k-day { opacity: 0.62; }
+    .k-item--past .k-title { color: var(--ink-2); }
     .k-panel {
         display: grid;
         grid-template-rows: 0fr;

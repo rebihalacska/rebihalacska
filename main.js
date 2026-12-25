@@ -2633,6 +2633,7 @@
         concertKeys: null,   // null = nincs betöltött adat
         concerts: null,      // [{date: Date, key, item}] rendezve (mobil lista)
         upOpen: null,        // a mobil listában nyitva lévő sor kulcsa (vagy null)
+        pastAnchor: true,    // belépéskor az első közelgő sor a nézet tetejére (múlt-sorok felül)
         loading: false,
         loaded: false,
         head: false,         // éppen a fejléc-cellában ül-e a fel-gomb (split)
@@ -2721,6 +2722,16 @@
 
     function addDays(d, n) {
         return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+    }
+
+    // A desktop naptár múlt-oldala (shift -1) N−1 héttel megy vissza (N = a
+    // látható sorok száma; 1440×900-on 7 sor → 6 hét). A mobil lista ezért
+    // ennél korábbi koncertet nem mutat: a mai hét hétfője előtt 6 hét a határ.
+    // Ugyanaz a határ él mindkét nézeten (a múlt-cellák is-past / a lista
+    // k-item--past jelölése).
+    var PAST_LIST_WEEKS = 6;
+    function pastListFloor() {
+        return addDays(mondayOf(calToday()), -(PAST_LIST_WEEKS * 7));
     }
 
     function mondayOf(d) {
@@ -3681,6 +3692,7 @@
             if (confDel) setConcertDelState(confDel, false, calLang());
             return;
         }
+        cal.pastAnchor = false;
 
         // Nyitáskor a kép betöltése (data-src → src), majd ha a kép kész,
         // a panel kinyílik — a kép a panelal együtt jelenik meg, nem úszik
@@ -3753,9 +3765,16 @@
         var t = I18N[lang];
         var today = calToday();
         var todayYear = today.getFullYear();
-        var items = (cal.concerts || []).filter(function (rec) { return isUpcomingDay(rec.date); });
-
-        if (!items.length) {
+        var floorKey = dkey(pastListFloor());
+        // A lista a mai naptól előre (közelgő) ÉS a desktop múlt-oldaláig
+        // (shift -1, PAST_LIST_WEEKS hét) visszamenőleg (múlt) tartalmazza a
+        // koncerteket. A múlt sorai a mai nap FÖLÖTT állnak: felfelé görgetve
+        // jönnek elő, halkítva (k-item--past).
+        var items = (cal.concerts || []).filter(function (rec) {
+            return dkey(rec.date) >= floorKey;
+        });
+        var hasUpcoming = items.some(function (rec) { return isUpcomingDay(rec.date); });
+        function buildUpcomingEmpty() {
             var empty = document.createElement("p");
             empty.className = "k-empty";
             empty.appendChild(document.createTextNode(t.upcomingEmpty + " "));
@@ -3763,7 +3782,11 @@
             emptyLink.href = "/elerhetoseg/";
             emptyLink.textContent = t.contact;
             empty.appendChild(emptyLink);
-            host.appendChild(empty);
+            return empty;
+        }
+
+        if (!items.length) {
+            host.appendChild(buildUpcomingEmpty());
             return;
         }
 
@@ -3809,7 +3832,7 @@
                 : d.getFullYear() + ". " + t.months[d.getMonth()] + " " + d.getDate() + "., " + t.wdLong[wdIdx];
 
             var li = document.createElement("li");
-            li.className = "k-item";
+            li.className = "k-item" + (isUpcomingDay(d) ? "" : " k-item--past");
             li.setAttribute("data-key", rec.key);
 
             var btn = document.createElement("button");
@@ -3968,6 +3991,41 @@
             var dlLi = dld ? ul.querySelector('.k-item[data-key="' + String(dkey(dld)) + '"]') : null;
             if (dlLi && !dlLi.classList.contains("is-open")) setOpenUpcoming(dlLi, true, true);
             revealPage();
+        }
+        if (!hasUpcoming) host.appendChild(buildUpcomingEmpty());
+        // Belépéskor a lista a mai nappal kezdődjön: az első közelgő sor a
+        // nézet tetejére kerül, a fölötte álló múlt-sorok felfelé görgetéssel
+        // érhetők el. Csak közvetlen belépéskor (nincs nyitott sor / deep
+        // link), hogy az átméretezés és a nyelvváltás ne húzza el a nézetet.
+        if (cal.pastAnchor) {
+            var pastLi = ul.querySelector(".k-item--past");
+            var firstUpLi = ul.querySelector(".k-item:not(.k-item--past)");
+            if (pastLi && firstUpLi && !cal.upOpen && !concertParamIso()) {
+                var landOnUpcoming = function () {
+                    if (firstUpLi.isConnected) {
+                        window.scrollTo(0, firstUpLi.getBoundingClientRect().top + window.pageYOffset);
+                    }
+                };
+                if (window.requestAnimationFrame) {
+                    window.requestAnimationFrame(function () { window.requestAnimationFrame(landOnUpcoming); });
+                } else {
+                    landOnUpcoming();
+                }
+                // A betűkészlet-érkezés / betöltés utáni layout-változás
+                // elmozdíthatja a nézetet (a fejléc- és sormagasságok
+                // utólag állnak be): amíg a látogató nem nyúlt a laphoz,
+                // még egyszer a mai sorra horgonyzunk.
+                if (document.fonts && document.fonts.ready && document.fonts.ready.then) {
+                    document.fonts.ready.then(function () {
+                        if (cal.pastAnchor) landOnUpcoming();
+                    });
+                }
+                if (document.readyState !== "complete") {
+                    window.addEventListener("load", function () {
+                        if (cal.pastAnchor) landOnUpcoming();
+                    }, { once: true });
+                }
+            }
         }
     }
 
@@ -5045,6 +5103,7 @@
     function attachCal(main) {
         destroyCalPanel();
         cal.main = main;
+        cal.pastAnchor = true;
         cal.shift = 0;
         cal.head = false;
         cal.splitP = 0;
@@ -5220,6 +5279,18 @@
         if (main && main.classList.contains("page-koncert")) attachCal(main);
         else calDetach();
     }
+
+    // A mobil lista belépő-horgonya (cal.pastAnchor) az első felhasználói
+    // mozdulatig él: a betűkészlet-érkezés utáni újraépítés újra a mai sorra
+    // horgonyozzon, de ha a látogató már görgetett vagy sort nyitott, nem
+    // húzzuk el alóla a nézetet. (A görgetés maga nem törli: a saját
+    // scrollTo hívásunk is görgetést indít.)
+    (function () {
+        var clearAnchor = function () { cal.pastAnchor = false; };
+        window.addEventListener("touchstart", clearAnchor, { passive: true, capture: true });
+        window.addEventListener("wheel", clearAnchor, { passive: true, capture: true });
+        window.addEventListener("keydown", clearAnchor, { passive: true, capture: true });
+    })();
 
     var initialMain = document.querySelector("main.page-koncert");
     if (initialMain) attachCal(initialMain);
