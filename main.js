@@ -2391,21 +2391,15 @@
     function buildEletrajzSection(sec, index, mobile) {
         var wrap = document.createElement("li");
         wrap.className = mobile ? "e-m-item" : "e-item";
-        var num = (index < 9 ? "0" : "") + (index + 1);
 
         var textCol = document.createElement("div");
         textCol.className = "e-text";
 
         var kicker = document.createElement("p");
         kicker.className = "e-kicker";
-        var knum = document.createElement("span");
-        knum.className = "e-knum";
-        knum.textContent = num;
         var ktitle = document.createElement("span");
         ktitle.className = "e-ktitle";
         eletrajzBiText(ktitle, sec.title, eletrajzShown(sec.title));
-        kicker.appendChild(knum);
-        kicker.appendChild(document.createTextNode(" — "));
         kicker.appendChild(ktitle);
         textCol.appendChild(kicker);
 

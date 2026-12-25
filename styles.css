@@ -3231,7 +3231,6 @@ html.is-editing .page-elerhetoseg .c-social-add { display: inline-flex; }
     text-transform: uppercase;
     color: var(--ink);
 }
-.page-eletrajz .e-knum { color: var(--accent); font-variant-numeric: tabular-nums; }
 .page-eletrajz .e-ktitle { color: var(--ink); }
 
 .page-eletrajz .e-body {

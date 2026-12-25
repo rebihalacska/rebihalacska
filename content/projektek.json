@@ -14,7 +14,8 @@
     "members_en": [],
     "photo": "/assets/photos/0328.jpg",
     "photoFocus": "50% 20%",
-    "photoZoom": 1
+    "photoZoom": 1,
+    "photoShort": false
   },
   {
     "title": "Pethő Rebeka és Szekrényessy Csanád",
@@ -25,7 +26,7 @@
     "sub_en": "",
     "desc_en": "",
     "members_en": [],
-    "photo": "/assets/photos/rebeka-csanad.jpg",
+    "photo": "/assets/photos/rebeka-csanad-v2.jpg",
     "photoFocus": "50% 20%",
     "photoZoom": 1,
     "photoShort": true
@@ -48,8 +49,9 @@
     "desc_en": "",
     "members_en": [],
     "photo": "/assets/photos/ars-septem.jpg",
-    "photoFocus": "50% 20%",
-    "photoZoom": 1
+    "photoFocus": "100% 18%",
+    "photoZoom": 1,
+    "photoShort": false
   },
   {
     "title": "Pethő Rebeka – Szöllősy Vágó Panna",
@@ -80,7 +82,7 @@
     "desc_en": "",
     "members_en": [],
     "photo": "/assets/photos/trio-felice.jpg",
-    "photoFocus": "50% 20%",
+    "photoFocus": "58% 19%",
     "photoZoom": 1,
     "photoShort": true
   },
@@ -99,9 +101,10 @@
     "sub_en": "",
     "desc_en": "",
     "members_en": [],
-    "photo": "",
-    "photoFocus": "50% 20%",
-    "photoZoom": 1
+    "photo": "/assets/photos/gyokereink.jpg",
+    "photoFocus": "50% 10%",
+    "photoZoom": 1,
+    "photoShort": false
   },
   {
     "title": "Oktatás, mesterkurzusok",
@@ -112,7 +115,7 @@
     "sub_en": "",
     "desc_en": "",
     "members_en": [],
-    "photo": "",
+    "photo": "/assets/photos/oktatas.jpg",
     "photoFocus": "50% 20%",
     "photoZoom": 1,
     "photoShort": true
