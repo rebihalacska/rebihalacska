@@ -2097,6 +2097,7 @@ main.page.home > .temp-grid { display: none; }
     main.page.home .m-page-grid {
         grid-auto-rows: auto;
         border-top: 0;
+        padding-bottom: calc(var(--m-cell-h, calc((100vw / 4) * 1.25)) / 2);
     }
     main.page.home .m-page-grid > .m-cell.m-title {
         grid-row: 1;
@@ -2307,6 +2308,7 @@ main.page.home > .temp-grid { display: none; }
         display: block;
         width: 100%;
         padding-top: 0;
+        padding-bottom: calc(var(--m-cell-h, calc((100vw / 4) * 1.25)) / 2);
     }
     .k-list { list-style: none; margin: 0; padding: 0; }
     .k-item { border-top: 1px solid var(--grid-line); }
