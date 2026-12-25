@@ -2160,11 +2160,7 @@ main.page.home > .temp-grid { display: none; }
         display: flex;
         align-items: center;
         height: calc(env(safe-area-inset-top, 0px) + 64px);
-        padding:
-            env(safe-area-inset-top, 0px)
-            calc(env(safe-area-inset-right, 0px) + 64px)
-            0
-            calc(env(safe-area-inset-left, 0px) + var(--gutter));
+        padding: env(safe-area-inset-top, 0px) 64px 0 var(--gutter);
     }
     .m-top-title {
         font-family: var(--font-text);
@@ -3557,7 +3553,7 @@ html.is-editing .page-elerhetoseg .c-social-add { display: inline-flex; }
 @media (max-width: 960px) {
     .edit-cluster {
         top: calc(64px + 8px + env(safe-area-inset-top, 0px));
-        right: var(--gutter);
+        right: calc(var(--gutter) + env(safe-area-inset-right, 0px));
     }
     /* Mobilon nem edit módban csak a Szerkesztés fab marad (a Közzététel
        edit módban a .m-edit-top sávban van). */
@@ -3575,7 +3571,7 @@ html.is-editing .page-elerhetoseg .c-social-add { display: inline-flex; }
     justify-content: flex-end;
     flex-wrap: wrap;
     gap: 8px 18px;
-    padding: 10px var(--gutter) calc(10px + env(safe-area-inset-bottom, 0px));
+    padding: 10px calc(var(--gutter) + env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) calc(var(--gutter) + env(safe-area-inset-left, 0px));
     background: var(--bg);
     border-top: 1px solid var(--rule);
     color: var(--ink);
@@ -3709,8 +3705,8 @@ html.is-editing .page-felvetelek .m-rec-title { transition: none; }
 }
 @media (max-width: 960px) {
     .hero-edit-panel {
-        left: var(--gutter);
-        width: min(340px, calc(100vw - 2 * var(--gutter)));
+        left: calc(var(--gutter) + env(safe-area-inset-left, 0px));
+        width: min(340px, calc(100vw - 2 * var(--gutter) - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
     }
 }
 .hero-edit-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
@@ -4088,10 +4084,10 @@ html.is-editing .page-eletrajz .e-col-list--empty { min-height: 24px; }
         max-height: none;
         border: 0;
     }
-    .e-le-head { padding: 12px var(--gutter); }
-    .e-le-body { padding: 14px var(--gutter) 16px; }
+    .e-le-head { padding: calc(12px + env(safe-area-inset-top, 0px)) calc(var(--gutter) + env(safe-area-inset-right, 0px)) 12px calc(var(--gutter) + env(safe-area-inset-left, 0px)); }
+    .e-le-body { padding: 14px calc(var(--gutter) + env(safe-area-inset-right, 0px)) 16px calc(var(--gutter) + env(safe-area-inset-left, 0px)); }
     .e-le-foot {
-        padding: 12px var(--gutter) calc(12px + env(safe-area-inset-bottom, 0px));
+        padding: 12px calc(var(--gutter) + env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) calc(var(--gutter) + env(safe-area-inset-left, 0px));
     }
     .e-le-bi { grid-template-columns: minmax(0, 1fr); gap: 8px; }
     .e-le-row {
@@ -5958,9 +5954,9 @@ html.is-editing:has(main.page-felvetelek) .e-felv .adm-conc-detail { padding-top
         justify-content: space-between;
         gap: 8px;
         box-sizing: border-box;
-        height: 48px;
+        height: calc(env(safe-area-inset-top, 0px) + 48px);
         /* jobb: 64px a fix nap-gombnak (52px + 6px + 6px) */
-        padding: 0 calc(env(safe-area-inset-right, 0px) + 64px) 0 calc(env(safe-area-inset-left, 0px) + var(--gutter));
+        padding: env(safe-area-inset-top, 0px) 64px 0 var(--gutter);
         background: var(--bg);
         border-bottom: 1px solid var(--grid-line);
     }
@@ -6058,7 +6054,7 @@ html.is-editing:has(main.page-felvetelek) .e-felv .adm-conc-detail { padding-top
        görgetéssel (a hosszú dokumentumflow helyett). A gomb/szűrő sáv a
        görgető tetején sticky marad. */
     html.is-editing .adm-scope .adm-conc-list-col {
-        max-height: calc(100dvh - 48px - 64px - 96px);
+        max-height: calc(100dvh - 48px - 64px - 96px - env(safe-area-inset-top, 0px));
         overflow-y: auto;
         -webkit-overflow-scrolling: touch;
         overscroll-behavior: contain;
@@ -6102,5 +6098,17 @@ html.is-editing:has(main.page-felvetelek) .e-felv .adm-conc-detail { padding-top
         border: 0;
         border-radius: 0;
         background: var(--bg);
+    }
+}
+
+/* ── iPhone safe-area: lap-szintű alsó és (fekvő) oldalsó zóna ──────────
+   A <body> paddingje minden lap (mind a 7 HTML) tartalmát beljebb tolja;
+   a position: fixed elemek nem érik el, azok saját env() szegélyt kaptak. */
+@media (max-width: 960px) {
+    body {
+        box-sizing: border-box;
+        padding-left: env(safe-area-inset-left, 0px);
+        padding-right: env(safe-area-inset-right, 0px);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
     }
 }
