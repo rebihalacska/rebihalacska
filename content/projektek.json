@@ -81,7 +81,8 @@
     "members_en": [],
     "photo": "/assets/photos/trio-felice.jpg",
     "photoFocus": "50% 20%",
-    "photoZoom": 1
+    "photoZoom": 1,
+    "photoShort": true
   },
   {
     "title": "“Gyökereinkből táplálkozunk”",
@@ -113,6 +114,7 @@
     "members_en": [],
     "photo": "",
     "photoFocus": "50% 20%",
-    "photoZoom": 1
+    "photoZoom": 1,
+    "photoShort": true
   }
 ]
