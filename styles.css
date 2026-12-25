@@ -1500,6 +1500,9 @@ main.page-koncert.is-cal-empty > .cal { top: var(--cal-empty-h, 0px); }
             - var(--p-row-h, var(--header-h)) / 2
         );
     }
+    /* Rövid fotójú sáv után nincs külön fél soros margó: a sáv alján
+       maradó fél sor krém + 0 margó = minden projekt közt ugyanaz a fél sor. */
+    .page-projektek .p-item:has(.p-photo--short) + .p-item { margin-top: 0; }
 }
 
 /* A szövegblokk: 3 oszlop (páratlan: D–F = 4/7; páros: B–D = 2/5), a sáv
