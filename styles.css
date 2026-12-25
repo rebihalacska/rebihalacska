@@ -5956,7 +5956,7 @@ html.is-editing:has(main.page-felvetelek) .e-felv .adm-conc-detail { padding-top
         justify-content: space-between;
         gap: 8px;
         box-sizing: border-box;
-        height: calc(env(safe-area-inset-top, 0px) + 48px);
+        height: calc(env(safe-area-inset-top, 0px) + 64px);
         /* jobb: 64px a fix nap-gombnak (52px + 6px + 6px) */
         padding: env(safe-area-inset-top, 0px) 64px 0 var(--gutter);
         background: var(--bg);
@@ -6056,7 +6056,7 @@ html.is-editing:has(main.page-felvetelek) .e-felv .adm-conc-detail { padding-top
        görgetéssel (a hosszú dokumentumflow helyett). A gomb/szűrő sáv a
        görgető tetején sticky marad. */
     html.is-editing .adm-scope .adm-conc-list-col {
-        max-height: calc(100dvh - 48px - 64px - 96px - env(safe-area-inset-top, 0px));
+        max-height: calc(100dvh - 64px - 64px - 96px - env(safe-area-inset-top, 0px));
         overflow-y: auto;
         -webkit-overflow-scrolling: touch;
         overscroll-behavior: contain;
