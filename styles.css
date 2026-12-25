@@ -543,7 +543,7 @@ html.is-loading main.page { opacity: 0; transform: translateY(14px); }
 .hero-name span {
     font-family: var(--font-text);
     font-weight: 400;
-    font-size: 14.2cqw;
+    font-size: 12.5cqw;
     line-height: 1;
     letter-spacing: -0.01em;
     color: var(--ink);
